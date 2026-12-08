@@ -15,17 +15,17 @@ The release file is an Intel HEX image under a `.ptf` name, which is what the Tr
 
 > **Unofficial, at your own risk.** track3r-os is community firmware. It is not affiliated with or endorsed by Polyend. Installing it replaces the firmware in your unit. The bootloader that flashes it is separate from the firmware and is not touched by an update (`docs/hw/tracker-hardware-notes.md`, section 3), but nothing here is a guarantee. Read the whole page first.
 
-**Current release: v1.4.1** ([release notes](../release/v1.4.1.md)). The install steps below are the ones that worked for earlier releases.
+**Current release: v1.4.2** ([release notes](../release/v1.4.2.md)). The install steps below are the ones that worked for earlier releases.
 
 This page says what is established by observation on the maintainer's unit and by the repository's own tests. Where a step has had little testing, do it only if you accept that risk and have a way back (see [Going back](#going-back-to-the-official-firmware)).
 
 ## What a release contains
 
-A release (GitHub, "Releases") has four files (v1.4.1):
+A release (GitHub, "Releases") has four files (v1.4.2):
 
-- `track3r-os-v1.4.1.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
-- `track3r-os-v1.4.1-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the nineteen Sample Editor plugins (`.ptfx`, which go in `Effects/`).
-- `track3r-os-v1.4.1-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
+- `track3r-os-v1.4.2.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
+- `track3r-os-v1.4.2-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the nineteen Sample Editor plugins (`.ptfx`, which go in `Effects/`).
+- `track3r-os-v1.4.2-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
 - `SHA256SUMS`: the checksums of the three files. Check your download before using it: `sha256sum -c SHA256SUMS`. The release notes also give the CRC-32 that `o3console.py --update --crc` asks for.
 
 **Unzip both zips at the root of the card.** The zips are optional for the firmware to run, but two kinds of file in them matter: the instrument modules (a project that uses the TB-303, Chip, FM or SID says **MODULE NOT ON THE CARD** without its file in `modules/instruments/`) and the importer: module import runs from `modules/importers/tracker.tmod`, and without it IMPORT of a MOD, S3M or OctaMED file says **NO IMPORTER** and changes nothing (your open project stays loaded). Keep these files on the card. Each zip's `README.txt` says what goes where.
@@ -95,7 +95,7 @@ A unit that already runs a track3r-os with the update dialog can also install a 
 
 The bootloader is separate from the application, so a broken or unwanted application does not remove the recovery path. The way back that has been proven on the unit is the hidden reset button with a single good `.ptf` in `Firmware/`.
 
-**Going back from v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
+**Going back from v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
 
 **The official firmware** can be installed from the Update screen too: put the `PolyendTracker_<version>.ptf` into `Firmware/`, pick it in Config > INFO > `F8`, and confirm the PAD question (the official file is not padded to 4 KiB either), then INSTALL. The unit only checks that the file is well formed and carries the right flash configuration field; it does not judge the program inside, so the screen installs any such image. If the unit does not start afterwards, the hidden reset button with the one good `.ptf` alone in `Firmware/` is the certain way back. New Community OS behaviour (OS-BUG-UPDFOREIGN).
 
@@ -214,7 +214,7 @@ You should see the version you installed. The boot screen shows the same version
 
 1. Turn the unit on.
 2. The boot screen shows a logo with **Track3r** and the build under it. It stays for at least 0.8 s, until the start-up work is done.
-3. The unit opens the project you had open last (the newest of the File screen's RECENT list) if it is still on the card. With none, and a `Workspace/project.mt` file on the card, it loads that. When the last project cannot be read (a damaged file, a project from a newer OS), the unit starts empty and the strip says `PROJECT <name> FAILED` and why; it does not fall back to the Workspace, and it tries the same project on every start until you open another one in File. The strip shows the end of the load: `PROJECT <name> OPENED`. The inserts saved with the project are bound again as it loads.
+3. The unit opens the project you had open last (the newest of the File screen's RECENT list) if it is still on the card. With none, and a `Workspace/project.mt` file on the card, it loads that. When the last project cannot be read (a damaged file, a project from a newer OS), the unit starts empty and the strip says `PROJECT <name> FAILED` and why; it does not fall back to the Workspace, and it tries the same project on every start until you open another one in File. The strip shows the end of the load: `PROJECT <name> OPENED`. If the unit lost power while that project had changes you had not saved, it opens them back (v1.4.2): the strip says `PROJECT <name> RESTORED` and the project counts as modified, so `SAVE` keeps the changes; your saved file is not touched until you save. Undo history and sample audio you had not saved are not brought back.  The inserts saved with the project are bound again as it loads.
 4. If no project loads, or the loaded project has no sample or module instrument and no instrument at all in slots 1 to 48 (MIDI instruments in slots 49 to 64, the 16 MIDI channels of every project from the official firmware, do not stop it), the unit starts the demo kit: four instruments and pattern 1. This is new Community OS behaviour, a default the maintainer still has to confirm. Press `Play` to start pattern 1.
 
 To open another project from the card, press `File`. See [File](file.md). For where each key is, see [The panel](panel.md). On any screen, hold `Shift` and tap `Config` to read a help page for it ([the help page](panel.md#the-help-page)).

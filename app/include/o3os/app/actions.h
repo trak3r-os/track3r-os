@@ -212,7 +212,9 @@ class ProjectSink {
   enum class Start : std::uint8_t { Started, NoCard, NoDocument, Busy, BadPath };
   // What the folder holds (the listing's tag): an OG project (project.mt, patterns/, instruments/), a native one (project.o3pj, OS-004a) or the backup of a native one
   // (project.o3pj.bak, what a save cut between the renames of its steps 8 and 9 leaves, app/atomic_save.h): read like the native file, never renamed by the open.
-  enum class Format : std::uint8_t { Og, Native, NativeBackup };
+  // OS-SESSIONRESTORE: NativeSnapshot reads Settings/session.o3pj (the unsaved changes of the project `folder` holds) as if it were the folder's file: the folder stays the
+  // project's own, so the next SAVE replaces its real project.o3pj, never the snapshot.
+  enum class Format : std::uint8_t { Og, Native, NativeBackup, NativeSnapshot };
   virtual Start open(const char* folder, Format format) noexcept = 0;
   // Replaces the document with a fresh project (OS-007o, File F3): the same hand-over as an open (the transport and live notes stopped, the voices let to die away, the sample
   // memory emptied (start_new: ALL, the instruments with it; no demo kit goes in), the app's frames held), reported the same way (busy() while it runs, loaded() after, folder() "" as no folder holds it). NoCard is never answered.

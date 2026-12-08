@@ -167,7 +167,8 @@ class App {
   // The platform replaced what is in the document (a project loaded, or File F3 made a new one, OS-007o): the save layer takes it as the project that is "on the card or fresh" (the
   // baseline of "unsaved changes") and forgets which folder SAVE replaced, so that the next SAVE never writes the old project's folder.
   // `unsaved`: the document is new work that is on no card (File > IMPORT): it counts as changed (F3 NEW, OPEN and another IMPORT ask first) until a project save ends well.
-  void document_replaced(bool unsaved = false) noexcept;
+  // `restored` (OS-SESSIONRESTORE): the document was read from the session snapshot, which therefore stays the newest copy of it (SaveService::document_replaced).
+  void document_replaced(bool unsaved = false, bool restored = false) noexcept;
 
   // The project-level state (OS-004d, app/project_state.h). document_replaced() applies the loaded project's mixer routing and Perform slots to the runtime (the engine is told by ParamChange);
   // from then on the pass copies every change of the mixer board, the Perform bank and the running SD app's parameters into the project (not undoable: the undo history stays), except while a save
@@ -257,7 +258,8 @@ class App {
   // The device's project load (OS-010a): what File's open action hands a folder to. nullptr detaches it (the action is then Disabled).
   void attach_project_sink(ProjectSink* sink) noexcept { project_ = sink; }
   // OS-QAFIX-E-FILE-10: the project the unit opens at power-on (the platform names it: boot_recent_project). Starts the load as File's F1 does and tells its end on the strip. False: nothing started.
-  bool boot_open(const char* folder, bool native) noexcept;
+  // OS-SESSIONRESTORE: `snapshot` (the platform asked boot_session_snapshot): the open reads Settings/session.o3pj, the unsaved changes of the project, instead of its project.o3pj.
+  bool boot_open(const char* folder, bool native, bool snapshot = false) noexcept;
 
   // The SD modules' user interface (OS-012b, app/module_ui.h): the Instrument page's module controls and views, the engine picker (F1), the MODULES screen and an app's page. The App
   // draws them, routes an app its input and keeps its page redrawn (30 times a second); the platform owns the object and feeds it the loader, the voices and the clock. nullptr detaches it

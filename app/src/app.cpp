@@ -98,6 +98,9 @@ void App::run_once() noexcept {
     // OS-POWER P1: the shutdown is running. No input is read and no screen polls; what finishes a save runs (the save layer, the jobs, their reports) and the strip is drawn.
     const std::uint64_t now = clock_.uptime_ms();
     if (saves_ != nullptr) {
+      if (model_.project != nullptr) {
+        saves_->session_note(*model_.project, model_.project_folder, now);  // OS-SESSIONRESTORE: at once during the shutdown, the snapshot is written like the settings flush
+      }
       saves_->poll(session_.jobs, model_.device, now);
     }
     if (session_.jobs.occupied() != 0) {
@@ -371,6 +374,9 @@ void App::run_once() noexcept {
   poll_dj();
   sync_project_state();  // OS-004d
   if (saves_ != nullptr) {
+    if (model_.project != nullptr) {
+      saves_->session_note(*model_.project, model_.project_folder, clock_.uptime_ms());  // OS-SESSIONRESTORE: the document's note for the session snapshot
+    }
     saves_->poll(session_.jobs, model_.device, clock_.uptime_ms());  // a save that ended, and the device settings after they have stayed changed (OS-007n)
     if (recorder() != nullptr && saves_->take_written(*recorder())) {
       recorder()->note_saved();  // E-SREC-09: the take's WAV is on the card (the job's Ok end, not its start): F4 DISCARD and a new take need no question until the window moves
@@ -2094,23 +2100,24 @@ void App::sync_take() noexcept { rec_take_sync(session_.state_editor(), model_, 
 
 void App::end_take() noexcept { rec_take_end(session_.state_editor(), state_.edit); }
 
-void App::document_replaced(bool unsaved) noexcept {
+void App::document_replaced(bool unsaved, bool restored) noexcept {
   end_take();                 // OS-LIVEREC: a take of the old project ends (its edits were undone with the history, which the platform reset)
   apply_project_state();      // OS-004d: the new project's mixer routing and Perform slots (a project that says nothing sets the defaults)
   normalise_loaded_state();   // OS-FU5: then what the runtime made of them is the project's, so that the baseline below is what the next pass would copy
   if (saves_ != nullptr && model_.project != nullptr) {
-    saves_->document_replaced(*model_.project, unsaved);
+    saves_->document_replaced(*model_.project, unsaved, restored);
   }
 }
 
 // OS-QAFIX-E-FILE-10 (maintainer, 2026-10-22; new Community OS behaviour): the platform opens the last project at power-on (boot_recent_project) through the very open of the File screen, so the load is the verified one
 // (OS-QAFIX-4: a file that cannot load leaves the document as it booted) and poll_files tells the end on the strip: PROJECT <name> OPENED, or PROJECT <name> FAILED: <why>. (The platform holds the app's frames
 // while the boot gate and the load run, so the strip's first sight is the end.) False: nothing started (no sink, a load running, the folder refused); the caller opens the Workspace as before.
-bool App::boot_open(const char* folder, bool native) noexcept {
+bool App::boot_open(const char* folder, bool native, bool snapshot) noexcept {
   if (project_ == nullptr || folder == nullptr || state_.file.opening) {
     return false;
   }
-  if (project_->open(folder, native ? ProjectSink::Format::Native : ProjectSink::Format::Og) != ProjectSink::Start::Started) {
+  const ProjectSink::Format format = snapshot ? ProjectSink::Format::NativeSnapshot : (native ? ProjectSink::Format::Native : ProjectSink::Format::Og);
+  if (project_->open(folder, format) != ProjectSink::Start::Started) {
     return false;
   }
   const char* name = folder;
@@ -2120,7 +2127,7 @@ bool App::boot_open(const char* folder, bool native) noexcept {
   core::FixedString<kFileNameChars> shown;
   file_display_name(name, shown);
   state_.file.opening = true;
-  state_.file.pending = FileView::Pending::Open;
+  state_.file.pending = snapshot ? FileView::Pending::Session : FileView::Pending::Open;  // OS-SESSIONRESTORE: the strip says RESTORED for it
   state_.file.opening_name = shown;
   dirty_ = true;
   return true;
@@ -2261,6 +2268,8 @@ void App::poll_files() noexcept {
       return;
     }
     const bool recovered = pending == FileView::Pending::Recover;
+    // OS-SESSIONRESTORE: the power-on snapshot restore. A snapshot the load refused falls back to the saved file (same pending): that document is not modified, so it is no restore.
+    const bool restored = pending == FileView::Pending::Session && saves_ != nullptr && model_.project != nullptr && saves_->dirty(*model_.project);
     const char* folder = project_->folder();
     const bool refused = project_->refused();  // OS-QAFIX-4: the file never reached the document: loaded() and folder() are those of the project that stays open
     const bool opened = project_->loaded() && !refused;
@@ -2285,7 +2294,7 @@ void App::poll_files() noexcept {
       const bool newer = project_->newer_fields();
       const std::uint32_t lanes = project_->lanes_skipped();
       core::FixedString<core::kNotifyTextChars> suffix;
-      suffix.assign(recovered ? " RECOVERED" : " OPENED");  // (a recovery is whole in memory, still named .bak on the card: the next SAVE puts it back)
+      suffix.assign(restored ? " RESTORED" : (recovered ? " RECOVERED" : " OPENED"));  // (a recovery is whole in memory, still named .bak on the card: the next SAVE puts it back; a session restore reads Settings/session.o3pj, never the project file)
       if (newer && lanes != 0u) {
         suffix.append(", NEWER DATA LOST");
       } else if (newer) {

@@ -84,6 +84,8 @@ inline constexpr char kProjectFile[] = "project.o3pj";
 inline constexpr char kProjectSamplesDir[] = "samples";  // Projects/<name>/samples (OS-FU2)
 inline constexpr char kSettingsFile[] = "device.o3st";
 inline constexpr char kRecentFile[] = "recent.o3rc";  // OS-FILES part B
+inline constexpr char kSessionFile[] = "session.o3pj";    // OS-SESSIONRESTORE: the unsaved-changes snapshot of the open project (the native format)
+inline constexpr char kSessionPointer[] = "session.o3pt";  // OS-SESSIONRESTORE: which project the snapshot is of (app/session_pointer.h)
 inline constexpr char kTempName[] = "_o3save.tmp";
 inline constexpr char kBackupSuffix[] = ".bak";
 inline constexpr char kWavSuffix[] = ".wav";
@@ -489,11 +491,16 @@ constexpr Place classify(const char* path) noexcept {
     const std::size_t stem = detail::stem_of(c[1], samples ? kWavSuffix : kPtiSuffix);
     return (stem != static_cast<std::size_t>(-1) && detail::valid_name(c[1].begin, stem)) ? Place::Target : Place::None;
   }
-  if (detail::same(c[1].begin, c[1].n, kSettingsFile) || detail::same(c[1].begin, c[1].n, kRecentFile)) {
+  if (detail::same(c[1].begin, c[1].n, kSettingsFile) || detail::same(c[1].begin, c[1].n, kRecentFile) || detail::same(c[1].begin, c[1].n, kSessionFile) ||
+      detail::same(c[1].begin, c[1].n, kSessionPointer)) {
     return Place::Target;
   }
   const std::size_t stem = detail::stem_of(c[1], kBackupSuffix);
-  return (stem != static_cast<std::size_t>(-1) && (detail::same(c[1].begin, stem, kSettingsFile) || detail::same(c[1].begin, stem, kRecentFile))) ? Place::Backup : Place::None;
+  return (stem != static_cast<std::size_t>(-1) &&
+          (detail::same(c[1].begin, stem, kSettingsFile) || detail::same(c[1].begin, stem, kRecentFile) || detail::same(c[1].begin, stem, kSessionFile) ||
+           detail::same(c[1].begin, stem, kSessionPointer)))
+             ? Place::Backup
+             : Place::None;
 }
 
 constexpr bool may_make_dir(const char* path) noexcept { return classify(path) == Place::Folder; }

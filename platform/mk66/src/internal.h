@@ -201,9 +201,10 @@ inline const char* load_start_name(LoadStart s) noexcept {
   }
   return "?";
 }
-// What a project folder holds (OS-007o): an OG project (app/og_folder.h), a native one (project.o3pj, app/native_load.h), or the backup of a native one
-// (project.o3pj.bak: what a power cut inside a replacing save leaves, app/atomic_save.h).
-enum class LoadFormat : std::uint8_t { Og, Native, NativeBackup };
+// What a project folder holds (OS-007o): an OG project (app/og_folder.h), a native one (project.o3pj, app/native_load.h), the backup of a native one
+// (project.o3pj.bak: what a power cut inside a replacing save leaves, app/atomic_save.h), or the session snapshot of a native one (Settings/session.o3pj, OS-SESSIONRESTORE:
+// the unsaved changes of the project the folder holds; the folder stays the project's).
+enum class LoadFormat : std::uint8_t { Og, Native, NativeBackup, NativeSnapshot };
 // Starts loading `folder` of the mounted card ("Workspace", "Projects/My Song") into the document; the next passes do the work.
 LoadStart start_project_load(const char* folder, LoadFormat format = LoadFormat::Og) noexcept;
 // OS-QAFIX-E-FILE-10: opens the last project at power-on through the app (strip tells the end). False: nothing started (none on the card, no app): main.cpp falls back to the Workspace.

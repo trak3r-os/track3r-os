@@ -44,7 +44,7 @@
    user), which applies hal/save_guard.h before each of them, and in platform/mk66/save/src/bench_scratch.cpp (OS-USBDISK U1d, Q14: the bench's one scratch file
    `o3-bench/disk-scratch.bin`, written only behind the Tracker-owns-the-card check; its path is shown by static_assert not to be a path of the guard). The headers that carry the write contract, <o3os/hal/storage_write.h> and
    <o3os/hal/save_guard.h>, are included only by SAVE_WRITE_USERS: the contract and the guard themselves, the FatFs writer, the save job and service of the app
-   (app/atomic_save, app/save_service, app/recent_list, the list the service keeps and writes, and app/og_export, the names and plan of its OG export) and the image's composition root. Nothing else can ask for a change of the card: not a screen, not an action, not a module.
+   (app/atomic_save, app/save_service, app/recent_list, the list the service keeps and writes, app/session_pointer, the pointer of its session snapshot, and app/og_export, the names and plan of its OG export) and the image's composition root. Nothing else can ask for a change of the card: not a screen, not an action, not a module.
    Tests are not scanned.
 9. Raw block writes (OS-USBDISK F6): `BlockDevice::write(lba, count, src)` sits below the write guard and the card gate. Its callers are the FatFs glue
    (platform/mk66/storage/src/fat_storage.cpp, disk_write) and the USB mass-storage bridge (platform/mk66/usb/src/msc_bridge.cpp, U1c), which writes only while the
@@ -161,6 +161,7 @@ SAVE_WRITE_USERS = {
     Path("app/include/o3os/app/atomic_save.h"), Path("app/src/atomic_save.cpp"),
     Path("app/include/o3os/app/save_service.h"), Path("app/src/save_service.cpp"),
     Path("app/include/o3os/app/recent_list.h"), Path("app/src/recent_list.cpp"),  # OS-FILES part B: the RECENT list is the save service's data and takes its names from the guard
+    Path("app/include/o3os/app/session_pointer.h"),  # OS-SESSIONRESTORE: the pointer of the session snapshot is the save service's data and takes its names from the guard (as the RECENT list)
     Path("app/include/o3os/app/og_export.h"), Path("app/src/og_export.cpp"),  # OS-FILES-C C2a: the names and the plan of an OG export are the save service's data and take their names from the guard
     Path("platform/mk66/save/src/bench_scratch.cpp"),  # OS-USBDISK U1d (Q14): the bench's scratch path must be shown not to be a path of the guard (static_assert)
     Path("platform/host/include/o3os/platform/host/dir_card.h"), Path("platform/host/src/dir_card.cpp"),  # OS-E2E-1b: the simulator's card, a scratch directory with a write side that applies the real guard before every change

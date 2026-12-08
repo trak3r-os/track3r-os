@@ -57,6 +57,7 @@
 #include <o3os/app/og_pcm.h>
 #include <o3os/app/og_timing.h>
 #include <o3os/app/recent_list.h>
+#include <o3os/app/session_pointer.h>
 #include <o3os/audio/offline.h>
 #include <o3os/core/job.h>
 #include <o3os/formats/native.h>
@@ -247,6 +248,8 @@ bool stereo_side_path(const model::Project& project, unsigned slot, const char* 
 class SaveService {
  public:
   static constexpr std::uint32_t kSettingsDebounceMs = 1500;
+  // OS-SESSIONRESTORE: the session snapshot (below) is written this long after the last change of the document, like the settings' own save.
+  static constexpr std::uint32_t kSessionDebounceMs = 5000;
   static constexpr unsigned kMaxTrackNumber = 99;
   static constexpr unsigned kMaxWavNumber = 999;
   static constexpr std::size_t kFolderChars = 40;  // "Projects/" + a name
@@ -478,8 +481,18 @@ class SaveService {
   void watch(const model::Project& project) noexcept;
   // The document was replaced (a project loaded, or a new one made): its generation is the baseline, and the project the user is in is no project of Projects/ yet, so SAVE will not
   // replace the folder of the one before it. `unsaved`: the document is new work that is on no card (an imported module): dirty() stays true until a project save ends well, whatever
-  // the generation does.
-  void document_replaced(const model::Project& project, bool unsaved = false) noexcept;
+  // the generation does. OS-SESSIONRESTORE: a replaced document also stales the session snapshot (the next idle pass writes an empty pointer), except `restored`: the document was read
+  // FROM the snapshot (the power-on restore; `unsaved` too), so the snapshot on the card is exactly this state and stays the newest copy of it (staling it would lose the changes at the next cut).
+  void document_replaced(const model::Project& project, bool unsaved = false, bool restored = false) noexcept;
+
+  // ---- The session snapshot (OS-SESSIONRESTORE, new Community OS behaviour) ----
+  // Once a pass, with the document the user is in and the folder it was loaded from (ProjectSink::folder(), "" when none): remembers them for poll() and, when the document is
+  // dirty(), when it last changed. poll() then writes Settings/session.o3pj (the document as it is, through the native writer) and after it Settings/session.o3pt (which project
+  // the snapshot is of), kSessionDebounceMs after the last change and only while no other save job runs; the shutdown writes it at once (like the settings flush). A project save
+  // that ends well, and every document_replaced, clear the pointer, so the next power-on opens the saved file. Never the user's project file: the snapshot lives under Settings/ only.
+  void session_note(const model::Project& project, const char* loaded_folder, std::uint64_t now_ms) noexcept;
+  // True while a session snapshot or pointer write is due or running (the USB hand-over waits for it, as for the RECENT file and the settings).
+  bool session_write_due() const noexcept { return (session_clear_due_ && (!session_clear_wait_ || power_)) || session_stage_ != SessionStage::Idle; }
 
   // The last save that started: the folder or file ("Projects/Track 01", "Samples/REC_001.wav") for a message.
   const char* last_name() const noexcept { return last_[0] != '\0' ? last_ : ""; }
@@ -487,14 +500,17 @@ class SaveService {
   // runs stops it, and it is written again when the card is idle: yield_recent).
   bool busy() const noexcept { return occupied(); }
   // OS-USBDISK U2a (4.2, Q9): the RECENT list or the device settings differ from the card's (a write is due, in its debounce or running). The hand-over waits for it (up to 2 s), then refuses.
-  bool write_due() const noexcept { return recent_.generation() != recent_saved_ || settings_sig_ != settings_saved_ || kind_ != Kind::None || job_.running(); }
+  bool write_due() const noexcept {
+    return recent_.generation() != recent_saved_ || settings_sig_ != settings_saved_ || kind_ != Kind::None || job_.running() || session_write_due();
+  }
   // The card is being handed to a computer: no RECENT or settings write starts (a pass of poll() leaves them dirty). Main loop.
   void hold_background(bool on) noexcept { hold_ = on; }
   // ---- OS-POWER P1: the shutdown (docs/specs/OS-POWER.md 4.1 B) ----
   // The shutdown has begun: no job starts from here but the device settings' own flush, which is written NOW instead of 1.5 s after the last change (the same writer, the same file, the same quiet job);
   // the RECENT file waits; a set of stems or an OG export ends with the file in flight (nothing starts after it); a project plan in progress goes on to its end (the save in flight is finished).
   void power_begin() noexcept;
-  // A save job runs, a project plan is between two of its jobs, or the settings flush is still to be written (and has not been given up): what the shutdown waits for in stage B.
+  // A save job runs, a project plan is between two of its jobs, or the settings flush or the session snapshot (file, pointer, a due clear) is still to be written (and has not been given up): what the
+  // shutdown waits for in stage B.
   bool power_busy() noexcept;
   // The job in flight has begun to read back or rename: a cancel is the rollback of a nearly finished save, so the shutdown waits for it (up to its hard cap) instead.
   bool power_committing() const noexcept { return job_.running() && job_.past_write(); }
@@ -512,7 +528,9 @@ class SaveService {
   const AtomicSave& job() const noexcept { return job_; }
 
  private:
-  enum class Kind : std::uint8_t { None, Project, Wav, Settings, Sample, Instrument, Export, Recent, AppFile, OgExport, Preset };
+  enum class Kind : std::uint8_t { None, Project, Wav, Settings, Sample, Instrument, Export, Recent, AppFile, OgExport, Preset, Session };
+  // OS-SESSIONRESTORE: the two jobs of one snapshot: the file, then the pointer that names its project.
+  enum class SessionStage : std::uint8_t { Idle, Snapshot, Pointer };
   struct Watch {
     const SampleBank* bank = nullptr;
     unsigned slot = 0;
@@ -557,7 +575,9 @@ class SaveService {
   bool occupied() const noexcept { return (job_.running() && kind_ != Kind::Recent) || plan_.active || stems_.active || og_.active; }
   // A job that steps aside for the user: the RECENT file, and an app's file that is still being written. launch() cancels it once the request really starts (yield_recent). An app's file that has begun
   // to commit (read-back, rename) is not cancelled: the request answers Busy until it has ended, which takes a moment.
-  bool yieldable() const noexcept { return job_.running() && (kind_ == Kind::Recent || (kind_ == Kind::AppFile && !job_.past_write())); }
+  bool yieldable() const noexcept {
+    return job_.running() && (kind_ == Kind::Recent || (kind_ == Kind::Session && !job_.past_write()) || (kind_ == Kind::AppFile && !job_.past_write()));
+  }
   // What can stop a request of the user: occupied() without the jobs that step aside for it.
   bool user_blocked() const noexcept { return (job_.running() && !yieldable()) || plan_.active || stems_.active || og_.active; }
   void yield_recent() noexcept;  // the RECENT file's write, or an app's file still being written, is cancelled (the RECENT file is asked for again later): the user's request is starting its job
@@ -578,6 +598,8 @@ class SaveService {
   void end_og(OgState state, const char* why) noexcept;
   bool free_name(char* out, std::size_t cap, const char* dir, const char* prefix, const char* suffix, unsigned digits, unsigned first, unsigned last, unsigned& cursor) noexcept;
   void reconcile() noexcept;
+  void session_poll(core::JobRunner& jobs, std::uint64_t now_ms) noexcept;  // OS-SESSIONRESTORE: called at the end of poll()
+  bool session_snapshot_owed() noexcept;  // the document is dirty() and the snapshot on the card is not of this state (the debounce aside)
   void forget_other_card() noexcept;
   void end_save() noexcept;  // the save (one job, or a plan's all) is over: the writer lets go of the card it pinned
   static std::uint32_t signature(const model::Settings& device) noexcept;
@@ -702,6 +724,24 @@ class SaveService {
   bool smp_side_ = false;   // OS-STEREO (b): the sample job in progress writes the slot's side file
   unsigned smp_slot_ = 64;  // the slot of the sample job in progress, and the version it was started on
   std::uint32_t smp_version_ = 0;
+  // OS-SESSIONRESTORE: the session snapshot's bookkeeping (poll writes it, reconcile advances it).
+  const model::Project* session_project_ = nullptr;
+  char session_folder_[hal::storage::save::kNameMax + 1] = {};  // the project folder name the pointer names (the last part of the loaded folder)
+  std::uint32_t session_gen_ = 0;        // the document's generation at the last note
+  std::uint32_t session_snap_gen_ = 0;   // the generation the snapshot on the card is of (meaningful only while session_snap_valid_)
+  std::uint32_t session_job_gen_ = 0;    // the generation the snapshot job in progress was started on (the document may move before its end is seen)
+  bool session_snap_valid_ = false;      // the snapshot on the card is of THIS document (written for it, or the one it was restored from)
+  std::uint64_t session_moved_ms_ = 0;   // the last pass that saw a change of the document
+  SessionStage session_stage_ = SessionStage::Idle;
+  bool session_clear_due_ = false;       // a save ended well or the document was replaced: the pointer is staled (written empty) at the next idle pass
+  bool session_clear_job_ = false;       // the pointer job in progress (or last) was that clear
+  bool session_failed_ = false;          // the last snapshot job failed or was cancelled: the next attempt waits another debounce
+  bool session_clear_wait_ = false;      // the clear failed or was cancelled: it is retried at session_clear_retry_ms_ (not due, so the card's other writes and the USB hand-over are not held by a card that refuses it)
+  std::uint64_t session_clear_retry_ms_ = 0;
+  bool session_gave_up_ = false;         // a session job failed during the shutdown: not tried again (the shutdown must not loop on a card that refuses it)
+  bool session_abandon_ = false;         // document_replaced() while a session job ran: its end says nothing of the new document (reconcile drops it)
+  SessionPointer session_pointer_;
+  std::uint8_t session_pointer_buf_[SessionPointer::kMaxFileBytes] = {};
 };
 
 // Reads Settings/device.o3st into `out` (the device settings: made the defaults first, and left so on any error, a missing file included). Read only; true when a file was
@@ -712,5 +752,11 @@ bool load_device_settings(hal::storage::Storage& card, model::Settings& out) noe
 // "Projects/<name>" (at most `cap` - 1 characters), `native` says which file it holds (project.o3pj: true; project.mt: false). False when the list is empty, unreadable or names nothing that has a project file
 // (a folder that is gone, or one a DELETE hid): the caller then opens Workspace as before. Read only; the card is the caller's (the save layer is not up yet at boot).
 bool boot_recent_project(hal::storage::Storage& card, char* folder, std::size_t cap, bool& native) noexcept;
+
+// OS-SESSIONRESTORE (new Community OS behaviour): whether the power-on open of `folder` ("Projects/<name>", as boot_recent_project named it) restores the session snapshot:
+// Settings/session.o3pt (or its .bak, as read_recent does) names that project's folder and Settings/session.o3pj is on the card. Read only; the snapshot's own integrity is
+// the load's verify phase (a damaged snapshot is refused and the saved project file opens instead). False when there is no snapshot, the pointer is empty, damaged, or names
+// another project (a save or a new/open since the snapshot staled it).
+bool boot_session_snapshot(hal::storage::Storage& card, const char* folder) noexcept;
 
 }  // namespace o3os::app

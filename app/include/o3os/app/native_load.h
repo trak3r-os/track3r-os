@@ -9,6 +9,10 @@
 // `backup` opens <folder>/project.o3pj.bak instead: what a power cut in the replacing save of OS-007n leaves when it ran between the two renames of its steps 8 and 9 (see
 // atomic_save.h): the old version, whole, under the backup's name. The load is the same; the platform tells the user it is a recovery.
 //
+// OS-SESSIONRESTORE: `snapshot` opens Settings/session.o3pj instead — the unsaved changes of the project `folder` holds, written by the save service's session snapshot — but the
+// folder stays `folder`: the project is in memory as if its file had been read, SAVE still replaces <folder>/project.o3pj, and nothing of the card is renamed by the open. The
+// platform tells the user it is a session restore and marks the document modified.
+//
 // READ ONLY: open, read, size, close. Main loop. One step() reads at most about `byte_budget` bytes. No heap; the reader (3 KB) is a member, so the loader is an object of its
 // owner (the platform puts it in SDRAM, with the save layer).
 //
@@ -27,6 +31,7 @@ namespace o3os::app {
 
 struct NativeLoadReport {
   bool backup = false;                 // the file read is project.o3pj.bak
+  bool snapshot = false;               // OS-SESSIONRESTORE: the file read is Settings/session.o3pj
   formats::native::Error error = formats::native::Error::None;
   const char* detail = "";             // the reader's words for the error, or the loader's ("NO PROJECT FILE"); "" when nothing was wrong
   std::uint32_t bytes_read = 0;
@@ -44,8 +49,9 @@ class NativeFolderLoader {
   enum class State : std::uint8_t { Idle, Running, Done, Failed };
 
   // Starts loading `folder` (UTF-8, relative to the card's root, "Projects/My Song") into `arena`'s project. False when the folder is not a valid path or does not fit (nothing
-  // started). Anything running is abandoned (its file closed). `storage` and `arena` must outlive the load.
-  bool begin(hal::storage::Storage& storage, const char* folder, model::ModelArena& arena, bool backup = false) noexcept;
+  // started). Anything running is abandoned (its file closed). `storage` and `arena` must outlive the load. `snapshot`: read Settings/session.o3pj instead of the folder's file
+  // (OS-SESSIONRESTORE), with `folder` still the project's.
+  bool begin(hal::storage::Storage& storage, const char* folder, model::ModelArena& arena, bool backup = false, bool snapshot = false) noexcept;
   // A new project instead of a file (File F3 NEW): the first step() resets `arena`'s project to the model's defaults (pattern 1 with kDefaultPatternLength steps, one song position
   // that plays it, 12 tracks: ADR 0003) and ends Done, with folder() "" (no folder holds it). The platform then runs the phases after a load. Anything
   // running is abandoned, as begin(). `keep_instruments` (OS-NEWKEEP, File > NEW > KEEP INSTRUMENTS): the instrument table and the module table the instruments name are left as they are.
@@ -92,8 +98,9 @@ class ProjectVerify {
  public:
   enum class State : std::uint8_t { Idle, Running, Ok, Refused };
 
-  // `og` selects the OG folder check; `backup` the project.o3pj.bak of a native folder. False when `folder` is not a valid path or does not fit (nothing started). Anything running is closed.
-  bool begin(hal::storage::Storage& storage, const char* folder, bool og, bool backup) noexcept;
+  // `og` selects the OG folder check; `backup` the project.o3pj.bak of a native folder; `snapshot` (OS-SESSIONRESTORE) Settings/session.o3pj, with `folder` still the project's.
+  // False when `folder` is not a valid path or does not fit (nothing started). Anything running is closed.
+  bool begin(hal::storage::Storage& storage, const char* folder, bool og, bool backup, bool snapshot = false) noexcept;
   State step(std::size_t byte_budget) noexcept;
   void abort() noexcept;
 
@@ -102,6 +109,7 @@ class ProjectVerify {
   const char* folder() const noexcept { return base_; }
   bool og() const noexcept { return og_; }
   bool backup() const noexcept { return backup_; }
+  bool snapshot() const noexcept { return snapshot_; }  // OS-SESSIONRESTORE
 
  private:
   void close_file() noexcept;
@@ -111,6 +119,7 @@ class ProjectVerify {
   State state_ = State::Idle;
   bool og_ = false;
   bool backup_ = false;
+  bool snapshot_ = false;  // OS-SESSIONRESTORE
   bool reading_ = false;
   const char* detail_ = "";
   hal::storage::FileHandle file_{};

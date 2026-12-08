@@ -1388,6 +1388,7 @@ constexpr std::size_t kLoadBytesPerPass = 16 * 1024;  // about 2 ms of card at 8
 // project's Module instruments name, loaded and bound (app::ModuleBinder). The app's frames are held through all four. Only the tone image (O3OS_AUDIO_TEST) has no voices: its load is the Project phase alone.
 enum class LoadPhase : std::uint8_t { Idle, Verify, Settle, Project, Samples, Modules };
 LoadPhase g_load_phase = LoadPhase::Idle;
+bool g_load_snapshot = false;  // OS-SESSIONRESTORE: the load in progress reads Settings/session.o3pj (the document is then modified: unsaved changes restored)
 char g_sample_summary[64] = "";
 
 // OS-010a: the File screen's open goes through the very load that `diag load` starts (start_project_load: one loader, one set of phases), asked of it
@@ -1408,7 +1409,10 @@ class CardProject final : public app::ProjectSink {
     return Start::BadPath;
   }
   Start open(const char* folder, Format format) noexcept override {
-    switch (start_project_load(folder, format == Format::Native ? LoadFormat::Native : (format == Format::NativeBackup ? LoadFormat::NativeBackup : LoadFormat::Og))) {
+    switch (start_project_load(folder, format == Format::Native    ? LoadFormat::Native
+                                        : format == Format::NativeBackup  ? LoadFormat::NativeBackup
+                                        : format == Format::NativeSnapshot ? LoadFormat::NativeSnapshot
+                                                                           : LoadFormat::Og)) {
       case LoadStart::Started: return Start::Started;
       case LoadStart::NoCard: return Start::NoCard;
       case LoadStart::NoDocument: return Start::NoDocument;
@@ -1536,7 +1540,9 @@ void finish_load() noexcept {
     g_editor->history_reset();
     if (g_app != nullptr) {
       g_app->attach_document(g_editor);
-      g_app->document_replaced(module != nullptr && loaded);  // OS-007o: the unsaved-changes baseline and "the project SAVE replaces" start over with this document (an imported song is on no card: dirty)
+      // OS-007o: the unsaved-changes baseline and "the project SAVE replaces" start over with this document (an imported song is on no card: dirty). OS-SESSIONRESTORE: a session
+      // snapshot restored is unsaved changes too: the project shows modified until a SAVE takes them.
+      g_app->document_replaced((module != nullptr && loaded) || (loaded && g_load_snapshot), loaded && g_load_snapshot);  // (restored: the snapshot on the card stays the newest copy of this state)
       if (loaded) {
         // an OG project opens on the pattern its file says it was saved on; a native one has no such field: the first of its song, or pattern 1
         const model::Project& project = g_arena->project;
@@ -1713,7 +1719,7 @@ bool begin_verified_open() noexcept {
   hal::storage::Storage& card = storage::device::storage();
   app::NativeFolderLoader* const native = native_loader();
   if (!g_verify->og()) {
-    if (native == nullptr || !native->begin(card, g_verify->folder(), *g_arena, g_verify->backup())) {
+    if (native == nullptr || !native->begin(card, g_verify->folder(), *g_arena, g_verify->backup(), g_verify->snapshot())) {
       return false;
     }
   } else {
@@ -1739,6 +1745,17 @@ void advance_load(std::uint64_t now) noexcept {
     }
     if (state == app::ProjectVerify::State::Ok && begin_verified_open()) {
       return;
+    }
+    if (g_load_snapshot && state == app::ProjectVerify::State::Refused) {  // OS-SESSIONRESTORE: a snapshot the verify refused (damaged, newer format) falls back to the saved file
+      g_load_phase = LoadPhase::Idle;
+      g_load_snapshot = false;
+      console::log("boot: session snapshot REFUSED, opening the project's saved file");
+      char saved_folder[app::OgFolderLoader::kFolderMax + 1];  // (begin() copies the folder into the verifier's own buffer: a copy that is not that buffer)
+      std::strcpy(saved_folder, g_verify->folder());
+      if (start_project_load(saved_folder, LoadFormat::Native) == LoadStart::Started) {
+        return;
+      }
+      g_load_phase = LoadPhase::Idle;
     }
     g_open_refused = true;  // the document, the history, the transport and the voices are as they were: no finish_load (it would reset the history and the baseline)
     g_open_refused_why = state == app::ProjectVerify::State::Refused ? g_verify->detail() : "NOT A PROJECT FOLDER PATH";
@@ -2326,10 +2343,11 @@ LoadStart start_project_load(const char* folder, LoadFormat format) noexcept {
   if (format != LoadFormat::Og && native_loader() == nullptr) {  // OS-007o: a native project (the tone image has no native loader: not a folder it can load)
     return LoadStart::BadPath;
   }
-  if (!g_verify->begin(card, folder, format == LoadFormat::Og, format == LoadFormat::NativeBackup)) {
+  if (!g_verify->begin(card, folder, format == LoadFormat::Og, format == LoadFormat::NativeBackup, format == LoadFormat::NativeSnapshot)) {
     return LoadStart::BadPath;
   }
   g_open_refused = false;
+  g_load_snapshot = format == LoadFormat::NativeSnapshot;
   g_load_summary[0] = '\0';
   g_sample_summary[0] = '\0';
   g_load_phase = LoadPhase::Verify;  // OS-QAFIX-4: nothing is replaced until advance_load has verified the file; begin_verified_open() then starts the loader and begin_replace()
@@ -2344,7 +2362,10 @@ bool boot_open_last_project() noexcept {
   char folder[48];  // "Projects/" and a name of at most 31 characters
   bool native = false;
   if (!app::boot_recent_project(storage::device::storage(), folder, sizeof folder, native)) return false;
-  if (!g_app->boot_open(folder, native)) return false;
+  // OS-SESSIONRESTORE: the last project comes back with its unsaved changes when the session snapshot names it (new Community OS behaviour); a damaged snapshot is refused by the
+  // load's verify phase and the saved project.o3pj opens instead.
+  const bool snapshot = native && app::boot_session_snapshot(storage::device::storage(), folder);
+  if (!g_app->boot_open(folder, native, snapshot)) return false;
   char line[80];
   audio::diag::Text text(line, sizeof line);
   text.str("boot: opening last project ").str(folder);

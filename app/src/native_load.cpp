@@ -14,6 +14,9 @@ using hal::storage::Status;
 constexpr std::size_t kMinRoom = 512;  // a slice always moves something, whatever budget it was given
 // The names the save layer writes (hal/save_guard.h kProjectFile and kBackupSuffix; the guard is the save layer's alone, so they are spelled here, and the tests keep them together).
 constexpr char kProjectFile[] = "project.o3pj";
+// OS-SESSIONRESTORE: the session snapshot's file (hal/save_guard.h kSessionFile, spelled here for the same reason).
+constexpr char kSessionDir[] = "Settings";
+constexpr char kSessionFile[] = "session.o3pj";
 constexpr char kBackupSuffix[] = ".bak";
 
 }  // namespace
@@ -26,7 +29,7 @@ void NativeFolderLoader::close_file() noexcept {
   reader_.abandon();  // OS-MIDIREC-P1 S2 fold: a load dropped mid-lane (begin, begin_fresh, abort) must not leave the LaneStore's write window open (the render would skip the lanes)
 }
 
-bool NativeFolderLoader::begin(hal::storage::Storage& storage, const char* folder, model::ModelArena& arena, bool backup) noexcept {
+bool NativeFolderLoader::begin(hal::storage::Storage& storage, const char* folder, model::ModelArena& arena, bool backup, bool snapshot) noexcept {
   close_file();  // anything running is abandoned
   if (!hal::storage::valid_path(folder)) {
     return false;
@@ -47,6 +50,7 @@ bool NativeFolderLoader::begin(hal::storage::Storage& storage, const char* folde
   arena_ = &arena;
   report_ = NativeLoadReport{};
   report_.backup = backup;
+  report_.snapshot = snapshot;  // OS-SESSIONRESTORE: the file read is the snapshot, the folder stays the project's
   source_.reset();
   fresh_ = false;
   keep_instruments_ = false;
@@ -105,12 +109,18 @@ NativeFolderLoader::State NativeFolderLoader::step(std::size_t byte_budget) noex
   }
   if (!reading_) {  // the first slice: open the file (the document is untouched until it is open) and start the reader, which resets the project
     char path[hal::storage::kPathMax + 1];
-    const std::size_t base = std::strlen(base_);
-    std::memcpy(path, base_, base);
-    path[base] = '/';
-    std::memcpy(path + base + 1, kProjectFile, sizeof kProjectFile);
-    if (report_.backup) {
-      std::memcpy(path + base + sizeof kProjectFile, kBackupSuffix, sizeof kBackupSuffix);  // overwrites the terminator
+    if (report_.snapshot) {  // OS-SESSIONRESTORE: the snapshot lives under Settings/, not in the project's folder
+      std::memcpy(path, kSessionDir, sizeof kSessionDir);
+      path[sizeof kSessionDir - 1u] = '/';
+      std::memcpy(path + sizeof kSessionDir, kSessionFile, sizeof kSessionFile);
+    } else {
+      const std::size_t base = std::strlen(base_);
+      std::memcpy(path, base_, base);
+      path[base] = '/';
+      std::memcpy(path + base + 1, kProjectFile, sizeof kProjectFile);
+      if (report_.backup) {
+        std::memcpy(path + base + sizeof kProjectFile, kBackupSuffix, sizeof kBackupSuffix);  // overwrites the terminator
+      }
     }
     const Status s = storage_->open(path, file_);
     if (s != Status::Ok) {
@@ -170,7 +180,7 @@ void ProjectVerify::abort() noexcept {
   }
 }
 
-bool ProjectVerify::begin(hal::storage::Storage& storage, const char* folder, bool og, bool backup) noexcept {
+bool ProjectVerify::begin(hal::storage::Storage& storage, const char* folder, bool og, bool backup, bool snapshot) noexcept {
   close_file();
   state_ = State::Idle;
   if (!hal::storage::valid_path(folder)) {
@@ -191,6 +201,7 @@ bool ProjectVerify::begin(hal::storage::Storage& storage, const char* folder, bo
   storage_ = &storage;
   og_ = og;
   backup_ = backup && !og;
+  snapshot_ = snapshot && !og;  // OS-SESSIONRESTORE
   reading_ = false;
   detail_ = "";
   source_.reset();
@@ -220,18 +231,24 @@ ProjectVerify::State ProjectVerify::step(std::size_t byte_budget) noexcept {
   }
   if (!reading_) {
     char path[hal::storage::kPathMax + 1];
-    const std::size_t base = std::strlen(base_);
-    const char* const name = og_ ? "project.mt" : kProjectFile;
-    const std::size_t name_len = std::strlen(name);
-    if (base + 1u + name_len + sizeof kBackupSuffix > sizeof path) {
-      refuse("PATH TOO LONG");
-      return state_;
-    }
-    std::memcpy(path, base_, base);
-    path[base] = '/';
-    std::memcpy(path + base + 1, name, name_len + 1u);
-    if (backup_) {
-      std::memcpy(path + base + 1u + name_len, kBackupSuffix, sizeof kBackupSuffix);
+    if (snapshot_) {  // OS-SESSIONRESTORE: verify the snapshot file itself, not the project's
+      std::memcpy(path, kSessionDir, sizeof kSessionDir);
+      path[sizeof kSessionDir - 1u] = '/';
+      std::memcpy(path + sizeof kSessionDir, kSessionFile, sizeof kSessionFile);
+    } else {
+      const std::size_t base = std::strlen(base_);
+      const char* const name = og_ ? "project.mt" : kProjectFile;
+      const std::size_t name_len = std::strlen(name);
+      if (base + 1u + name_len + sizeof kBackupSuffix > sizeof path) {
+        refuse("PATH TOO LONG");
+        return state_;
+      }
+      std::memcpy(path, base_, base);
+      path[base] = '/';
+      std::memcpy(path + base + 1, name, name_len + 1u);
+      if (backup_) {
+        std::memcpy(path + base + 1u + name_len, kBackupSuffix, sizeof kBackupSuffix);
+      }
     }
     const Status s = storage_->open(path, file_);
     if (s != Status::Ok) {
@@ -297,7 +314,9 @@ std::size_t describe_native_load(const NativeFolderLoader& loader, char* out, st
       }
       line.str(loader.folder()).str(": native, ").dec(r.patterns).str(r.patterns == 1u ? " pattern, " : " patterns, ").dec(r.instruments)
           .str(r.instruments == 1u ? " instrument" : " instruments");
-      if (r.backup) {
+      if (r.snapshot) {
+        line.str(", from the session snapshot");  // OS-SESSIONRESTORE
+      } else if (r.backup) {
         line.str(", from the backup");
       }
       if (r.newer_minor) {

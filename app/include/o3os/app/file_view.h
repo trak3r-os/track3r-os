@@ -52,7 +52,7 @@ class FileView {
   // confirm_new: F3 NEW was pressed once with unsaved changes and asked for the second press (any move, any other key of the screen and leaving the screen take it back).
   // confirm_delete, confirm_purge (OS-FILES part B): the same question for the Delete key (DELETE <NAME>?) and for Shift + F7 (PURGE n UNUSED INSTRUMENTS?), each its own flag and taken back the same ways
   // (ask_clear() takes all three back).
-  enum class Pending : std::uint8_t { Open, Recover, New, Import };  // Import: OS-FILES, a module of the IMPORT page
+  enum class Pending : std::uint8_t { Open, Recover, New, Import, Session };  // Import: OS-FILES, a module of the IMPORT page; Session: OS-SESSIONRESTORE, the power-on snapshot restore
   bool rescan = false;
   bool opening = false;
   core::FixedString<32> opening_name;  // OS-QAFIX-4: the display name (kFileNameChars) of the folder the open in progress was asked for: the strip names it when the open was refused (folder() is then the project that stays open)

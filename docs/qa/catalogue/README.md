@@ -35,7 +35,7 @@ Open = rows with neither a sim nor a unit PASS. The table is generated: `python3
 |---|---|---|---|---|---|
 | Config | [config.md](config.md) | 120 | 82 | 5 | 37 |
 | File | [file.md](file.md) | 101 | 48 | 22 | 45 |
-| Global | [global.md](global.md) | 151 | 36 | 11 | 106 |
+| Global | [global.md](global.md) | 152 | 36 | 11 | 107 |
 | Input test | [input_test.md](input_test.md) | 9 | 0 | 0 | 9 |
 | Instrument | [instrument.md](instrument.md) | 167 | 76 | 13 | 82 |
 | Mixer | [mixer.md](mixer.md) | 104 | 58 | 1 | 46 |
@@ -48,7 +48,7 @@ Open = rows with neither a sim nor a unit PASS. The table is generated: `python3
 | Sample load | [sample_load.md](sample_load.md) | 47 | 14 | 15 | 19 |
 | Song | [song.md](song.md) | 127 | 62 | 6 | 65 |
 | Wave | [wave.md](wave.md) | 29 | 21 | 2 | 7 |
-| **Total** | | **1622** | **712** | **105** | **845** |
+| **Total** | | **1623** | **712** | **105** | **846** |
 
 <!-- /qa-cover -->
 

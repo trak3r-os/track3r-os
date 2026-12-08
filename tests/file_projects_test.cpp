@@ -1233,6 +1233,500 @@ TEST_CASE("boot open: a last project that cannot load is refused and the strip s
   CHECK_FALSE(bare->boot_open("Projects/broken", true));
 }
 
+// ---- OS-SESSIONRESTORE (new Community OS behaviour): the session snapshot of the unsaved changes, restored at power-on ----------------------
+
+TEST_CASE("session restore: the pointer file round-trips; a damaged, newer, over-long or badly named one is empty") {
+  app::SessionPointer p;
+  const char* text = "O3SN 1\nalpha two\n";
+  p.parse(reinterpret_cast<const std::uint8_t*>(text), std::strlen(text));
+  CHECK(std::string(p.name()) == "alpha two");
+  CHECK_FALSE(p.empty());
+  std::uint8_t buf[app::SessionPointer::kMaxFileBytes + 8];
+  const std::size_t n = p.write(buf, sizeof buf);
+  CHECK(n == std::strlen(text));
+  CHECK(std::memcmp(buf, text, n) == 0);
+  app::SessionPointer q;
+  q.parse(buf, n);  // round trip
+  CHECK(std::string(q.name()) == "alpha two");
+  // the cleared pointer: "O3SN 1" and an empty second line
+  p.clear();
+  CHECK(p.empty());
+  const std::size_t m = p.write(buf, sizeof buf);
+  CHECK(m == 8u);
+  CHECK(std::memcmp(buf, "O3SN 1\n\n", m) == 0);
+  q.parse(buf, m);
+  CHECK(q.empty());
+  // refused files: a newer version, no line end, garbage, a name the guard refuses, one byte too long
+  const char* bad[] = {"O3SN 2\nalpha\n", "O3SN 1", "garbage\n", "O3SN 1\nbad name!\n", "O3SN 1\nalpha\nextra\n"};
+  for (const char* b : bad) {
+    q.parse(reinterpret_cast<const std::uint8_t*>(b), std::strlen(b));
+    CHECK(q.empty());
+  }
+  std::uint8_t big[app::SessionPointer::kMaxFileBytes + 1] = {};
+  q.parse(big, sizeof big);
+  CHECK(q.empty());
+  // a set() with a name the guard refuses clears
+  CHECK_FALSE(p.set("no good!"));
+  CHECK(p.empty());
+  CHECK(p.set("alpha"));
+  CHECK(std::string(p.name()) == "alpha");
+}
+
+TEST_CASE("session restore: boot_session_snapshot is true only when the pointer names the project and the snapshot file is on the card") {
+  Rig rig;
+  rig.add_project("alpha");
+  rig.add_project("beta");
+  rig.card.make_dir_now("Settings");
+  rig.card.put("Settings/recent.o3rc", std::string("O3RC 1\nalpha\nbeta\n"));
+  char folder[48];
+  bool native = false;
+  NEED(app::boot_recent_project(rig.card, folder, sizeof folder, native));
+  CHECK(std::string(folder) == "Projects/alpha");
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, folder));  // no pointer yet
+  rig.card.put("Settings/session.o3pt", std::string("O3SN 1\nalpha\n"));
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, folder));  // the pointer names it, but no snapshot file
+  rig.card.put("Settings/session.o3pj", rig.native_bytes());
+  CHECK(app::boot_session_snapshot(rig.card, folder));
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, "Projects/beta"));  // another project
+  rig.card.put("Settings/session.o3pt", std::string("O3SN 1\n\n"));    // staled (a save or a new/open since)
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, folder));
+  rig.card.put("Settings/session.o3pt", std::string("O3SN 9\nalpha\n"));  // damaged / newer: empty
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, folder));
+  rig.card.files.erase("settings/session.o3pt");
+  rig.card.put("Settings/session.o3pt.bak", std::string("O3SN 1\nalpha\n"));  // the .bak stands when the file is missing
+  CHECK(app::boot_session_snapshot(rig.card, folder));
+  CHECK(rig.card.ops == 0u);  // the pick reads the card and writes nothing
+}
+
+namespace {
+// The rig with project "alpha" open (the FakeProject sink reports it loaded) and its card set with the RECENT list.
+void rig_with_open_project(Rig& rig, const char* name = "alpha") {
+  rig.add_project(name);
+  rig.card.make_dir_now("Settings");
+  rig.card.put("Settings/recent.o3rc", std::string("O3RC 1\n") + name + "\n");
+  rig.open_file_screen();  // settle() needs a finished listing
+  rig.project.last_folder = std::string("Projects/") + name;
+  rig.pass();     // poll_files takes the folder up into model_.project_folder
+  rig.settle();
+}
+}  // namespace
+
+TEST_CASE("session restore: an edit writes the snapshot and the pointer after the debounce, and never the project file") {
+  Rig rig;
+  rig_with_open_project(rig);
+  const Bytes saved = *rig.card.get("Projects/alpha/project.o3pj");
+  rig.passes(400);  // over 5 s of quiet, but the document is not dirty: no snapshot
+  CHECK_FALSE(rig.card.has("Settings/session.o3pj"));
+  model::Project& project = test::arena(1).project;
+  const std::uint32_t gen = project.generation();
+  CHECK(project.set_name("My Song") == model::Status::Ok);
+  CHECK(project.generation() != gen);
+  CHECK(rig.saves.dirty(project));
+  rig.passes(10);  // under the debounce: nothing yet
+  CHECK_FALSE(rig.card.has("Settings/session.o3pj"));
+  rig.passes(400);  // past kSessionDebounceMs without a change: the snapshot job starts
+  rig.settle();     // ... and ends (the pointer follows it)
+  const Bytes* snap = rig.card.get("Settings/session.o3pj");
+  NEED(snap != nullptr);
+  CHECK(rig.card.same("Projects/alpha/project.o3pj", saved));  // the user's project file is untouched
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\nalpha\n");
+  std::vector<std::uint8_t> want;
+  (void)test::save(project, want);
+  CHECK(*snap == want);  // the snapshot is the document as it is now
+  CHECK(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+}
+
+TEST_CASE("session restore: round trip — edit, snapshot, reboot, the state is identical") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Session Song") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  const Bytes* snap = rig.card.get("Settings/session.o3pj");
+  NEED(snap != nullptr);
+  // the reboot: the boot pick names the project, the snapshot is his, the app opens it as a session restore
+  char folder[48];
+  bool native = false;
+  NEED(app::boot_recent_project(rig.card, folder, sizeof folder, native));
+  CHECK(native);
+  CHECK(app::boot_session_snapshot(rig.card, folder));
+  CHECK(rig.app->boot_open(folder, native, true));
+  CHECK(rig.project.last_format == app::ProjectSink::Format::NativeSnapshot);
+  rig.project.is_busy = false;
+  rig.pass();
+  CHECK(rig.message() == "PROJECT alpha RESTORED");
+  // the snapshot loads into the very state that was snapshotted
+  model::ModelArena& fresh = test::arena(2);
+  fresh.project.reset();
+  NEED(test::load(fresh, *snap) == formats::native::Progress::Done);
+  CHECK(std::string(fresh.project.name()) == "Session Song");
+  std::vector<std::uint8_t> again;
+  (void)test::save(fresh.project, again);
+  CHECK(again == *snap);
+}
+
+TEST_CASE("session restore: a project SAVE stales the snapshot; a New/Open (document_replaced) discards it") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("First Edit") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  NEED(rig.card.has("Settings/session.o3pj"));
+  CHECK(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  // SAVE: the saved file is newer than the snapshot, the pointer is written empty
+  CHECK(rig.saves.save_project(rig.app->session().jobs, project, "Projects/alpha", false) == app::SaveService::Start::Started);
+  rig.settle();
+  std::vector<std::uint8_t> saved_now;
+  (void)test::save(project, saved_now);
+  CHECK(rig.card.same("Projects/alpha/project.o3pj", saved_now));
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\n\n");
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  // an edit snapshots again; a New/Open then discards the snapshot
+  CHECK(project.set_name("Second Edit") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  CHECK(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  rig.saves.document_replaced(project, false);
+  rig.settle();
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+}
+
+TEST_CASE("session restore: a user SAVE while the snapshot job runs makes it yield, like the RECENT file") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Yield") == model::Status::Ok);
+  core::JobRunner& jobs = rig.app->session().jobs;
+  rig.saves.session_note(project, "Projects/alpha", 1000);
+  rig.saves.poll(jobs, rig.app->model().device, 1000 + app::SaveService::kSessionDebounceMs + 1);  // past the debounce: the snapshot job starts (not stepped yet)
+  CHECK(rig.saves.busy());
+  CHECK(rig.saves.save_project(jobs, project, "Projects/alpha", false) == app::SaveService::Start::Started);  // the snapshot yields
+  rig.settle();
+  std::vector<std::uint8_t> saved_now;
+  (void)test::save(project, saved_now);
+  CHECK(rig.card.same("Projects/alpha/project.o3pj", saved_now));  // the user's save went through
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, "Projects/alpha"));  // ... and staled the snapshot
+}
+
+TEST_CASE("session restore: a corrupt snapshot is refused by the verify (the boot falls back to the saved file); a missing project file is no pick at all") {
+  Rig rig;
+  rig.add_project("alpha");
+  rig.card.make_dir_now("Settings");
+  rig.card.put("Settings/recent.o3rc", std::string("O3RC 1\nalpha\n"));
+  rig.card.put("Settings/session.o3pt", std::string("O3SN 1\nalpha\n"));
+  Bytes cut = rig.native_bytes();
+  cut.resize(cut.size() - 20);
+  rig.card.put("Settings/session.o3pj", cut);
+  char folder[48];
+  bool native = false;
+  NEED(app::boot_recent_project(rig.card, folder, sizeof folder, native));
+  CHECK(app::boot_session_snapshot(rig.card, folder));  // the file is there, so the pick says yes ...
+  app::ProjectVerify verify;  // ... but the load's verify refuses the snapshot: the platform then opens the saved file (app_main.cpp advance_load)
+  NEED(verify.begin(rig.card, folder, false, false, true));
+  for (unsigned i = 0; i < 10000u && verify.step(600) == app::ProjectVerify::State::Running; ++i) {
+  }
+  CHECK(verify.state() == app::ProjectVerify::State::Refused);
+  app::ProjectVerify saved;
+  NEED(saved.begin(rig.card, folder, false, false, false));
+  for (unsigned i = 0; i < 10000u && saved.step(600) == app::ProjectVerify::State::Running; ++i) {
+  }
+  CHECK(saved.state() == app::ProjectVerify::State::Ok);  // the saved file is whole
+  rig.card.files.erase("projects/alpha/project.o3pj");  // the project file gone: no pick (the Workspace opens, as before)
+  CHECK_FALSE(app::boot_recent_project(rig.card, folder, sizeof folder, native));
+}
+
+TEST_CASE("session restore: a cut during the snapshot write leaves the old snapshot whole") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Before Cut") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  NEED(rig.card.has("Settings/session.o3pj"));
+  const Bytes old_snap = *rig.card.get("Settings/session.o3pj");
+  CHECK(project.set_name("After Cut") == model::Status::Ok);
+  rig.card.cut_at = 0;  // the power cut at the snapshot job's first mutating call: it and all later ones fail
+  rig.passes(500);      // far past the debounce: the rewrite runs into the cut and fails
+  CHECK(rig.card.same("Settings/session.o3pj", old_snap));  // the old snapshot is intact
+  CHECK_FALSE(rig.card.has("Settings/_o3save.tmp"));         // the Temp is gone
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\nalpha\n");
+  rig.card.revive();  // the power is back (cut_at latches dead: revive clears it)
+  rig.passes(600);    // the next debounce writes the new snapshot
+  rig.settle();
+  std::vector<std::uint8_t> want;
+  (void)test::save(project, want);
+  CHECK(rig.card.same("Settings/session.o3pj", want));
+}
+
+// OS-SESSIONRESTORE review fold.
+
+TEST_CASE("session restore: a pointer with CR LF line ends parses, as its header says") {
+  app::SessionPointer p;
+  const char* crlf = "O3SN 1\r\nalpha two\r\n";
+  p.parse(reinterpret_cast<const std::uint8_t*>(crlf), std::strlen(crlf));
+  CHECK(std::string(p.name()) == "alpha two");
+  const char* cleared = "O3SN 1\r\n\r\n";
+  p.parse(reinterpret_cast<const std::uint8_t*>(cleared), std::strlen(cleared));
+  CHECK(p.empty());
+  const char* stray = "O3SN 1\r\nalpha\r\r\n";  // a CR inside the name is no name
+  p.parse(reinterpret_cast<const std::uint8_t*>(stray), std::strlen(stray));
+  CHECK(p.empty());
+}
+
+TEST_CASE("session restore: a restored document keeps its snapshot; restore, then a cut with no edit, restores it again") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Kept") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  NEED(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  const Bytes snap = *rig.card.get("Settings/session.o3pj");
+  // the power-on restore: the document was read from the snapshot (modified, restored)
+  rig.saves.document_replaced(project, true, true);
+  rig.passes(500);
+  rig.settle();
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\nalpha\n");  // the pointer was not cleared
+  CHECK(rig.card.same("Settings/session.o3pj", snap));                 // ... nor the snapshot rewritten
+  CHECK(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  // the shutdown with no edit since the restore leaves it as it is, and the next boot restores it again
+  rig.app->power_begin();
+  for (unsigned i = 0; i < 400 && rig.saves.power_busy(); ++i) {
+    rig.pass();
+  }
+  CHECK_FALSE(rig.saves.power_busy());
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\nalpha\n");
+  CHECK(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  CHECK(rig.card.same("Settings/session.o3pj", snap));
+}
+
+TEST_CASE("session restore: an edit after a restore is snapshotted again") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Kept") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  const Bytes snap = *rig.card.get("Settings/session.o3pj");
+  rig.saves.document_replaced(project, true, true);
+  rig.settle();
+  CHECK(project.set_name("Kept More") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  std::vector<std::uint8_t> want;
+  (void)test::save(project, want);
+  CHECK_FALSE(rig.card.same("Settings/session.o3pj", snap));
+  CHECK(rig.card.same("Settings/session.o3pj", want));
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\nalpha\n");
+}
+
+TEST_CASE("session restore: a New or an import after an open snapshots nothing under the name of the project before") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Of Alpha") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  NEED(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  const Bytes alpha_snap = *rig.card.get("Settings/session.o3pj");
+  // F3 NEW: the sink's folder is "" now, the document is new and gets edited
+  rig.project.last_folder.clear();
+  rig.saves.document_replaced(project, false);
+  CHECK(project.set_name("Brand New") == model::Status::Ok);
+  rig.passes(600);
+  rig.settle();
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\n\n");  // the pointer was staled by the replace ...
+  CHECK(rig.card.same("Settings/session.o3pj", alpha_snap));       // ... and no snapshot of the new document was written
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  // an imported song (on no card: unsaved) and an OG project (a folder outside Projects/) are no native project either
+  rig.saves.document_replaced(project, true);
+  CHECK(project.set_name("Imported") == model::Status::Ok);
+  rig.passes(600);
+  rig.settle();
+  rig.project.last_folder = "Workspace";
+  rig.saves.document_replaced(project, false);
+  CHECK(project.set_name("Og Edit") == model::Status::Ok);
+  rig.passes(600);
+  rig.settle();
+  CHECK(rig.card.same("Settings/session.o3pj", alpha_snap));
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\n\n");
+}
+
+TEST_CASE("session restore: the shutdown waits for the snapshot, its pointer and a due clear") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Power Edit") == model::Status::Ok);
+  rig.pass();  // the note: the document is dirty, the debounce is far from over
+  CHECK_FALSE(rig.card.has("Settings/session.o3pj"));
+  rig.app->power_begin();
+  CHECK(rig.saves.power_busy());  // nothing is on the card yet: the shutdown waits for the snapshot
+  for (unsigned i = 0; i < 1000 && rig.saves.power_busy(); ++i) {
+    rig.pass();
+  }
+  CHECK_FALSE(rig.saves.power_busy());
+  std::vector<std::uint8_t> want;
+  (void)test::save(project, want);
+  CHECK(rig.card.same("Settings/session.o3pj", want));  // the snapshot AND the pointer that makes it count are down when the shutdown is free to end
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\nalpha\n");
+  CHECK(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+}
+
+TEST_CASE("session restore: a SAVE then the shutdown waits until the pointer is cleared") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Saved Late") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  NEED(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  CHECK(rig.saves.save_project(rig.app->session().jobs, project, "Projects/alpha", false) == app::SaveService::Start::Started);
+  rig.app->power_begin();  // the shutdown finishes the save in flight
+  for (unsigned i = 0; i < 2000 && rig.saves.power_busy(); ++i) {
+    rig.pass();
+  }
+  CHECK_FALSE(rig.saves.power_busy());
+  std::vector<std::uint8_t> saved_now;
+  (void)test::save(project, saved_now);
+  CHECK(rig.card.same("Projects/alpha/project.o3pj", saved_now));
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\n\n");  // the older snapshot no longer restores over the newer SAVE
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+}
+
+TEST_CASE("session restore: a clear of the pointer that was yielded is asked for again") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Yielded Clear") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  NEED(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  core::JobRunner& jobs = rig.app->session().jobs;
+  const model::Settings& device = rig.app->model().device;
+  CHECK(rig.saves.save_project(jobs, project, "Projects/alpha", false) == app::SaveService::Start::Started);
+  // by hand, without the app's passes: until the clear of the pointer, which the SAVE's end owes, is a job in its write phase
+  std::uint64_t t = 100000;
+  bool clear_running = false;
+  for (unsigned i = 0; i < 4000 && !clear_running; ++i) {
+    t += 16;
+    rig.saves.session_note(project, "Projects/alpha", t);
+    rig.saves.poll(jobs, device, t);
+    clear_running = rig.saves.session_write_due() && rig.saves.job().running() && !rig.saves.job().past_write();
+    if (!clear_running) {
+      (void)jobs.run(rig.clock, 2000);
+    }
+  }
+  NEED(clear_running);
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\nalpha\n");  // not cleared yet
+  rig.saves.power_begin();  // a request that takes the card yields the job (what a user's SAVE or the shutdown does)
+  CHECK(rig.saves.session_write_due());  // ... and the clear is owed again
+  for (unsigned i = 0; i < 4000 && rig.saves.power_busy(); ++i) {
+    t += 16;
+    rig.saves.session_note(project, "Projects/alpha", t);
+    rig.saves.poll(jobs, device, t);
+    (void)jobs.run(rig.clock, 2000);
+  }
+  CHECK_FALSE(rig.saves.power_busy());
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\n\n");
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+}
+
+TEST_CASE("session restore: no snapshot is written while the card is held for a computer") {
+  Rig rig;
+  rig_with_open_project(rig);
+  model::Project& project = test::arena(1).project;
+  rig.saves.hold_background(true);
+  CHECK(project.set_name("Held") == model::Status::Ok);
+  rig.passes(600);
+  CHECK_FALSE(rig.card.has("Settings/session.o3pj"));
+  CHECK_FALSE(rig.card.has("Settings/session.o3pt"));
+  rig.saves.hold_background(false);
+  rig.passes(400);
+  rig.settle();
+  CHECK(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+}
+
+// OS-SESSIONRESTORE second review fold.
+TEST_CASE("session restore: a clear that fails backs off like the snapshot: it is not relaunched every pass, holds nothing, and is done once the card is back") {
+  Rig rig;
+  rig_with_open_project(rig);
+  rig.add_project("beta");
+  model::Project& project = test::arena(1).project;
+  CHECK(project.set_name("Owed Clear") == model::Status::Ok);
+  rig.passes(400);
+  rig.settle();
+  NEED(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+  rig.saves.document_replaced(project, false);  // the clear of the pointer is owed
+  rig.card.cut_at = rig.card.ops;               // ... and the card refuses every write from now on
+  rig.passes(20);                               // the first try runs into it and fails
+  const std::size_t ops = rig.card.ops;
+  rig.passes(200);  // 3.2 s: inside the retry wait
+  CHECK(rig.card.ops == ops);  // no relaunch on every pass
+  CHECK_FALSE(rig.saves.session_write_due());
+  CHECK_FALSE(rig.saves.write_due());  // the USB hand-over is not refused for a clear that waits
+  rig.card.revive();
+  rig.saves.note_opened("Projects/beta");
+  rig.passes(30);  // still inside the wait: the RECENT file is not starved by the clear
+  CHECK(rig.file_text("Settings/recent.o3rc") == "O3RC 1\nbeta\nalpha\n");
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\nalpha\n");  // the clear is still owed
+  rig.passes(400);  // past the retry
+  rig.settle();
+  CHECK(rig.file_text("Settings/session.o3pt") == "O3SN 1\n\n");
+  CHECK_FALSE(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+}
+
+TEST_CASE("session restore: a document replaced while the snapshot job runs, or while its pointer job runs, leaves no pointer that names the old document") {
+  for (int stage = 0; stage < 2; ++stage) {  // 0: the snapshot job runs; 1: the pointer job runs
+    Rig rig;
+    rig_with_open_project(rig);
+    model::Project& project = test::arena(1).project;
+    core::JobRunner& jobs = rig.app->session().jobs;
+    const model::Settings& device = rig.app->model().device;
+    if (stage == 0) {  // a pointer that names alpha is on the card already: the abandoned snapshot must not be followed by a pointer, and the old one must be cleared
+      CHECK(project.set_name("First") == model::Status::Ok);
+      rig.passes(400);
+      rig.settle();
+      NEED(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+    }
+    CHECK(project.set_name("Second") == model::Status::Ok);
+    std::uint64_t t = 1000000;
+    rig.saves.session_note(project, "Projects/alpha", t);
+    t += app::SaveService::kSessionDebounceMs + 1;
+    rig.saves.session_note(project, "Projects/alpha", t);
+    rig.saves.poll(jobs, device, t);  // the snapshot job starts
+    NEED(rig.saves.job().running());
+    if (stage == 1) {  // by hand until the snapshot's file is down and the pointer's job runs
+      for (unsigned i = 0; i < 4000 && !(rig.card.has("Settings/session.o3pj") && rig.saves.job().running()); ++i) {
+        (void)jobs.run(rig.clock, 2000);
+        t += 16;
+        rig.saves.session_note(project, "Projects/alpha", t);
+        rig.saves.poll(jobs, device, t);
+      }
+      NEED(rig.card.has("Settings/session.o3pj"));
+      NEED(rig.saves.job().running());
+    }
+    rig.project.last_folder.clear();
+    rig.saves.document_replaced(project, false);  // a New: the document that is gone must not restore
+    for (unsigned i = 0; i < 4000 && rig.saves.busy(); ++i) {
+      (void)jobs.run(rig.clock, 2000);
+      t += 16;
+      rig.saves.session_note(project, "", t);
+      rig.saves.poll(jobs, device, t);
+    }
+    for (unsigned i = 0; i < 200; ++i) {  // (a clear owed after the job's end runs on the passes that follow)
+      (void)jobs.run(rig.clock, 2000);
+      t += 16;
+      rig.saves.session_note(project, "", t);
+      rig.saves.poll(jobs, device, t);
+    }
+    CHECK_FALSE(rig.saves.session_write_due());
+    CHECK_FALSE(app::boot_session_snapshot(rig.card, "Projects/alpha"));
+    CHECK((!rig.card.has("Settings/session.o3pt") || rig.file_text("Settings/session.o3pt") == "O3SN 1\n\n"));
+  }
+}
+
 // OS-BUG-LATENT-1106: the toast of a project that was replaced did not leave the strip with it. QA-INS-281 (a Kit card opened after instrument 2 of the first project said BEAT SLICE: NO SLICES) showed
 // that one over instrument 3 of the new project, which has three slices: the text was true when it was posted, about a project that is gone.
 TEST_CASE("open: news posted about the project that is replaced does not outlive the load; the strip says OPENED alone") {

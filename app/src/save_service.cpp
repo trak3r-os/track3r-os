@@ -1698,7 +1698,7 @@ void SaveService::watch(const model::Project& project) noexcept {
   }
 }
 
-void SaveService::document_replaced(const model::Project& project, bool unsaved) noexcept {
+void SaveService::document_replaced(const model::Project& project, bool unsaved, bool restored) noexcept {
   reconcile();  // (a save that ended is taken in first, so that it cannot overwrite what this sets)
   clean_generation_ = project.generation();
   clean_valid_ = true;
@@ -1706,8 +1706,39 @@ void SaveService::document_replaced(const model::Project& project, bool unsaved)
   current_[0] = '\0';
   anchor_[0] = '\0';
   plan_.active = false;  // (a plan that was between two jobs belonged to the document that is gone)
+  session_project_ = &project;       // OS-SESSIONRESTORE: the next edits of this document are the ones to snapshot
+  session_gen_ = project.generation();
+  session_stage_ = SessionStage::Idle;
+  session_folder_[0] = '\0';         // (the next note names the folder again when this document is a project of Projects/: a new, imported or OG document is none, and has no snapshot)
+  session_abandon_ = kind_ == Kind::Session && job_.running();  // (a snapshot job still running was of the document that is gone)
+  session_clear_job_ = false;
+  session_clear_wait_ = false;
+  if (restored) {
+    // the document was read from the snapshot: that file and its pointer are the newest copy of exactly this state, so they stay (a restore, then a cut with no edit, restores it again)
+    session_snap_valid_ = true;
+    session_snap_gen_ = session_gen_;
+    session_clear_due_ = false;
+  } else {
+    session_snap_valid_ = false;
+    session_clear_due_ = true;       // ... and the snapshot of the document that is gone must not restore over it
+  }
   if (!job_.running()) {
     end_save();  // (a job still running ends the save in reconcile)
+  }
+}
+
+// OS-SESSIONRESTORE (see the declaration in the header): the pass's note of the document: what it is, which folder it is of, and when it last changed while dirty.
+void SaveService::session_note(const model::Project& project, const char* loaded_folder, std::uint64_t now_ms) noexcept {
+  session_project_ = &project;
+  char name[guard::kNameMax + 1];  // (only a project of Projects/ is one the pointer can name; the boot open restores it only when the folder holds a native project.o3pj, so an OG project's snapshot is written but never restored: harmless)
+  if (project_name_of(loaded_folder, name)) {
+    std::strcpy(session_folder_, name);
+  } else {
+    session_folder_[0] = '\0';  // a new, imported or OG document is of no project folder: nothing is snapshotted under the name of the project the user was in before
+  }
+  if (project.generation() != session_gen_) {  // the debounce runs from the last CHANGE, as the settings' does from their signature
+    session_gen_ = project.generation();
+    session_moved_ms_ = now_ms;
   }
 }
 
@@ -1737,6 +1768,26 @@ void SaveService::yield_recent() noexcept {
   if (kind_ == Kind::AppFile) {
     if (!job_.past_write()) {  // (an app's file that is reading back or committing is let finish)
       drop_app_file();
+    }
+    return;
+  }
+  if (kind_ == Kind::Session) {  // OS-SESSIONRESTORE: the snapshot's write steps aside like the RECENT file's (a commit in progress is let finish)
+    if (job_.running() && !job_.past_write() && jobs_ != nullptr && slot_ >= 0) {
+      jobs_->cancel(static_cast<unsigned>(slot_));
+      jobs_->release(static_cast<unsigned>(slot_));
+      kind_ = Kind::None;
+      quiet_slot_ = -1;
+      silent_slot_ = -1;
+      session_stage_ = SessionStage::Idle;
+      session_failed_ = true;  // (asked for again after another debounce)
+      session_abandon_ = false;
+      if (session_clear_job_) {
+        session_clear_due_ = true;  // the cancelled job was the pointer's clear: it is still owed, or the pointer keeps naming a stale snapshot
+        session_clear_job_ = false;
+      }
+      if (!plan_.active) {
+        end_save();
+      }
     }
     return;
   }
@@ -1933,6 +1984,34 @@ void SaveService::reconcile() noexcept {
     unsaved_ = false;
     std::strcpy(current_, pending_name_);  // from now on SAVE replaces this project's file, while it is the project the user is in
     std::strcpy(anchor_, pending_anchor_);
+    session_clear_due_ = true;  // OS-SESSIONRESTORE: the saved file is newer than any snapshot: the pointer is staled at the next idle pass
+    session_clear_wait_ = false;  // (a save that reached the card says it writes again)
+    session_snap_valid_ = false;
+  }
+  if (kind_ == Kind::Session) {  // OS-SESSIONRESTORE: the snapshot's file is down; the pointer is written next (or the clear's pointer ended)
+    if (session_abandon_) {
+      session_abandon_ = false;  // the document was replaced while it ran: its end says nothing of the new one (document_replaced owes the clear)
+      session_clear_job_ = false;
+    } else if (job_.done()) {
+      if (session_stage_ == SessionStage::Snapshot) {
+        session_stage_ = SessionStage::Pointer;
+      } else {
+        session_stage_ = SessionStage::Idle;
+        if (!session_clear_job_) {  // (a clear that ended says the card holds NO current snapshot: it must not count as one)
+          session_snap_gen_ = session_job_gen_;  // the snapshot on the card is of the state the job was started on
+          session_snap_valid_ = true;
+        }
+        session_clear_job_ = false;
+      }
+    } else {
+      session_stage_ = SessionStage::Idle;
+      session_failed_ = true;  // (asked for again after another debounce)
+      session_gave_up_ = session_gave_up_ || power_;  // (the shutdown does not loop on a card that refuses the write)
+      if (session_clear_job_) {
+        session_clear_due_ = true;  // the clear did not reach the card: it is still owed
+        session_clear_job_ = false;
+      }
+    }
   }
   if (kind_ == Kind::AppFile) {
     app_result_ = job_.done() ? AppFileState::Done : AppFileState::Failed;  // (OS-H4) the app reads it with export_status
@@ -2003,6 +2082,7 @@ void SaveService::poll(core::JobRunner& jobs, const model::Settings& device, std
     (void)advance_stems(jobs);  // the next file of a set of stems (the App starts it at once; this is for a pass with no free slot)
     return;
   }
+  session_poll(jobs, now_ms);  // OS-SESSIONRESTORE: only when no other job of this pass took the card (it checks kind_ and job_ itself)
   if (hold_ || writer_->gate() == WriteStatus::Host) {
     return;  // OS-USBDISK 4.2/4.3 (Q9): the card is being handed to the computer or is out: the RECENT list and the device settings stay dirty in memory (nothing is marked saved) and are written after the eject
   }
@@ -2051,6 +2131,86 @@ void SaveService::poll(core::JobRunner& jobs, const model::Settings& device, std
   }
 }
 
+// OS-SESSIONRESTORE: the document is of a project folder, is dirty() and the snapshot on the card is not of this state of it (the debounce is the caller's).
+bool SaveService::session_snapshot_owed() noexcept {
+  return session_project_ != nullptr && session_folder_[0] != '\0' && dirty(*session_project_) && (!session_snap_valid_ || session_gen_ != session_snap_gen_);
+}
+
+// OS-SESSIONRESTORE: the session snapshot of the document, once a pass from poll(): Settings/session.o3pj (the document as it is, through the native writer), then
+// Settings/session.o3pt (which project the snapshot is of). Debounced kSessionDebounceMs after the last change while dirty(), like the settings' own save; at once during the
+// shutdown (power_), like the settings flush. Only while no other save job runs, and the user's save cancels it (yield_recent, as the RECENT file). Never the project file itself.
+void SaveService::session_poll(core::JobRunner& jobs, std::uint64_t now_ms) noexcept {
+  if (hold_ || power_gave_up_ || session_gave_up_) {
+    return;  // the card is being handed to a computer (the settings and RECENT writes wait the same way), or the shutdown has given the writes up
+  }
+  if (session_failed_) {  // (the last attempt failed or was cancelled: wait another debounce before asking again, the clear as well)
+    session_failed_ = false;
+    session_moved_ms_ = now_ms;
+    if (session_clear_due_) {
+      session_clear_wait_ = true;
+      session_clear_retry_ms_ = now_ms + kSessionDebounceMs;
+    }
+  }
+  if (session_clear_wait_ && (power_ || now_ms >= session_clear_retry_ms_)) {
+    session_clear_wait_ = false;  // (the shutdown tries once: a failure then gives up through session_gave_up_)
+  }
+  if (session_clear_due_ && session_clear_wait_) {
+    return;  // the owed clear comes first: no snapshot (and its pointer) is written over a pointer that is still to be staled
+  }
+  const bool owed = session_snapshot_owed();
+  const bool due = session_clear_due_ || session_stage_ != SessionStage::Idle || (owed && (power_ || now_ms - session_moved_ms_ >= kSessionDebounceMs));
+  if (!due || kind_ != Kind::None || job_.running() || (claim_ != nullptr && claim_()) || writer_->gate() != WriteStatus::Ok) {
+    return;
+  }
+  char path[guard::kPathCap];
+  if (session_clear_due_) {  // a save ended well or the document was replaced: the snapshot is stale, the pointer is written empty
+    if (!guard::join(path, sizeof path, guard::kSettingsDir, guard::kSessionPointer) || card_->exists(path, nullptr) != hal::storage::Status::Ok) {
+      session_clear_due_ = false;  // (no pointer on the card: nothing to stale)
+      return;
+    }
+    session_pointer_.clear();
+    const std::size_t size = session_pointer_.write(session_pointer_buf_, sizeof session_pointer_buf_);
+    if (size == 0u) {
+      session_clear_due_ = false;
+      return;
+    }
+    buffer_.set(session_pointer_buf_, size);
+    if (launch(jobs, guard::kSettingsDir, guard::kSessionPointer, AtomicSave::Mode::Replace, buffer_, "SESSION", Kind::Session, true, "SESSION ") == Start::Started) {
+      silent_slot_ = slot_;
+      session_stage_ = SessionStage::Pointer;
+      session_clear_job_ = true;
+      session_clear_due_ = false;
+    }
+    return;
+  }
+  if (session_stage_ == SessionStage::Idle) {
+    if (!owed) {
+      return;
+    }
+    native_.set(*session_project_);
+    if (launch(jobs, guard::kSettingsDir, guard::kSessionFile, AtomicSave::Mode::Replace, native_, "SESSION", Kind::Session, true, "SESSION ") == Start::Started) {
+      silent_slot_ = slot_;
+      session_stage_ = SessionStage::Snapshot;
+      session_clear_job_ = false;
+      session_job_gen_ = session_gen_;
+    }
+    return;
+  }
+  if (session_stage_ == SessionStage::Pointer) {  // the snapshot's file is down: the pointer that names its project
+    (void)session_pointer_.set(session_folder_);
+    const std::size_t size = session_pointer_.write(session_pointer_buf_, sizeof session_pointer_buf_);
+    if (size == 0u) {
+      session_stage_ = SessionStage::Idle;
+      return;
+    }
+    buffer_.set(session_pointer_buf_, size);
+    if (launch(jobs, guard::kSettingsDir, guard::kSessionPointer, AtomicSave::Mode::Replace, buffer_, "SESSION", Kind::Session, true, "SESSION ") == Start::Started) {
+      silent_slot_ = slot_;
+      session_clear_job_ = false;
+    }
+  }
+}
+
 // ---- The shutdown (OS-POWER P1) -----------------------------------------------------------------------------------------------------------------------
 
 void SaveService::power_begin() noexcept {
@@ -2068,7 +2228,10 @@ bool SaveService::power_busy() noexcept {
   // OS-USBDISK 4.3/7 (U2a-3): with the card handed over or being handed over (hold_, gate Host) poll() writes nothing, so the settings never become clean: the shutdown does not wait for them
   // (it would run out its bound). A change made on the unit during Host is lost, as in any power cut (spec 7).
   const bool deferred = hold_ || writer_->gate() == WriteStatus::Host;
-  return occupied() || (power_ && !power_gave_up_ && !settings_clean_ && !deferred);  // (a set that was told to stop is dropped by poll() once its file has ended)
+  // OS-SESSIONRESTORE: the shutdown also waits for the session snapshot, its pointer and a due clear of the pointer (a snapshot of the document without its pointer restores nothing; a clear
+  // not written restores a snapshot older than the project's last save), unless the card cannot be written (gate) or a session write failed during the shutdown.
+  const bool session = power_ && !power_gave_up_ && !session_gave_up_ && !deferred && writer_->gate() == WriteStatus::Ok && (session_write_due() || session_snapshot_owed());
+  return occupied() || session || (power_ && !power_gave_up_ && !settings_clean_ && !deferred);  // (a set that was told to stop is dropped by poll() once its file has ended)
 }
 
 void SaveService::power_cancel() noexcept {
@@ -2225,6 +2388,46 @@ bool read_recent(hal::storage::Storage& card, RecentList& list) noexcept {
   return true;
 }
 
+// OS-SESSIONRESTORE: Settings/session.o3pt (or its .bak when the file is NotFound, as for the RECENT list) into `out`. False when the card cannot say.
+bool read_pointer(hal::storage::Storage& card, SessionPointer& out) noexcept {
+  char path[guard::kPathCap];
+  if (!guard::join(path, sizeof path, guard::kSettingsDir, guard::kSessionPointer)) {
+    return false;
+  }
+  hal::storage::FileHandle file;
+  hal::storage::Status opened = card.open(path, file);
+  if (opened == hal::storage::Status::NotFound) {
+    const std::size_t len = std::strlen(path);
+    if (len + sizeof guard::kBackupSuffix > sizeof path) {
+      return false;
+    }
+    std::memcpy(path + len, guard::kBackupSuffix, sizeof guard::kBackupSuffix);
+    opened = card.open(path, file);
+  }
+  if (opened != hal::storage::Status::Ok && opened != hal::storage::Status::NotFound) {
+    return false;
+  }
+  std::uint8_t buffer[SessionPointer::kMaxFileBytes + 1];
+  std::size_t have = 0;
+  if (opened == hal::storage::Status::Ok) {
+    hal::storage::Status s = hal::storage::Status::Ok;
+    while (have < sizeof buffer && s == hal::storage::Status::Ok) {
+      std::size_t got = 0;
+      s = card.read(file, buffer + have, sizeof buffer - have, got);
+      if (got == 0u) {
+        break;
+      }
+      have += got;
+    }
+    card.close(file);
+    if (s != hal::storage::Status::Ok) {
+      have = 0;  // unreadable: an empty pointer
+    }
+  }
+  out.parse(buffer, have);  // a damaged or over-long file parses to empty: nothing is restored
+  return true;
+}
+
 }  // namespace
 
 void SaveService::recent_refresh() noexcept {
@@ -2273,6 +2476,31 @@ bool boot_recent_project(hal::storage::Storage& card, char* folder, std::size_t 
   }
   std::memcpy(folder, path, len + 1u);
   return true;
+}
+
+bool boot_session_snapshot(hal::storage::Storage& card, const char* folder) noexcept {
+  if (folder == nullptr) {
+    return false;
+  }
+  const char* name = folder;  // the project folder name: the last part of "Projects/<name>"
+  for (const char* p = folder; *p != '\0'; ++p) {
+    if (*p == '/') {
+      name = p + 1;
+    }
+  }
+  if (name[0] == '\0') {
+    return false;
+  }
+  SessionPointer pointer;
+  if (!read_pointer(card, pointer) || pointer.empty() || std::strcmp(pointer.name(), name) != 0) {
+    return false;  // no pointer, a damaged or empty one, or one of another project (a save or a new/open staled it)
+  }
+  char snap[guard::kPathCap];
+  bool is_dir = true;
+  if (!guard::join(snap, sizeof snap, guard::kSettingsDir, guard::kSessionFile)) {
+    return false;
+  }
+  return card.exists(snap, &is_dir) == hal::storage::Status::Ok && !is_dir;  // (its integrity is the load's verify phase)
 }
 
 bool load_device_settings(hal::storage::Storage& card, model::Settings& out) noexcept {

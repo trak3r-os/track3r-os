@@ -2,6 +2,14 @@
 
 User-visible changes of the Community OS, newest first, one entry per change, in English. The next release notes link here. A change that touches a saved file or the level of what you hear says so in plain words.
 
+## v1.4.2 (2026-12-09)
+
+Your unsaved changes survive a power cut. The module ABI is 1.13, as in v1.4.0, and the modules are the same. Two small files are new on the card (see Added); project files, settings files and the OG project format do not change.
+
+### Added
+
+- **Unsaved changes come back after a crash or a power cut.** While you edit, the unit writes a copy of the open project to `Settings/session.o3pj`, about 5 seconds after your last change and only while nothing else is saving, with a small pointer file `Settings/session.o3pt` that names the project. At the next start the unit opens the project you had open last **with** those changes; the strip says `PROJECT <name> RESTORED` and the project counts as modified, so `SAVE` keeps it. Your own `project.o3pj` is never touched until you press SAVE. A SAVE, New or Open drops the copy. A copy that cannot be read is ignored and the saved project opens as before (the strip says `OPENED`). What is not brought back: undo history, and sample audio you recorded or edited and had not saved. The copy is written whole each time (the project's size, every 5 seconds of editing), so a very large project writes more.
+
 ## v1.4.1 (2026-11-19)
 
 A fix for the on-device update. No saved file changes; the module ABI is 1.13, as in v1.4.0, and the v1.4.0 modules are the same.

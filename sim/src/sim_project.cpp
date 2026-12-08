@@ -97,7 +97,7 @@ SimProject::Start SimProject::open(const char* folder, Format format) noexcept {
   if (app::folder_marked_deleted(card_, folder)) {
     return Start::BadPath;  // a project DELETE hid is not loaded (and so never saved into)
   }
-  if (!verify_->begin(card_, folder, format == Format::Og, format == Format::NativeBackup)) {
+  if (!verify_->begin(card_, folder, format == Format::Og, format == Format::NativeBackup, format == Format::NativeSnapshot)) {
     return Start::BadPath;
   }
   refused_ = false;
@@ -108,7 +108,7 @@ SimProject::Start SimProject::open(const char* folder, Format format) noexcept {
 // The verified folder's loader begins (it resets nothing yet: its first step does, after the Settle).
 SimProject::Start SimProject::begin_open() noexcept {
   if (!verify_->og()) {
-    if (!native_loader_->begin(card_, verify_->folder(), arena_, verify_->backup())) {
+    if (!native_loader_->begin(card_, verify_->folder(), arena_, verify_->backup(), verify_->snapshot())) {
       return Start::BadPath;
     }
     module_->release();
