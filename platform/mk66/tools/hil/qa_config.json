@@ -51,7 +51,7 @@
   {"enc": -5, "note": "COUNT-IN back to Off (the run below is a plain Play); the persistent settings are the unit's own, written to the card when the page is left"},
   {"keys": ["f1"], "gap": 0.4},
   {"shot": "qa_cfg_021", "compare": {"sim_scenario": "sim/scenarios/qa/qa_config.txt", "snap": "qa_cfg_021", "regions": ["0,0,800,440"], "tol": 24, "aa": 1, "max_bad": 0.005}, "non_blank": true, "soft": true, "note": "QA-CFG-021: the MIDI page has no METRO VOL (nine rows since E-CFG-03)"},
-  {"keys": ["down", "down", "down"], "gap": 0.4, "note": "E-CFG-03: the MIDI page (F1 above), the cursor on TRANSPORT IN"},
+  {"keys": ["down", "down", "down", "down", "down"], "gap": 0.4, "note": "E-CFG-03: the MIDI page (F1 above), the cursor on TRANSPORT IN (row 6 since OS-MIDIOFFSET: IN OFFSET and OUT OFFSET sit after CLOCK SYNC)"},
   {"shot": "qa_cfg_220", "compare": {"sim_scenario": "sim/scenarios/qa/qa_config.txt", "snap": "qa_cfg_220", "regions": ["0,0,800,440"], "tol": 24, "aa": 1, "max_bad": 0.005}, "non_blank": true, "soft": true, "note": "QA-CFG-220: TRANSPORT IN and OUT after CLOCK MODE, both On"},
   {"enc": -1, "note": "QA-CFG-221: TRANSPORT IN to Off"},
   {"shot": "qa_cfg_221", "compare": {"sim_scenario": "sim/scenarios/qa/qa_config.txt", "snap": "qa_cfg_221", "regions": ["0,0,800,440"], "tol": 24, "aa": 1, "max_bad": 0.005}, "non_blank": true, "soft": true, "note": "QA-CFG-221: TRANSPORT IN Off"},

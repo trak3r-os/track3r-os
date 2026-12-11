@@ -7,6 +7,7 @@
 
 #include "support/key_row.h"
 #include "support/need.h"
+#include "support/project_fixture.h"
 
 #include <o3os/app/actions.h>
 #include <o3os/app/app.h>
@@ -15,6 +16,7 @@
 #include <o3os/app/screens/config_screen.h>
 #include <o3os/core/action.h>
 #include <o3os/core/input_event.h>
+#include <o3os/model/editor.h>
 #include <o3os/model/params.h>
 #include <o3os/platform/host/fake_storage.h>
 #include <o3os/platform/host/fakes.h>
@@ -219,7 +221,7 @@ TEST_CASE("config: the PATTERN page has METRO, METRO VOL and COUNT-IN after the 
   }
   // The MIDI page lost the row.
   rig.tap(Button::F1);
-  CHECK(app::kConfigScreen.count(rig.app->model(), rig.app->state()) == 13);  // 12 before OS-MTC B3 added MTC IN, 10 before OS-MTC A3 added MTC OUT and MTC START, 9 before OS-MIDICCMAP S1 added CC MAP (7 before E-CFG-03 added TRANSPORT IN and OUT)
+  CHECK(app::kConfigScreen.count(rig.app->model(), rig.app->state()) == 15);  // 13 before OS-MIDIOFFSET added IN OFFSET and OUT OFFSET, 12 before OS-MTC B3 added MTC IN, 10 before OS-MTC A3 added MTC OUT and MTC START, 9 before OS-MIDICCMAP S1 added CC MAP (7 before E-CFG-03 added TRANSPORT IN and OUT)
   std::uint16_t fields[13];
   const unsigned n = model::param_group_fields(core::ParamKind::Device, 0, 0, fields, 13);
   for (unsigned i = 0; i < n; ++i) {
@@ -569,13 +571,13 @@ TEST_CASE("config: the USB page draws the pending value starred, the armed promp
 
 TEST_CASE("config: the MIDI page has the clock, the ports, the channels and CC MAP; the encoder edits the row, Delete puts the default back, with no project open") {
   Rig rig;
-  CHECK(app::kConfigScreen.count(rig.app->model(), rig.app->state()) == 13);  // (twelve before OS-MTC B3 added MTC IN; ten before OS-MTC A3 added MTC OUT and MTC START; nine before OS-MIDICCMAP S1 added CC MAP; eight until OS-METRO moved METRO VOL to the PATTERN page, seven until E-CFG-03 added TRANSPORT IN and OUT)
+  CHECK(app::kConfigScreen.count(rig.app->model(), rig.app->state()) == 15);  // (thirteen before OS-MIDIOFFSET added IN OFFSET and OUT OFFSET; twelve before OS-MTC B3 added MTC IN; ten before OS-MTC A3 added MTC OUT and MTC START; nine before OS-MIDICCMAP S1 added CC MAP; eight until OS-METRO moved METRO VOL to the PATTERN page, seven until E-CFG-03 added TRANSPORT IN and OUT)
   CHECK(rig.app->model().project == nullptr);
-  // The rows: CLOCK IN, CLOCK SYNC, CLOCK MODE, TRANSPORT IN, TRANSPORT OUT, MTC OUT, MTC START, MTC IN, MIDI IN, MIDI OUT, IN CHANNEL, CC MAP, OUT CHANNEL.
-  for (int i = 0; i < 2; ++i) {
+  // The rows: CLOCK IN, CLOCK SYNC, IN OFFSET, OUT OFFSET, CLOCK MODE, TRANSPORT IN, TRANSPORT OUT, MTC OUT, MTC START, MTC IN, MIDI IN, MIDI OUT, IN CHANNEL, CC MAP, OUT CHANNEL.
+  for (int i = 0; i < 4; ++i) {
     rig.tap(Button::Down);
   }
-  CHECK(rig.row() == 2);
+  CHECK(rig.row() == 4);
   CHECK(rig.get(ds::ClockMode) == 0.0f);
   rig.turn(1);
   CHECK(rig.get(ds::ClockMode) == 1.0f);  // Master
@@ -589,7 +591,7 @@ TEST_CASE("config: the MIDI page has the clock, the ports, the channels and CC M
   rig.tap(Button::Down);                  // MTC START
   rig.tap(Button::Down);                  // MTC IN (OS-MTC B3)
   rig.tap(Button::Down);                  // MIDI IN
-  CHECK(rig.row() == 8);
+  CHECK(rig.row() == 10);
   rig.turn(-1);
   CHECK(rig.get(ds::MidiInPort) == 1.0f);  // USB
   rig.tap(Button::Down);
@@ -597,10 +599,10 @@ TEST_CASE("config: the MIDI page has the clock, the ports, the channels and CC M
   rig.turn(3);
   CHECK(rig.get(ds::MidiInChannel) == 3.0f);
   rig.shift_tap(Button::Down);            // (Shift + Down is no binding here: the Cursor's Down runs)
-  CHECK(rig.row() == 11);                  // CC MAP (OS-MIDICCMAP S1, after IN CHANNEL)
+  CHECK(rig.row() == 13);                  // CC MAP (OS-MIDICCMAP S1, after IN CHANNEL)
   CHECK(rig.get(ds::CcMap) == 0.0f);      // Off, the default
   rig.tap(Button::Down);                  // OUT CHANNEL
-  CHECK(rig.row() == 12);
+  CHECK(rig.row() == 14);
   rig.turn(40);
   CHECK(rig.get(ds::MidiOutChannel) == 16.0f);  // 1..16, clamped
   rig.turn(-100);
@@ -609,7 +611,7 @@ TEST_CASE("config: the MIDI page has the clock, the ports, the channels and CC M
   for (int i = 0; i < 20; ++i) {
     rig.tap(Button::Down);
   }
-  CHECK(rig.row() == 12);
+  CHECK(rig.row() == 14);
   for (int i = 0; i < 20; ++i) {
     rig.tap(Button::Up);
   }
@@ -619,11 +621,12 @@ TEST_CASE("config: the MIDI page has the clock, the ports, the channels and CC M
 TEST_CASE("config: TRANSPORT rows are on the MIDI page after CLOCK MODE; the encoder changes the device value and its generation, Delete puts On back, both are learnable") {
   Rig rig;
   const auto focus = [&] { return app::kConfigScreen.focus_param(rig.app->model(), rig.app->state()); };
-  rig.tap(Button::Down);
-  rig.tap(Button::Down);  // CLOCK MODE
+  for (int i = 0; i < 4; ++i) {
+    rig.tap(Button::Down);  // CLOCK MODE (row 4: IN OFFSET and OUT OFFSET, OS-MIDIOFFSET, sit after CLOCK SYNC)
+  }
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::ClockMode));
   rig.tap(Button::Down);  // TRANSPORT IN
-  CHECK(rig.row() == 3);
+  CHECK(rig.row() == 5);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::TransportIn));
   CHECK(rig.get(ds::TransportIn) == 1.0f);  // On, the default
   std::uint32_t gen = rig.generation(ds::TransportIn);
@@ -636,7 +639,7 @@ TEST_CASE("config: TRANSPORT rows are on the MIDI page after CLOCK MODE; the enc
   rig.tap(Button::Delete);
   CHECK(rig.get(ds::TransportIn) == 1.0f);
   rig.tap(Button::Down);  // TRANSPORT OUT
-  CHECK(rig.row() == 4);
+  CHECK(rig.row() == 6);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::TransportOut));
   gen = rig.generation(ds::TransportOut);
   const std::uint32_t gen_in = rig.generation(ds::TransportIn);
@@ -664,12 +667,12 @@ TEST_CASE("config: TRANSPORT rows are on the MIDI page after CLOCK MODE; the enc
   }
   CHECK(std::string(model::param_desc(core::param_id(core::ParamKind::Device, 0, ds::TransportIn))->name) == "TRANSP IN");  // the caption holds 12 characters
   CHECK(std::string(model::param_desc(core::param_id(core::ParamKind::Device, 0, ds::TransportOut))->name) == "TRANSP OUT");
-  // The page has thirteen rows (ParamView::kConfigRows; the data pane holds sixteen): the cursor reaches the last.
+  // The page has fifteen rows (ParamView::kConfigRows; the data pane holds sixteen): the cursor reaches the last.
   rig.tap(Button::F1);
-  for (int i = 0; i < 12; ++i) {
+  for (int i = 0; i < 14; ++i) {
     rig.tap(Button::Down);
   }
-  CHECK(rig.row() == 12);
+  CHECK(rig.row() == 14);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::MidiOutChannel));
 }
 
@@ -677,13 +680,13 @@ TEST_CASE("config: TRANSPORT rows are on the MIDI page after CLOCK MODE; the enc
 TEST_CASE("config: the CC MAP row is on the MIDI page after IN CHANNEL; the encoder changes the device value and its generation, Delete puts Off back, it is not learnable") {
   Rig rig;
   const auto focus = [&] { return app::kConfigScreen.focus_param(rig.app->model(), rig.app->state()); };
-  for (int i = 0; i < 10; ++i) {
-    rig.tap(Button::Down);  // IN CHANNEL is row 10 (since OS-MTC B3's MTC IN; 9 with OS-MTC A3's two rows, 7 before)
+  for (int i = 0; i < 12; ++i) {
+    rig.tap(Button::Down);  // IN CHANNEL is row 12 (since OS-MIDIOFFSET's two rows; 10 since OS-MTC B3's MTC IN, 9 with OS-MTC A3's two rows, 7 before)
   }
-  CHECK(rig.row() == 10);
+  CHECK(rig.row() == 12);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::MidiInChannel));
   rig.tap(Button::Down);  // CC MAP
-  CHECK(rig.row() == 11);
+  CHECK(rig.row() == 13);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::CcMap));
   CHECK(rig.get(ds::CcMap) == 0.0f);  // Off, the default
   const std::uint32_t gen = rig.generation(ds::CcMap);
@@ -696,7 +699,7 @@ TEST_CASE("config: the CC MAP row is on the MIDI page after IN CHANNEL; the enco
   CHECK(rig.get(ds::CcMap) == 0.0f);  // Delete puts the default (Off) back
   // Its place: OUT CHANNEL is the row after it.
   rig.tap(Button::Down);
-  CHECK(rig.row() == 12);
+  CHECK(rig.row() == 14);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::MidiOutChannel));
   // The descriptor: Off / On, default Off, not learnable, on the MIDI page.
   const core::ParamDesc* d = model::param_desc(core::param_id(core::ParamKind::Device, 0, ds::CcMap));
@@ -833,11 +836,12 @@ TEST_CASE("config: a random walk over the keys keeps the page and the row inside
 TEST_CASE("config: Shift + F7 DEFAULTS asks first and resets the page on a second press within 2 s; a late second press only asks again; other pages are not touched") {
   Rig rig;
   const auto def = [](unsigned field) { return model::param_desc(core::param_id(core::ParamKind::Device, 0, field))->def; };
-  rig.tap(Button::Down);
-  rig.tap(Button::Down);  // CLOCK MODE (row 2)
+  for (int i = 0; i < 4; ++i) {
+    rig.tap(Button::Down);  // CLOCK MODE (row 4: after IN OFFSET and OUT OFFSET, OS-MIDIOFFSET)
+  }
   rig.turn(1);
   for (int i = 0; i < 8; ++i) {
-    rig.tap(Button::Down);  // IN CHANNEL (row 10: TRANSPORT IN and OUT, E-CFG-03, MTC OUT and MTC START, OS-MTC A3, MTC IN, OS-MTC B3, and MIDI IN and OUT are between)
+    rig.tap(Button::Down);  // IN CHANNEL (row 12: TRANSPORT IN and OUT, E-CFG-03, MTC OUT and MTC START, OS-MTC A3, MTC IN, OS-MTC B3, and MIDI IN and OUT are between)
   }
   rig.turn(3);
   CHECK(rig.get(ds::ClockMode) == 1.0f);
@@ -847,8 +851,8 @@ TEST_CASE("config: Shift + F7 DEFAULTS asks first and resets the page on a secon
   const float rec_poly = rig.get(ds::RecPoly);
   CHECK(rec_poly == 1.0f);
   rig.tap(Button::F1);
-  for (int i = 0; i < 10; ++i) {
-    rig.tap(Button::Down);  // IN CHANNEL (row 10: MTC IN, OS-MTC B3, sits between MTC START and MIDI IN)
+  for (int i = 0; i < 12; ++i) {
+    rig.tap(Button::Down);  // IN CHANNEL (row 12: MTC IN, OS-MTC B3, sits between MTC START and MIDI IN)
   }
   const int row = rig.row();
 
@@ -899,8 +903,9 @@ TEST_CASE("config: Shift + F7 on the USB page only moves the pending values and 
 
 TEST_CASE("config: a move of the cursor between the two presses of Shift + F7 takes the first back: the second asks again and resets nothing") {
   Rig rig;
-  rig.tap(Button::Down);
-  rig.tap(Button::Down);  // CLOCK MODE
+  for (int i = 0; i < 4; ++i) {
+    rig.tap(Button::Down);  // CLOCK MODE (row 4, after IN OFFSET and OUT OFFSET)
+  }
   rig.turn(1);
   CHECK(rig.get(ds::ClockMode) == 1.0f);
   rig.shift_tap(Button::F7);
@@ -918,8 +923,9 @@ TEST_CASE("config: a move of the cursor between the two presses of Shift + F7 ta
 TEST_CASE("config: Left / Right change the value under the cursor (Shift: the coarse step) and keep the page and the row; the F-keys and the screen button still go to a page") {
   Rig rig;
   CHECK(rig.page() == 0);
-  rig.tap(Button::Down);
-  rig.tap(Button::Down);  // CLOCK MODE
+  for (int i = 0; i < 4; ++i) {
+    rig.tap(Button::Down);  // CLOCK MODE (row 4, after IN OFFSET and OUT OFFSET)
+  }
   CHECK(rig.get(ds::ClockMode) == 0.0f);
   rig.tap(Button::Right);
   CHECK(rig.get(ds::ClockMode) == 1.0f);
@@ -928,7 +934,7 @@ TEST_CASE("config: Left / Right change the value under the cursor (Shift: the co
   rig.tap(Button::Left);
   CHECK(rig.get(ds::ClockMode) == 0.0f);  // the first choice: no wrap
   CHECK(rig.page() == 0);
-  CHECK(rig.row() == 2);
+  CHECK(rig.row() == 4);
   // A number: one step a press, ten with Shift (METRO VOL on PATTERN).
   rig.tap(Button::F6);
   CHECK(rig.page() == 5);
@@ -1255,12 +1261,12 @@ TEST_CASE("config: F7's question takes the head of the strip over Info news and 
 TEST_CASE("config: the MTC OUT and MTC START rows are on the MIDI page after TRANSP OUT; the encoder edits them, Delete puts the defaults back, neither is learnable") {
   Rig rig;
   const auto focus = [&] { return app::kConfigScreen.focus_param(rig.app->model(), rig.app->state()); };
-  for (int i = 0; i < 4; ++i) {
-    rig.tap(Button::Down);  // TRANSP OUT is row 4
+  for (int i = 0; i < 6; ++i) {
+    rig.tap(Button::Down);  // TRANSP OUT is row 6
   }
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::TransportOut));
   rig.tap(Button::Down);  // MTC OUT
-  CHECK(rig.row() == 5);
+  CHECK(rig.row() == 7);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::MtcOut));
   CHECK(rig.get(ds::MtcOut) == 0.0f);  // Off, the default
   const std::uint32_t gen = rig.generation(ds::MtcOut);
@@ -1276,7 +1282,7 @@ TEST_CASE("config: the MTC OUT and MTC START rows are on the MIDI page after TRA
   rig.tap(Button::Delete);
   CHECK(rig.get(ds::MtcOut) == 0.0f);
   rig.tap(Button::Down);  // MTC START
-  CHECK(rig.row() == 6);
+  CHECK(rig.row() == 8);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::MtcStart));
   CHECK(rig.get(ds::MtcStart) == 1.0f);  // 01:00:00:00, Logic's default
   rig.turn(-5);
@@ -1286,10 +1292,10 @@ TEST_CASE("config: the MTC OUT and MTC START rows are on the MIDI page after TRA
   rig.tap(Button::Delete);
   CHECK(rig.get(ds::MtcStart) == 1.0f);
   rig.tap(Button::Down);  // MTC IN follows (OS-MTC B3), then the ports
-  CHECK(rig.row() == 7);
+  CHECK(rig.row() == 9);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::MtcIn));
   rig.tap(Button::Down);
-  CHECK(rig.row() == 8);
+  CHECK(rig.row() == 10);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::MidiInPort));
   for (const unsigned id : {static_cast<unsigned>(ds::MtcOut), static_cast<unsigned>(ds::MtcStart)}) {
     const core::ParamDesc* d = model::param_desc(core::param_id(core::ParamKind::Device, 0, id));
@@ -1311,10 +1317,10 @@ TEST_CASE("config: the MTC OUT and MTC START rows are on the MIDI page after TRA
 TEST_CASE("config: the MTC IN row is on the MIDI page after MTC START; the encoder edits it, Delete puts Off back, it is not learnable; the chase's status draws") {
   Rig rig;
   const auto focus = [&] { return app::kConfigScreen.focus_param(rig.app->model(), rig.app->state()); };
-  for (int i = 0; i < 7; ++i) {
-    rig.tap(Button::Down);  // MTC IN is row 7
+  for (int i = 0; i < 9; ++i) {
+    rig.tap(Button::Down);  // MTC IN is row 9
   }
-  CHECK(rig.row() == 7);
+  CHECK(rig.row() == 9);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::MtcIn));
   CHECK(rig.get(ds::MtcIn) == 0.0f);  // Off, the default
   const std::uint32_t gen = rig.generation(ds::MtcIn);
@@ -1338,7 +1344,7 @@ TEST_CASE("config: the MTC IN row is on the MIDI page after MTC START; the encod
   rig.tap(Button::Delete);
   CHECK(rig.get(ds::MtcIn) == 0.0f);
   rig.tap(Button::Down);
-  CHECK(rig.row() == 8);
+  CHECK(rig.row() == 10);
   CHECK(focus() == core::param_id(core::ParamKind::Device, 0, ds::MidiInPort));
   const core::ParamDesc* d = model::param_desc(core::param_id(core::ParamKind::Device, 0, ds::MtcIn));
   NEED(d != nullptr);
@@ -1347,4 +1353,162 @@ TEST_CASE("config: the MTC IN row is on the MIDI page after MTC START; the encod
   CHECK((d->min == 0.0f && d->max == 2.0f && d->def == 0.0f));
   CHECK((d->flags & core::kParamLearnable) == 0);  // a controller must not hand the transport to a master
   CHECK(model::param_group_name(core::ParamKind::Device, d->group) == std::string("MIDI"));
+}
+
+// OS-MIDIOFFSET (docs/specs/OS-MIDIOFFSET.md): IN OFFSET and OUT OFFSET, the MIDI page's rows after CLOCK SYNC. They are the project's (model::MidiState, 0.1 ms, +-100 ms), not device settings.
+namespace {
+
+alignas(8) std::uint8_t g_offset_ring[64 * 1024];
+
+struct ProjRig : Rig {
+  model::UndoJournal journal;
+  std::unique_ptr<model::Editor> editor;
+
+  ProjRig() {
+    model::Project& p = test::arena(2).project;
+    p.reset();
+    journal.begin(g_offset_ring, sizeof g_offset_ring);
+    editor = std::make_unique<model::Editor>(p, journal);
+    app->attach_document(editor.get());
+    pass();
+    tap(Button::F1);  // the MIDI page (the rig opened on the Config screen)
+  }
+  model::Project& project() { return test::arena(2).project; }
+  void goto_row(int row) {
+    while (this->row() < row) {
+      tap(Button::Down);
+    }
+    while (this->row() > row) {
+      tap(Button::Up);
+    }
+  }
+  void shift_turn(int detents) {
+    press(Button::Shift);
+    pass(1);
+    turn(detents);
+    release(Button::Shift);
+    pass(1);
+  }
+};
+
+}  // namespace
+
+TEST_CASE("config: IN OFFSET and OUT OFFSET follow CLOCK SYNC on the MIDI page; the encoder steps 0.1 ms, Shift 1 ms, clamped at +-100 ms, Delete puts 0.0 back") {
+  ProjRig rig;
+  CHECK(app::kConfigScreen.count(rig.app->model(), rig.app->state()) == 15);
+  rig.goto_row(1);
+  CHECK(app::config_row(rig.app->state()) == app::ConfigRow::Param);  // CLOCK SYNC
+  rig.tap(Button::Down);
+  CHECK(app::config_row(rig.app->state()) == app::ConfigRow::MidiInOffset);
+  CHECK(app::kConfigScreen.focus_param(rig.app->model(), rig.app->state()) == core::ParamId::None);  // not a parameter: no learn, no generation of its own
+  rig.tap(Button::Down);
+  CHECK(app::config_row(rig.app->state()) == app::ConfigRow::MidiOutOffset);
+  rig.tap(Button::Down);
+  CHECK(app::config_row(rig.app->state()) == app::ConfigRow::Param);
+  CHECK(app::kConfigScreen.focus_param(rig.app->model(), rig.app->state()) == core::param_id(core::ParamKind::Device, 0, ds::ClockMode));
+
+  rig.goto_row(2);  // IN OFFSET (the DIN entry: nothing is followed)
+  CHECK(rig.project().midi().in_offset_dms[0] == 0);
+  rig.turn(1);
+  CHECK(rig.project().midi().in_offset_dms[0] == 1);  // 0.1 ms
+  rig.turn(-3);
+  CHECK(rig.project().midi().in_offset_dms[0] == -2);
+  rig.shift_turn(1);
+  CHECK(rig.project().midi().in_offset_dms[0] == 8);  // 1 ms more
+  rig.shift_turn(-2);
+  CHECK(rig.project().midi().in_offset_dms[0] == -12);
+  rig.shift_turn(127);  // far past the top
+  CHECK(rig.project().midi().in_offset_dms[0] == model::kMaxMidiOffsetDms);
+  rig.turn(5);
+  CHECK(rig.project().midi().in_offset_dms[0] == model::kMaxMidiOffsetDms);  // +100.0 ms is the last
+  rig.shift_turn(-127);
+  rig.shift_turn(-127);
+  CHECK(rig.project().midi().in_offset_dms[0] == -model::kMaxMidiOffsetDms);
+  rig.tap(Button::Delete);
+  CHECK(rig.project().midi().in_offset_dms[0] == 0);
+  CHECK(app::config_offset_dms(rig.app->model(), app::ConfigRow::MidiInOffset) == 0);
+  CHECK(rig.project().midi().in_offset_dms[1] == 0);  // the other port's entry never moved
+  CHECK(rig.project().midi().out_offset_dms[0] == 0);
+}
+
+TEST_CASE("config: IN OFFSET edits the entry of the followed clock port; OUT OFFSET sets both ports and shows the DIN one") {
+  ProjRig rig;
+  rig.goto_row(0);
+  rig.turn(1);  // CLOCK IN: USB
+  CHECK(app::config_offset_port(rig.app->model()) == 1u);
+  rig.goto_row(2);
+  rig.turn(7);
+  CHECK(rig.project().midi().in_offset_dms[1] == 7);
+  CHECK(rig.project().midi().in_offset_dms[0] == 0);
+  CHECK(app::config_offset_dms(rig.app->model(), app::ConfigRow::MidiInOffset) == 7);
+  rig.tap(Button::Down);  // OUT OFFSET
+  rig.turn(-4);
+  CHECK(rig.project().midi().out_offset_dms[0] == -4);
+  CHECK(rig.project().midi().out_offset_dms[1] == -4);
+  CHECK(rig.project().midi().in_offset_dms[1] == 7);  // IN is not touched by OUT
+  CHECK(app::config_offset_dms(rig.app->model(), app::ConfigRow::MidiOutOffset) == -4);
+  rig.tap(Button::Delete);
+  CHECK(rig.project().midi().out_offset_dms[0] == 0);
+  CHECK(rig.project().midi().out_offset_dms[1] == 0);
+}
+
+TEST_CASE("config: Delete on OUT OFFSET evens the ports out even when the shown DIN entry is already 0.0") {
+  ProjRig rig;
+  model::MidiState s = rig.project().midi();
+  s.out_offset_dms[0] = 0;
+  s.out_offset_dms[1] = 40;  // a project that holds a USB-only offset
+  NEED(rig.editor->set_midi_state(s) == model::Status::Ok);
+  rig.goto_row(3);  // OUT OFFSET
+  rig.tap(Button::Delete);
+  CHECK(rig.project().midi().out_offset_dms[0] == 0);
+  CHECK(rig.project().midi().out_offset_dms[1] == 0);
+}
+
+TEST_CASE("config: an offset edit marks the project modified, keeps the settings alone, and is what a save and a load give back; Shift + F7 DEFAULTS resets both rows") {
+  ProjRig rig;
+  const std::uint32_t gen = rig.project().generation();
+  const std::uint32_t dev = rig.generation(ds::ClockSync);
+  rig.goto_row(2);
+  rig.turn(-52);  // -5.2 ms
+  CHECK(rig.project().generation() != gen);  // unsaved: a save and the session snapshot keep it
+  CHECK(rig.generation(ds::ClockSync) == dev);
+  rig.tap(Button::Down);
+  rig.shift_turn(12);
+  CHECK(rig.project().midi().out_offset_dms[0] == 120);
+  CHECK((rig.project().state_present() & model::Project::kStateMidi) != 0);
+  CHECK(rig.editor->in_sync());  // a project-state write, not an undo unit
+
+  std::vector<std::uint8_t> bytes;
+  NEED(test::save(rig.project(), bytes) == formats::native::Progress::Done);
+  NEED(test::load(test::arena(0), bytes) == formats::native::Progress::Done);
+  const model::MidiState& back = test::arena(0).project.midi();
+  CHECK(back.in_offset_dms[0] == -52);
+  CHECK(back.out_offset_dms[0] == 120);
+  CHECK(back.out_offset_dms[1] == 120);
+
+  rig.shift_tap(Button::F7);
+  rig.shift_tap(Button::F7);
+  CHECK(rig.last_news() == "PAGE RESET TO DEFAULTS");
+  CHECK(rig.project().midi().in_offset_dms[0] == 0);
+  CHECK(rig.project().midi().out_offset_dms[0] == 0);
+  CHECK(rig.project().midi().out_offset_dms[1] == 0);
+}
+
+TEST_CASE("config: with no project open the offset rows read 0 and an edit says NO PROJECT OPEN; the page's DEFAULTS stays quiet about them") {
+  Rig rig;
+  for (int i = 0; i < 2; ++i) {
+    rig.tap(Button::Down);
+  }
+  CHECK(app::config_row(rig.app->state()) == app::ConfigRow::MidiInOffset);
+  CHECK(app::config_offset_dms(rig.app->model(), app::ConfigRow::MidiInOffset) == 0);
+  rig.turn(1);
+  CHECK(rig.last_news() == "NO PROJECT OPEN");
+  rig.tap(Button::Down);
+  CHECK(app::config_row(rig.app->state()) == app::ConfigRow::MidiOutOffset);
+  rig.turn(-1);
+  CHECK(rig.last_news() == "NO PROJECT OPEN");
+  CHECK(app::config_offset_dms(rig.app->model(), app::ConfigRow::MidiOutOffset) == 0);
+  rig.shift_tap(Button::F7);
+  rig.shift_tap(Button::F7);
+  CHECK(rig.last_news() != "NO PROJECT OPEN");
 }

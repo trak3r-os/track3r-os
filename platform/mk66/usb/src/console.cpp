@@ -1624,8 +1624,13 @@ void cmd_cache(shell::Shell& sh, const shell::Args& a) {
     } else if (same(a.argv[1], "inv")) {
       ok = cache::invalidate_all();
     } else if (same(a.argv[1], "check")) {
-#if O3OS_BENCH
+#if O3OS_BENCH_ARCHIVE
       bench::check_coherence(&bench_emit, &sh);  // OS-PERF3: the single-alias rule on the unit (bench.cpp)
+#elif O3OS_BENCH
+      {  // OS-BENCHFIT: the check is archived out of the plain bench image (it must end below 0xFF000)
+        char buf[80];
+        sh.out().text(buf, bench::format_archived("cache check", buf, sizeof buf));
+      }
 #else
       sh.out().text(text(txt::cache_1));
 #endif

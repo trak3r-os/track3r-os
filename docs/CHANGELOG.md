@@ -2,6 +2,14 @@
 
 User-visible changes of the Community OS, newest first, one entry per change, in English. The next release notes link here. A change that touches a saved file or the level of what you hear says so in plain words.
 
+## v1.4.3 (2026-12-11)
+
+Two fine timing rows for MIDI sync. The module ABI is 1.13, as in v1.4.0, and the modules are the same. Project files, settings files and the OG project format do not change; a v1.4.2 project opens as it is.
+
+### Added
+
+- **IN OFFSET and OUT OFFSET on the Config MIDI page.** Two new rows right after CLOCK SYNC, in milliseconds from -100.0 to +100.0 in steps of 0.1 ms (1 ms with the coarse step); `Delete` puts 0.0 back. IN OFFSET shifts the sequencer against the external clock the unit follows (the port the clock comes in on): a minus value plays earlier, a plus value later. Use it to line the Tracker up with other gear when CLOCK SYNC's whole pulses (about 21 ms each at 120 BPM) are too coarse; the shift is the same at every tempo. OUT OFFSET delays (+) or advances (-) everything the unit sends on MIDI, on both ports. Both values are saved with the project, and a new project starts at 0.0 ms.
+
 ## v1.4.2 (2026-12-09)
 
 Your unsaved changes survive a power cut. The module ABI is 1.13, as in v1.4.0, and the modules are the same. Two small files are new on the card (see Added); project files, settings files and the OG project format do not change.

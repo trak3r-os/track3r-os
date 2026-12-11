@@ -30,7 +30,7 @@
 // UART4, the USB MIDI endpoint) with the MIDI events of every block and the sequencer with the transport and clock of the port it follows. The drivers (midi.h, usb0.h
 // bind_midi) are started here, once, with the document. The device settings (CLOCK IN, CLOCK MODE, CLOCK SYNC, MIDI OUT, OUT CHANNEL; seq::sync_config_from_settings) drive the
 // link's mode, followed port, PAR-119 correction, output ports and channel at boot and whenever one of them changes (sync_midi_settings, every pass of the main loop);
-// the offsets, FOLLOW and the CC table stay the link's own (runtime only, no row in the settings file).
+// FOLLOW and the CC table stay the link's own (runtime only, no row in the settings file); the offsets are the project's (OS-MIDIOFFSET: Config's IN OFFSET and OUT OFFSET edit its MidiState).
 // OS-005g, the live notes: the pads, the MIDI keyboard (the notes of the same ring as MIDI Learn's controllers, midi::CcInput's second ring) and the previews reach the voices through
 // a bounded SPSC queue (audio::LiveQueue, in SDRAM beside the control-change ring: the contract is the top of audio/live_notes.h). The main loop is its one producer (LivePreview,
 // below, the app's PreviewSink), the render its one consumer (Engine::play_live, at the start of every block). The first live note before any Play asks for the outputs to
@@ -1246,8 +1246,11 @@ void apply_project_platform_state() noexcept {
   const model::Project& project = g_arena->project;
   if ((project.state_present() & model::Project::kStateMidi) != 0) {
     g_midi_cfg = seq::apply_project_midi(g_midi_cfg, project.midi());
-    g_midi->set_config(g_midi_cfg);
   }
+  // OS-MIDIOFFSET: the offsets follow the project even when it has no MIDI part (project.midi() then reads 0.0 ms): the runtime must not keep the previous project's, or the first compare in
+  // sync_project_platform_state() would see a change and write a MIDI part into this project (unsaved).
+  (void)seq::apply_project_offsets(g_midi_cfg, project.midi());
+  g_midi->set_config(g_midi_cfg);
   g_midi_seen = seq::project_midi_state(g_midi_cfg);
   g_midi_seen_valid = true;
   g_usb_seen_valid = false;  // seeded again from the driver when it is idle (or by the apply below when it ends)
@@ -1283,13 +1286,19 @@ void sync_project_platform_state(bool loading) noexcept {
     g_usb_seen_valid = true;
     return;
   }
-  const model::MidiState midi_now = seq::project_midi_state(g_midi_cfg);
+  model::MidiState midi_now = seq::project_midi_state(g_midi_cfg);
   if (!g_midi_seen_valid) {
     g_midi_seen = midi_now;
     g_midi_seen_valid = true;
   }
   if (loading || !g_app->project_state_writable()) {
     return;
+  }
+  // OS-MIDIOFFSET: IN OFFSET / OUT OFFSET (Config MIDI page) edit the project's MidiState; the project is their one source, so they go PROJECT -> RUNTIME here, before the runtime -> project compare below
+  // (the runtime then holds what the project holds: not a runtime change to write back). A load that has no MIDI part reads the defaults: 0.0 ms.
+  if (seq::apply_project_offsets(g_midi_cfg, g_editor->project().midi())) {
+    g_midi->set_config(g_midi_cfg);
+    midi_now = seq::project_midi_state(g_midi_cfg);  // (the compare below then writes the project's own values back: no change)
   }
   if (midi_now != g_midi_seen) {
     g_midi_seen = midi_now;

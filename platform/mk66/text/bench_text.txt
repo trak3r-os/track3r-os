@@ -23,7 +23,7 @@ k_cpuopt	OS-CPUOPT1 A/B: loop and SVF, old against new (O3OS_BENCH_ARCHIVE)
 k_looper	OS-LOOPER L2b A/B: RMW, cow copy, restore (O3OS_BENCH_ARCHIVE)
 k_disk	OS-USBDISK U1d A/B: card, scratch file, USB (O3OS_BENCH_ARCHIVE)
 k_burst	OS-ODD11 UTAIL: 12 filtered voices, a step in four lines (O3OS_BENCH_ARCHIVE)
-k_dj	OS-DJ: kill EQ held (LOW MID HIGH all), DJ filter, filter + kill, a block each
+k_dj	OS-DJ: kill EQ held, DJ filter, filter + kill (O3OS_BENCH_ARCHIVE)
 k_insert	OS-INSFX: effect insert, adapter and effect alone (mod load example_effect)
 k_wt	OS-CEWTENV: wt_eval no warp/warps/baked warm/cold, wt_make one/all 256, arena
 b_bench_usage_1	usage: bench <kernel|all> [blocks 1..4096, default 64] [alias|direct|sram]   |   bench disk reset|clean\n

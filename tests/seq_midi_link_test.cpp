@@ -1968,3 +1968,75 @@ TEST_CASE("midi link: the event source carries the module clock (clock is set, s
   CHECK_MESSAGE(std::fabs(static_cast<double>(c.beat_q16) / 65536.0 - want) < 1e-3, c.beat_q16 << " vs " << want);
   CHECK(c.beat_q16 == g_rig.s->clock_at(at).beat_q16);  // the one the sequencer gives
 }
+
+// OS-MIDIOFFSET: the Config page edits the project's MidiState; the platform carries its four offsets into the runtime config (apply_project_offsets) and the link takes them at the next block.
+TEST_CASE("midi link: the project's offsets replace the runtime's four and nothing else; the link reads them back (in_offset_us, the output's offset_cycles)") {
+  midi_project();
+  midi::MidiConfig cfg = slave_cfg(midi::Port::Usb);
+  cfg.cc_number[2] = 11;
+  cfg.notes_channel = 4;
+  model::MidiState s;
+  model::init_midi_state(s);
+  CHECK_FALSE(seq::apply_project_offsets(cfg, s));  // the defaults are 0.0: nothing differs
+  s.in_offset_dms[1] = -52;  // the followed port (USB): -5.2 ms
+  s.in_offset_dms[0] = 17;
+  s.out_offset_dms[0] = 30;
+  s.out_offset_dms[1] = -40;
+  CHECK(seq::apply_project_offsets(cfg, s));
+  CHECK(cfg.in_offset_dms[1] == -52);
+  CHECK(cfg.in_offset_dms[0] == 17);
+  CHECK(cfg.out_offset_dms[0] == 30);
+  CHECK(cfg.out_offset_dms[1] == -40);
+  CHECK(cfg.cc_number[2] == 11);  // the rest of the runtime config is kept
+  CHECK(cfg.notes_channel == 4u);
+  CHECK(cfg.mode == midi::SyncMode::Slave);
+  CHECK_FALSE(seq::apply_project_offsets(cfg, s));  // the same again: no change, no set_config
+
+  g_rig.init(slave_cfg(midi::Port::Usb));
+  g_rig.run_to(640);
+  CHECK(g_rig.link->config().in_offset_dms[1] == 0);  // (in_offset_us() is the link's private view of this entry: the followed port's, times 100)
+  g_rig.link->set_config(cfg);
+  g_rig.run_to(1280);
+  CHECK(g_rig.link->config().in_offset_dms[1] == -52);
+  CHECK(midi::offset_us(g_rig.link->config().in_offset_dms[1]) == -5200);  // -5.2 ms
+  CHECK(g_rig.link->out().config().offset_cycles[0] == midi::offset_cycles(30));
+  CHECK(g_rig.link->out().config().offset_cycles[1] == midi::offset_cycles(-40));
+}
+
+// OS-MIDIOFFSET: in_offset_us() is private; its public effect is where the steps fall. The offset comes from a MidiState through apply_project_offsets, as the platform carries it.
+TEST_CASE("midi link slave: the IN OFFSET carried from the project's MidiState shifts the steps by its length") {
+  midi_project(9000);
+  model::MidiState s;
+  model::init_midi_state(s);
+  s.in_offset_dms[0] = 20;  // DIN, the followed port: 2.0 ms
+  midi::MidiConfig c = slave_cfg(midi::Port::Din);
+  CHECK(seq::apply_project_offsets(c, s));
+  g_rig.init(c);
+  const std::uint32_t c_start = 40;
+  slave_start(540000.0, c_start);
+  g_rig.run_to(300000);
+  NEED(g_col.count(EventKind::Step) >= 8u);
+  const double shift = 20.0 * 100.0 * 180.0 / kCycD;  // samples
+  for (std::uint32_t k = 3; k < 8; ++k) {
+    const double want = sample_of_cycles(g_rig.m.time_of(c_start + 6u * k)) + shift;
+    CHECK_MESSAGE(std::fabs(step_time(g_col, k) - want) <= 2.0, k);
+  }
+}
+
+// OS-MIDIOFFSET: the platform's load glue (apply_project_platform_state) applies the project's offsets even when it has no MIDI part; Project::midi() then reads the defaults, so the previous project's
+// offsets do not stay in the runtime (and the next compare finds no change to write into the new project).
+TEST_CASE("midi link: a project without a MIDI part zeroes the runtime's offsets, once") {
+  fresh_project(2, 2);
+  const model::Project& p = seq_project();
+  CHECK((p.state_present() & model::Project::kStateMidi) == 0);
+  midi::MidiConfig cfg = slave_cfg(midi::Port::Usb);
+  cfg.in_offset_dms[1] = -52;
+  cfg.out_offset_dms[0] = 30;
+  CHECK(seq::apply_project_offsets(cfg, p.midi()));
+  CHECK(cfg.in_offset_dms[0] == 0);
+  CHECK(cfg.in_offset_dms[1] == 0);
+  CHECK(cfg.out_offset_dms[0] == 0);
+  CHECK(cfg.out_offset_dms[1] == 0);
+  CHECK(seq::project_midi_state(cfg) == p.midi());  // what the compare then sees: the project's own state
+  CHECK_FALSE(seq::apply_project_offsets(cfg, p.midi()));
+}

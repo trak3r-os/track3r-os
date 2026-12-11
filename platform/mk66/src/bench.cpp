@@ -252,6 +252,8 @@ void run_limiter(const Out& out, std::uint32_t blocks, bool loud) noexcept {
 }
 #endif  // O3OS_BENCH_ARCHIVE
 
+// OS-BENCHFIT: `bench dj` (the OS-DJ A/B, merged) joins the archived benches so that the bench image ends below 0xFF000.
+#if O3OS_BENCH_ARCHIVE
 // OS-DJ: the master DJ stages as private instances on the stack, each with its ramps run down (a kill held, the filter at its detent), a block of loud noise through them: what a held kill and a held
 // filter cost a block on the unit.  At rest the graph calls none of them (their slots are bypassed), so the rest cost of the page is not in this kernel: `bench stages` in situ shows it.
 void run_dj(const Out& out, std::uint32_t blocks) noexcept {
@@ -303,6 +305,7 @@ void run_dj(const Out& out, std::uint32_t blocks) noexcept {
              }, nop));
   }
 }
+#endif  // O3OS_BENCH_ARCHIVE
 
 #if O3OS_BENCH_ARCHIVE
 // OS-BENCHDIET: `bench delay`, `reverb`, `reverb_full` and `limiter`, `limiter_q` are archived (about 1.2 KB): the per-stage cost is read from `bench stages` and `diag bench worst`.
@@ -1510,6 +1513,8 @@ void run_mem(const Out& out) noexcept {
 }
 #endif  // O3OS_BENCH_ARCHIVE
 
+// OS-BENCHFIT: `diag cache check` is compiled only with -DO3OS_BENCH_ARCHIVE=ON (about 3.5 KB of flash), so that a bench image ends below 0xFF000 (the last flash sector stays empty).
+#if O3OS_BENCH_ARCHIVE
 // ---- coherence of the cached alias (the single-alias rule on the unit) --------------------------------------------------------------------
 // `diag cache check`: main loop only, bounded (a few thousand accesses to a 64 KB scratch stretch and one pass over the loaded PCM), the lines and verdicts are cache_check.h's. The
 // scratch is the last 64 KB of the ui_cache region's kept 448 KiB (OS-CEPTFX S2a took the first 64 KiB), which nothing else uses; every step puts back what it changed.
@@ -1615,9 +1620,11 @@ HitRun hit_step(std::uintptr_t alias_base, std::uintptr_t direct_base) noexcept 
   }
   return r;
 }
+#endif  // O3OS_BENCH_ARCHIVE
 
 }  // namespace
 
+#if O3OS_BENCH_ARCHIVE
 void check_coherence(Emit emit, void* ctx) noexcept {
   const Out out{emit, ctx, Variant::Normal};
   char buf[256];
@@ -1728,6 +1735,7 @@ void check_coherence(Emit emit, void* ctx) noexcept {
   out.line(buf, format_check_pcm(v, bytes, s_alias, s_direct, s_inv, buf, sizeof buf));
   out.line(buf, format_check_final(tally, buf, sizeof buf));
 }
+#endif  // O3OS_BENCH_ARCHIVE
 
 // ---- `bench disk` (OS-USBDISK U1d; bench_disk.h has the lines and what each number is for) --------------------------------------------------------------
 #if O3OS_BENCH_ARCHIVE
@@ -1990,7 +1998,11 @@ void run(Kernel kernel, std::uint32_t blocks, Variant variant, Emit emit, void* 
       run_burst(out, blocks);
 #endif
       break;
-    case Kernel::DjMaster: run_dj(out, blocks); break;
+    case Kernel::DjMaster:
+#if O3OS_BENCH_ARCHIVE
+      run_dj(out, blocks);
+#endif
+      break;
     case Kernel::Insert:
       run_insert(out, blocks);
       run_insert_st(out, blocks);

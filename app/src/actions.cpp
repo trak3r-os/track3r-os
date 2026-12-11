@@ -209,7 +209,7 @@ constexpr ActionDef kActions[] = {
     make_action("param.coarse", param_coarse, kEdit),
     make_action("param.reset", param_reset, kEditOnce),
     make_action("param.group", param_group, kFocus),
-    make_action("config.page_default", config_page_default, kFocus),  // OS-SHIFTROW: no undo either (device settings)
+    make_action("config.page_default", config_page_default, kEditOnce),  // OS-SHIFTROW: no undo either (device settings); OS-MIDIOFFSET: it is handed the editor (null without a project) for the MIDI page's two project rows, which write no undo unit either
     make_action("param.apply", param_apply, kFocus),  // OS-USBAUDIO: no undo (a device setting; the dispatcher opens none for it)
     // OS-FWCONFIG: the firmware update dialog. firmware.open runs from the INFO page (focus); the others run while the dialog is up (no focus). No undo: nothing here edits the project.
     make_action("firmware.open", firmware_open, kFocus),

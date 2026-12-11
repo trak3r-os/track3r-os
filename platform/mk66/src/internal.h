@@ -85,7 +85,7 @@ void run(Kernel kernel, std::uint32_t blocks, Variant variant, Emit emit, void* 
 // (words changed through the other address while the cache holds their lines read stale until an invalidate); WRITE HITS (stores of 32, 16 and 8 bits into lines the cache holds, read back through
 // the alias, through 0x7000_0000 and through the alias after a full invalidate); the scratch put back; then the loaded samples' PCM summed through the alias (cached), through 0x7000_0000
 // (uncached) and again through the alias after a full invalidate. One line per sub-check, `cache check <part>: PASS|FAIL|SKIP ...`, then `cache check: PASS`, `cache check: FAIL <parts>` or
-// `cache check: SKIP ...` (cache_check.h has the lines).
+// `cache check: SKIP ...` (cache_check.h has the lines). Defined only with O3OS_BENCH_ARCHIVE=ON (OS-BENCHFIT).
 void check_coherence(Emit emit, void* ctx) noexcept;
 // `diag bench disk reset` (OS-USBDISK U1d): opens the measuring window of the USB interrupt and of the MSC pump passes (`bench disk` reads it). Main loop only.
 void disk_reset() noexcept;
@@ -263,7 +263,7 @@ bool og_export_status(OgExportStatus& out) noexcept;
 // T16: line i (0 .. 9) of the OG export's per-stage timing (app::OgTiming::line: "time worst 263412 us in write", "time write max .. us n .. sum .. ms") into out[0..cap); the length, 0 when there is none.
 std::size_t og_timing_line(unsigned i, char* out, std::size_t cap) noexcept;
 // OS-005c2: the clock follow's state for a status line (locked, tempo, clocks, error), a snapshot a block old at most. The MIDI configuration is the device settings'
-// (CLOCK IN, CLOCK MODE, CLOCK SYNC, MIDI OUT, OUT CHANNEL: seq::sync_config_from_settings, OS-013a); the offsets, FOLLOW and the CC table are the link's own and have no setter yet.
+// (CLOCK IN, CLOCK MODE, CLOCK SYNC, MIDI OUT, OUT CHANNEL: seq::sync_config_from_settings, OS-013a); FOLLOW and the CC table are the link's own and have no setter yet. The offsets (IN OFFSET, OUT OFFSET, OS-MIDIOFFSET) are the project's: the Config page edits its MidiState and sync_project_platform_state carries them to the link (seq::apply_project_offsets).
 midi::SyncStatus midi_status() noexcept;
 // OS-012a: SD modules (ADR 0002), for `diag mod`. start_module_load: `mod load <stem>` reads modules/instruments/<stem>.tmod (or effects/) in slices of the main loop and
 // logs the result (the result is the log's: `diag log`). module_line(i): line i of the listing (the memory in use, the quarantine, the loaded modules, the bound instruments with their perf line while the measure is on), 0 when

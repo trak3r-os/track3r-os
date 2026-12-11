@@ -12,6 +12,8 @@
 #include <o3os/app/sample_bank.h>
 #include <o3os/app/text_format.h>
 #include <o3os/model/params.h>
+#include <o3os/model/project.h>
+#include <o3os/seq/midi_link.h>
 #include <o3os/ui/components.h>
 
 #include <cstring>
@@ -35,7 +37,13 @@ constexpr unsigned kPages = 6;
 
 constexpr std::uint16_t kFieldDisk = 0xFFF0;  // OS-USBDISK U2b: the two rows of the USB page that are not settings (a field no descriptor has)
 constexpr std::uint16_t kFieldReadOnly = 0xFFF1;
-bool virtual_field(std::uint16_t field) noexcept { return field == kFieldDisk || field == kFieldReadOnly; }
+constexpr std::uint16_t kFieldInOffset = 0xFFF2;  // OS-MIDIOFFSET: the MIDI page's two rows that are the project's (model::MidiState), after CLOCK SYNC
+constexpr std::uint16_t kFieldOutOffset = 0xFFF3;
+bool offset_field(std::uint16_t field) noexcept { return field == kFieldInOffset || field == kFieldOutOffset; }
+bool virtual_field(std::uint16_t field) noexcept { return field == kFieldDisk || field == kFieldReadOnly || offset_field(field); }
+const char* virtual_name(std::uint16_t field) noexcept {
+  return field == kFieldDisk ? "CARD AS DISK" : (field == kFieldReadOnly ? "READ ONLY" : (field == kFieldInOffset ? "IN OFFSET" : "OUT OFFSET"));
+}
 
 struct Rows {
   std::uint16_t field[ParamView::kConfigRows] = {};
@@ -56,11 +64,15 @@ Rows rows_of(const ViewState& view) noexcept {
   } else if (page == kPageUsb || page == kPagePattern) {
     r.n = model::param_group_fields(core::ParamKind::Device, page == kPageUsb ? 2u : 3u, 0, r.field, ParamView::kConfigRows);
   }
+  if (page == kPageMidi && r.n + 2u <= static_cast<unsigned>(ParamView::kConfigRows)) {  // OS-MIDIOFFSET D6: IN OFFSET and OUT OFFSET (the project's, no descriptors) join the page, kMidiOrder puts them after CLOCK SYNC
+    r.field[r.n++] = kFieldInOffset;
+    r.field[r.n++] = kFieldOutOffset;
+  }
   if (page == kPagePattern || page == kPageMidi) {  // OS-METRO, OS-RECMICRO, OS-PADOFFSET: the order of the spec (REC POLY, REC QUANTIZE, REC MICRO, REC VELOCITY, METRO, METRO VOL, COUNT-IN, PAD OFFSET), not the table's: METRO VOL is row 2, from before the page existed
     // E-CFG-03: the MIDI page puts TRANSPORT IN and OUT (ids 23, 24, appended) right after CLOCK MODE
     namespace ds = model::device_setting;
     static constexpr std::uint16_t kPatternOrder[] = {ds::RecPoly, ds::RecQuantize, ds::RecMicro, ds::RecVelocity, ds::RecStore, ds::MetroMode, ds::MetronomeVolume, ds::CountIn, ds::PadOffset, ds::PatSwitch};
-    static constexpr std::uint16_t kMidiOrder[] = {ds::ClockIn, ds::ClockSync, ds::ClockMode, ds::TransportIn, ds::TransportOut, ds::MtcOut, ds::MtcStart, ds::MtcIn, ds::MidiInPort, ds::MidiOutPort, ds::MidiInChannel, ds::CcMap, ds::MidiOutChannel};  // OS-MIDICCMAP S1: CC MAP after IN CHANNEL
+    static constexpr std::uint16_t kMidiOrder[] = {ds::ClockIn, ds::ClockSync, kFieldInOffset, kFieldOutOffset, ds::ClockMode, ds::TransportIn, ds::TransportOut, ds::MtcOut, ds::MtcStart, ds::MtcIn, ds::MidiInPort, ds::MidiOutPort, ds::MidiInChannel, ds::CcMap, ds::MidiOutChannel};  // OS-MIDICCMAP S1: CC MAP after IN CHANNEL
     const std::uint16_t* const kOrder = page == kPagePattern ? kPatternOrder : kMidiOrder;
     const unsigned order_n = page == kPagePattern ? sizeof kPatternOrder / sizeof kPatternOrder[0] : sizeof kMidiOrder / sizeof kMidiOrder[0];
     const auto rank = [kOrder, order_n](std::uint16_t field) {
@@ -121,13 +133,51 @@ constexpr Licence kLicences[] = {
     {"OPEN303 TB-303", "MIT, R. Schmidt (card module)"},
 };
 
+// OS-MIDIOFFSET: 0.1 ms units as "-5.2 ms" (the sign only below zero, 100.0 at most); "--" without a project.
+void offset_text(int dms, bool have, char (&out)[12]) noexcept {
+  if (!have) {
+    std::memcpy(out, "--", 3);
+    return;
+  }
+  char* p = out;
+  const unsigned mag = static_cast<unsigned>(dms < 0 ? -dms : dms);
+  const unsigned whole = mag / 10u;
+  if (dms < 0) {
+    *p++ = '-';
+  }
+  if (whole >= 100u) {
+    *p++ = '1';
+  }
+  if (whole >= 10u) {
+    *p++ = static_cast<char>('0' + (whole / 10u) % 10u);
+  }
+  *p++ = static_cast<char>('0' + whole % 10u);
+  *p++ = '.';
+  *p++ = static_cast<char>('0' + mag % 10u);
+  std::memcpy(p, " ms", 4);
+}
+
 }  // namespace
 
 ConfigRow config_row(const ViewState& view) noexcept {
   const Rows rows = rows_of(view);
   const std::uint16_t field = rows.n == 0 ? std::uint16_t{0} : rows.field[row_of(view, rows)];
   return field == kFieldDisk ? ConfigRow::CardAsDisk
-       : (field == kFieldReadOnly ? ConfigRow::ReadOnly : ConfigRow::Param);
+       : (field == kFieldReadOnly ? ConfigRow::ReadOnly
+       : (field == kFieldInOffset ? ConfigRow::MidiInOffset
+       : (field == kFieldOutOffset ? ConfigRow::MidiOutOffset : ConfigRow::Param)));
+}
+
+unsigned config_offset_port(const Model& model) noexcept {
+  return static_cast<unsigned>(seq::sync_config_from_settings(model.device, midi::MidiConfig{}).in_port);  // (the default config's DIN when nothing follows: harmless, the link ignores that entry while no clock is followed)
+}
+
+int config_offset_dms(const Model& model, ConfigRow row) noexcept {
+  if (model.project == nullptr) {
+    return 0;
+  }
+  const model::MidiState& s = model.project->midi();
+  return row == ConfigRow::MidiInOffset ? s.in_offset_dms[config_offset_port(model)] : (row == ConfigRow::MidiOutOffset ? s.out_offset_dms[0] : 0);
 }
 
 bool config_page_has_rows(const ViewState& view) noexcept { return rows_of(view).n != 0u; }
@@ -213,13 +263,18 @@ void ConfigScreen::render(const Model& model, const ViewState& view, Renderer& r
     }
     char text[core::kParamTextChars + 1];
     for (unsigned i = 0; i < rows.n; ++i) {
-      if (virtual_field(rows.field[i])) {  // OS-USBDISK U2b: CARD AS DISK (an action: its value says what F7 does now) and READ ONLY (this session's choice)
+      if (virtual_field(rows.field[i])) {  // OS-USBDISK U2b: CARD AS DISK (an action: its value says what F7 does now) and READ ONLY (this session's choice); OS-MIDIOFFSET: IN OFFSET and OUT OFFSET (the project's)
         if (!hidden({name_x, cell_y(i), 40 * cell_w, cell_h})) {
           const bool sel_row = i == cursor;
           const bool disk = rows.field[i] == kFieldDisk;
-          const char* value = disk ? (view.disk.phase == ViewState::DiskView::Phase::Out ? "OUT: F7 EJECTS" : (view.disk.phase == ViewState::DiskView::Phase::Working ? "WORKING..." : "F7: SHARE"))
-                           : (config_read_only_shown(view) ? "On" : "Off");
-          r.text(name_x, cell_y(i), disk ? "CARD AS DISK" : "READ ONLY", sel_row ? Color::SelText : Color::TextDim);
+          char ms[12];  // "-5.2 ms", "--" while no project is open (the encoder then says so)
+          if (offset_field(rows.field[i])) {
+            offset_text(config_offset_dms(model, rows.field[i] == kFieldInOffset ? ConfigRow::MidiInOffset : ConfigRow::MidiOutOffset), model.project != nullptr, ms);
+          }
+          const char* value = offset_field(rows.field[i]) ? ms
+                           : (disk ? (view.disk.phase == ViewState::DiskView::Phase::Out ? "OUT: F7 EJECTS" : (view.disk.phase == ViewState::DiskView::Phase::Working ? "WORKING..." : "F7: SHARE"))
+                           : (config_read_only_shown(view) ? "On" : "Off"));
+          r.text(name_x, cell_y(i), virtual_name(rows.field[i]), sel_row ? Color::SelText : Color::TextDim);
           r.text(value_x, cell_y(i), value, sel_row ? Color::SelText : Color::Text);
         }
         continue;
@@ -250,7 +305,7 @@ void ConfigScreen::render(const Model& model, const ViewState& view, Renderer& r
         r.text(value_x + static_cast<int>(std::strlen(text) + 1u) * cell_w, cell_y(i), d->unit_text, sel ? Color::SelText : Color::TextDim);
       }
     }
-    if (rows.n != 0u && card_x + 18 * cell_w <= ui::kScreenW && virtual_field(rows.field[cursor]) && !hidden({card_x, row_y(0), ui::kScreenW - card_x, 6 * f.row_pitch})) {
+    if (rows.n != 0u && card_x + 18 * cell_w <= ui::kScreenW && virtual_field(rows.field[cursor]) && !offset_field(rows.field[cursor]) && !hidden({card_x, row_y(0), ui::kScreenW - card_x, 6 * f.row_pitch})) {
       const bool disk = rows.field[cursor] == kFieldDisk;  // what the row does, in the card on the right
       r.text(card_x, cell_y(0), disk ? "CARD AS DISK" : "READ ONLY", Color::Text);
       r.text(card_x, cell_y(1), disk ? "F7 twice: the computer gets the card" : "On: the computer can only read it", Color::TextDim, Face::Label);

@@ -23,8 +23,13 @@ inline constexpr const char* kConfigShiftKeys[8] = {"-", "-", "-", "-", "-", "-"
 // OS-USBDISK U2b: the USB page's two rows after its settings are not settings. CARD AS DISK is an action row (F7 twice hands the card to the computer; F7 twice again takes it back), READ ONLY a
 // session choice (the encoder toggles it; RAM only, Q4). config_row() says which one the cursor is on (Param on every other row and page).
 // OS-LEDBPM: the DISPLAY page's last row, STATUS LED (Blink / BPM / Off), is an ordinary saved device setting (device_setting::StatusLed, a Param row); the platform reads the setting.
-enum class ConfigRow : std::uint8_t { Param, CardAsDisk, ReadOnly };
+// OS-MIDIOFFSET: the MIDI page's IN OFFSET and OUT OFFSET (after CLOCK SYNC) are no settings either: they are the project's (model::MidiState in_offset_dms / out_offset_dms, 0.1 ms, +-100 ms), edited through
+// the Editor like the platform's own project-state writes (not an undo unit). IN OFFSET is the entry of the port the link follows (config_offset_port), OUT OFFSET sets both ports' entries and shows the DIN one.
+enum class ConfigRow : std::uint8_t { Param, CardAsDisk, ReadOnly, MidiInOffset, MidiOutOffset };
 ConfigRow config_row(const ViewState& view) noexcept;
+// The offset rows' value in 0.1 ms (0 without a project) and the port index (midi::Port: 0 DIN, 1 USB) of IN OFFSET's entry: the port the link follows under the device settings (CLOCK IN, CLOCK MODE, MIDI IN).
+unsigned config_offset_port(const Model& model) noexcept;
+int config_offset_dms(const Model& model, ConfigRow row) noexcept;
 // False on SD and INFO (no parameter row): F7 has no label there and does nothing (OS-QAFIX-7).
 bool config_page_has_rows(const ViewState& view) noexcept;
 // F7's label (the plain row): SHARE or EJECT on the CARD AS DISK row (WAIT while the card changes hands), APPLY everywhere else (docs/specs/OS-USBDISK.md 9). The armed press reads SHARE? or EJECT? (key_prompt.cpp).

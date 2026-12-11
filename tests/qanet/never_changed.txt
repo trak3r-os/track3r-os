@@ -2,7 +2,7 @@
 # to do, or the context that binds them is not reached. Each is a hole in the net (rule 1 is never asked of it), not a finding. The test fails when this list grows and when an action on it starts
 # to act (delete its line). Written by QANET_WRITE_GAPS.
 # What is left: none of these has a state that a scenario can put the simulator in (the reasons, by group).
-count: 20
+count: 21
 # The recorder is not wired in the simulator (sim/include/o3os/sim/sim_audio.h: "the recorder and the capture hardware"): Recorder::ready() is false, so every Record key is a no-op there.
 record.coarse
 record.crop
@@ -29,3 +29,5 @@ apps.close
 # The F5 PRESET list opens only over the page of a bound module (an instrument module or an insert), which the walk's documents never have (qa_presets.txt and the doctests of module_ui_test / mixer_inserts_test carry it).
 preset.load
 preset.save
+# OS-MIDIOFFSET: Shift + F7 DEFAULTS on Config is flagged undoable-if-open since the MIDI page's IN OFFSET and OUT OFFSET are project rows (it is handed the editor to reset them): it resets device settings, and those two project values only when they are away from 0.0 ms, a state the walk never has (the doctests of config_screen_test carry it).
+config.page_default

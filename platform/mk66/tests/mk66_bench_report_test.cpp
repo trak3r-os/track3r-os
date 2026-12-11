@@ -37,6 +37,8 @@ TEST_CASE("mk66 bench: every kernel has a name that find_kernel returns, in the 
   CHECK(bench::find_kernel("disk") == bench::Kernel::Disk);
   CHECK(bench::find_kernel("burst") == bench::Kernel::Burst);
   CHECK(bench::find_kernel("dj") == bench::Kernel::DjMaster);
+  CHECK(bench::archived(bench::Kernel::DjMaster));  // OS-BENCHFIT: the OS-DJ A/B is in the archive group
+  CHECK(!bench::archived(bench::Kernel::Insert));   // the insert rows stay in the plain bench image (the HIL scripts call them)
   CHECK(bench::find_kernel("insert") == bench::Kernel::Insert);  // OS-INSFX S1: the effect insert's adapter
   CHECK(bench::find_kernel("wt") == bench::Kernel::Wt);            // OS-CEWTENV W3a: the contour bank's own lines
   CHECK(bench::find_kernel("voice") == bench::Kernel::Voice);

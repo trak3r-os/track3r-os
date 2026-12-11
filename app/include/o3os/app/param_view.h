@@ -27,7 +27,7 @@ struct ParamView {
   static constexpr int kMaxRows = 8;  // the most rows a page can have (the PATTERN page has all eight since OS-PADOFFSET)
   // E-CFG-03: the Config pages (device settings, screens/config_screen.cpp) held nine rows, for the MIDI page's TRANSPORT IN / OUT (and the PATTERN page's row 58); OS-MIDICCMAP S1's CC MAP made the MIDI page's ten and OS-MTC A3's MTC OUT and MTC START its twelve, OS-MTC B3's MTC IN its thirteen. The data pane is 16 rows of
   // 24 px high. The generated parameter pages keep kMaxRows: it is also the size of a module's numbered page (1-8, 9-16 ...) and of an instrument page.
-  static constexpr int kConfigRows = 13;
+  static constexpr int kConfigRows = 15;  // OS-MIDIOFFSET: IN OFFSET and OUT OFFSET make the MIDI page's fifteen
   static constexpr unsigned kMaxPending = 4;
   int row = 0;
   int env = 0;

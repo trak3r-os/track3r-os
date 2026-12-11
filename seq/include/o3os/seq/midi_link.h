@@ -301,5 +301,8 @@ midi::MidiConfig sync_config_from_settings(const model::Settings& device, const 
 // what a project load does AFTER sync_config_from_settings (so a project that has the part wins until a device setting changes again); both sanitise.
 model::MidiState project_midi_state(const midi::MidiConfig& cfg) noexcept;
 midi::MidiConfig apply_project_midi(const midi::MidiConfig& base, const model::MidiState& state) noexcept;
+// OS-MIDIOFFSET: the Config MIDI page's IN OFFSET and OUT OFFSET rows edit the PROJECT's MidiState (the app has no link); the platform calls this every main-loop pass to carry them into the
+// runtime config: the four offsets of `state` (validated by the project, +-100 ms; the link clamps again) replace those of `cfg`, nothing else of it is touched. True when one differed (the caller then set_config()s the link).
+bool apply_project_offsets(midi::MidiConfig& cfg, const model::MidiState& state) noexcept;
 
 }  // namespace o3os::seq

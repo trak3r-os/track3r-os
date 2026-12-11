@@ -6,6 +6,8 @@
 #include <o3os/core/audio_clock.h>
 #include <o3os/model/params.h>
 
+#include <cstring>
+
 namespace o3os::seq {
 
 using audio::EventKind;
@@ -837,6 +839,15 @@ MidiConfig apply_project_midi(const MidiConfig& base, const model::MidiState& s)
     c.out_offset_dms[p] = s.out_offset_dms[p];
   }
   return midi::sanitized(c);
+}
+
+bool apply_project_offsets(MidiConfig& cfg, const model::MidiState& s) noexcept {
+  // (the project's values are validated by Project::set_midi and the loader, +-100 ms; the link's set_config clamps again)
+  static_assert(sizeof cfg.in_offset_dms == sizeof s.in_offset_dms && sizeof cfg.out_offset_dms == sizeof s.out_offset_dms, "the project holds the config's offsets");
+  const bool changed = std::memcmp(cfg.in_offset_dms, s.in_offset_dms, sizeof s.in_offset_dms) != 0 || std::memcmp(cfg.out_offset_dms, s.out_offset_dms, sizeof s.out_offset_dms) != 0;
+  std::memcpy(cfg.in_offset_dms, s.in_offset_dms, sizeof s.in_offset_dms);
+  std::memcpy(cfg.out_offset_dms, s.out_offset_dms, sizeof s.out_offset_dms);
+  return changed;
 }
 
 }  // namespace o3os::seq

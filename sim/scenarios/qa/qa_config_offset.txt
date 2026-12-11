@@ -1,0 +1,20 @@
+# OS-MIDIOFFSET (docs/specs/OS-MIDIOFFSET.md): IN OFFSET and OUT OFFSET of the Config MIDI page with a project open (the demo document); the rows without one are qa_config's QA-CFG-284 and 289.
+# Rows of docs/qa/catalogue/config.md: one snap per row with a visible result, goldens keyed qa_config_offset/qa_cfg_NNN.
+document
+
+# QA-CFG-285: IN OFFSET (the third row of the MIDI page), -52 detents read -5.2 ms (0.1 ms a detent).
+tap config
+tap f1
+tap down 2
+encoder -52
+snap qa_cfg_285
+
+# QA-CFG-286: Delete puts 0.0 ms back.
+tap delete
+snap qa_cfg_286
+
+# QA-CFG-287: OUT OFFSET, the next row: +30 detents read 3.0 ms; the card on the right says what the row does.
+tap down
+encoder 30
+snap qa_cfg_287
+tap delete

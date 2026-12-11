@@ -180,14 +180,16 @@ Start on the PATTERN page.
 You should see the setting act at once, with no restart. With **Pattern end**, hold `F1` on the Pattern screen while a pattern plays and press a pad: the pick is queued. While `F1` is held the view stays on your pick. Let go and the view goes on with the pattern that plays, until the queue lands. Press the same pad again, or the pad of the pattern that plays, to take the queue back. <!-- QA-PAT-318 -->
 
 ### Choose where the unit listens and sends MIDI
-<!-- sync: src=model/src/params.cpp,seq/src/midi_link.cpp,app/include/o3os/app/midi_input.h qa=QA-CFG-021,QA-CFG-220,QA-CFG-221,QA-CFG-222,QA-CFG-223,QA-CFG-225,QA-CFG-227,QA-CFG-228,QA-CFG-275,QA-CFG-276,QA-CFG-277,QA-CFG-278,QA-CFG-279 -->
+<!-- sync: src=model/src/params.cpp,seq/src/midi_link.cpp,app/include/o3os/app/midi_input.h qa=QA-CFG-021,QA-CFG-284,QA-CFG-285,QA-CFG-286,QA-CFG-287,QA-CFG-288,QA-CFG-289,QA-CFG-220,QA-CFG-221,QA-CFG-222,QA-CFG-223,QA-CFG-225,QA-CFG-227,QA-CFG-228,QA-CFG-275,QA-CFG-276,QA-CFG-277,QA-CFG-278,QA-CFG-279 -->
 
-Start on the Config screen. Press `F1` (**MIDI**). The page has thirteen rows. Move to a row and turn the encoder. The defaults are DIN + USB for the ports, **All** for IN CHANNEL, **Off** for CC MAP, MTC OUT and MTC IN, 01 for MTC START, 1 for OUT CHANNEL and **On** for both TRANSPORT rows.
+Start on the Config screen. Press `F1` (**MIDI**). The page has fifteen rows. Move to a row and turn the encoder. The defaults are DIN + USB for the ports, **All** for IN CHANNEL, **Off** for CC MAP, MTC OUT and MTC IN, 01 for MTC START, 1 for OUT CHANNEL and **On** for both TRANSPORT rows.
 
 | Row | Values | What it does |
 |---|---|---|
 | CLOCK IN | Internal, USB, MIDI In jack | Where the clock comes from. USB or MIDI In jack makes the unit follow that clock. |
-| CLOCK SYNC | -6 to +6 pulses | A timing correction when the unit follows a clock |
+| CLOCK SYNC | -6 to +6 pulses | A timing correction when the unit follows a clock, in whole pulses |
+| IN OFFSET | -100.0 to +100.0 ms | A fine timing shift of the clock the unit follows, in milliseconds. Kept in the project. The default is **0.0 ms**. |
+| OUT OFFSET | -100.0 to +100.0 ms | The same for what the unit sends: clock and notes. Kept in the project. The default is **0.0 ms**. |
 | CLOCK MODE | Off, Master, Slave | With CLOCK IN on Internal: Master sends the clock, Slave follows it |
 | TRANSP IN | Off, On | Off: the unit ignores Start, Continue, Stop and Song Position from the clock it follows. The default is **On**. |
 | TRANSP OUT | Off, On | Off: the unit sends no Start, Continue, Stop or Song Position. The clock still goes out. The default is **On**. |
@@ -199,6 +201,14 @@ Start on the Config screen. Press `F1` (**MIDI**). The page has thirteen rows. M
 | IN CHANNEL | All, 1 to 16 | The channel it listens to |
 | CC MAP | Off, On | The official fixed CC map on the MIDI IN ports and IN CHANNEL. The default is **Off**, kept on the card |
 | OUT CHANNEL | 1 to 16 | The channel for notes of MIDI tracks |
+
+**IN OFFSET and OUT OFFSET** are new on this firmware. CLOCK SYNC moves the clock the unit follows by whole pulses, and one pulse is about 21 ms at 120 BPM: too coarse to line the unit up with a computer or a drum machine that answers a little late. IN OFFSET moves it by a few tenths of a millisecond instead, the same at every tempo. A plus value makes the unit later than the master, a minus value earlier (by one clock period at most). Use CLOCK SYNC for whole pulses and IN OFFSET for the fine part. OUT OFFSET does the same for what the unit sends, so a synth that is late can be met halfway.
+
+1. Press `F1` (**MIDI**) on the Config screen and move to **IN OFFSET**, the row after CLOCK SYNC. <!-- QA-CFG-284 -->
+2. Turn the encoder: each detent is 0.1 ms. Hold `Shift` while you turn for steps of 1 ms. The row reads for example **-5.2 ms**. <!-- QA-CFG-285 -->
+3. Press `Delete` to put **0.0 ms** back. The change acts at once, also while the unit follows a clock. <!-- QA-CFG-286 -->
+
+The two values belong to the project, not to the device: they are saved with it and come back when you open it, and a new project starts at 0.0 ms. Changing one marks the project as changed. IN OFFSET shifts the port the unit follows (set by CLOCK IN, or by MIDI IN with CLOCK MODE on Slave); OUT OFFSET sets both ports. With no project open the rows read **--** and a turn says NO PROJECT OPEN. `Shift` + `F7` (DEFAULTS) puts both back to 0.0 ms with the rest of the page. <!-- QA-CFG-287 --> <!-- QA-CFG-288 --> <!-- QA-CFG-289 -->
 
 **TRANSPORT IN and TRANSPORT OUT** (the rows read TRANSP IN and TRANSP OUT, which is as long as a caption can be) are new on this firmware. They matter when the unit sends or follows a MIDI clock (CLOCK MODE Master or Slave, or CLOCK IN on USB or MIDI In jack). With CLOCK MODE **Off** they do nothing. A row set to **On** is how every unit worked before: the clock and the transport go together.
 

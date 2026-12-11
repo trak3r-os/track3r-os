@@ -153,6 +153,31 @@ static_assert(sizeof("EJECT THE CARD TO CHANGE IT") - 1 <= core::kNotifyTextChar
 constexpr const char* kChangingHands = "THE CARD IS CHANGING HANDS: WAIT";
 static_assert(sizeof("THE CARD IS CHANGING HANDS: WAIT") - 1 <= core::kNotifyTextChars, "the hand-over refusal fits the strip");
 
+// OS-MIDIOFFSET: IN OFFSET / OUT OFFSET of the Config MIDI page edit the project's MidiState (0.1 ms; a detent is 0.1 ms, a coarse one 1 ms; Delete: 0.0). The project is the one source: the platform carries
+// them to the link (seq::apply_project_offsets). Not an undo unit and no journal entry (like every project-level state write), but the project's generation moves: it is unsaved, and a save keeps it.
+// IN OFFSET writes the entry of the port the link follows, OUT OFFSET both ports' entries.
+bool edit_midi_offset(ActionContext& ctx, ConfigRow row, int detents, bool coarse, bool reset) noexcept {
+  if (ctx.edit == nullptr || ctx.model.project == nullptr) {
+    return reset ? false : say_not_written(ctx, WriteResult::NoProject);  // (the page's DEFAULTS walks every row: with no project there is nothing to reset, and nothing to say)
+  }
+  const bool in = row == ConfigRow::MidiInOffset;
+  const int now = config_offset_dms(ctx.model, row);
+  std::int64_t next = reset ? 0 : now + std::int64_t{detents} * (coarse ? 10 : 1);  // (64 bits: a turn fed from data cannot overflow)
+  next = next > model::kMaxMidiOffsetDms ? model::kMaxMidiOffsetDms : (next < -model::kMaxMidiOffsetDms ? -model::kMaxMidiOffsetDms : next);
+  model::MidiState s = ctx.model.project->midi();
+  if (next == now && (in || s.out_offset_dms[0] == s.out_offset_dms[1])) {
+    return false;  // (OUT OFFSET shows the DIN entry: the USB one may differ, and then a write still evens them)
+  }
+  static_assert(model::kMidiPorts == 2, "OUT OFFSET sets both ports");
+  const std::int16_t v = static_cast<std::int16_t>(next);
+  if (in) {
+    s.in_offset_dms[config_offset_port(ctx.model)] = v;
+  } else {
+    s.out_offset_dms[0] = s.out_offset_dms[1] = v;
+  }
+  return ctx.edit->set_midi_state(s) == model::Status::Ok;  // (the value is clamped above: the project accepts it)
+}
+
 // The same, for the parameter under the cursor. READ ONLY is a session choice (Q4, RAM only): right is On, left is Off, Delete puts the default (On) back. The computer's disk takes the choice at the share
 // (disk_open) and keeps it until the eject: while the card is out, changing hands, or a share request waits for the platform, the edit is refused so the row never shows a policy the computer does not have.
 bool edit_focus(ActionContext& ctx, int detents, bool coarse, bool reset) noexcept {
@@ -168,6 +193,9 @@ bool edit_focus(ActionContext& ctx, int detents, bool coarse, bool reset) noexce
     const bool changed = next != read_only;
     read_only = next;
     return changed;
+  }
+  if (const ConfigRow row = special_row(ctx); row == ConfigRow::MidiInOffset || row == ConfigRow::MidiOutOffset) {
+    return edit_midi_offset(ctx, row, detents, coarse, reset);
   }
   return edit_param(ctx, focus_param(ctx), detents, coarse, reset);
 }

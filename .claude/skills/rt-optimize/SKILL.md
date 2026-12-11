@@ -11,7 +11,7 @@ The device is not one 180 MHz CPU: it is the MK66 plus DMA engines, the SGTL5000
 1. **Measure first.** Cycle counts with `DWT->CYCCNT` (enable `CoreDebug->DEMCR |= TRCENA`, `DWT->CTRL |= CYCCNTENA`), the OS's own `diag cpu` and `diag bench` console commands (`docs/architecture/cpu-budget.md` §5), ISR duration and worst case, not averages. Budget: one audio block is a fixed number of cycles shared by *everything* (a 64-frame block at 44,117 Hz is about 261k cycles at 180 MHz; a 128-frame block about 522k); keep audio at 60 % of the worst case or less, and see `docs/architecture/cpu-budget.md` for the heavy-song budget.
 2. **Algorithm before micro-optimisation.** A better filter topology, resampler (e.g. polyphase/Hermite vs naive), voice-stealing policy or envelope update rate beats any intrinsic.
 3. **Then data/memory, then CPU tricks, then offload.** Keep each step's before/after numbers in the commit body and, for hardware-measured kernels, in `docs/perf/` (via `hw-session`).
-`diag bench` and `diag cache check` exist only in an image built with `-DO3OS_BENCH=ON` (OS-BENCHOPT); a release image answers "not in this image".
+`diag bench` and `diag cache check` exist only in an image built with `-DO3OS_BENCH=ON` (OS-BENCHOPT); a release image answers "not in this image". `diag cache check` and `bench dj` (and the other retired A/B benches) need `-DO3OS_BENCH_ARCHIVE=ON` as well (OS-BENCHFIT).
 Host builds can prove correctness and relative op counts only; cycle claims need the device (bench lines `BENCH <kernel> <cycles/block> <blocks>`).
 
 ## 1. CPU (Cortex-M4F)

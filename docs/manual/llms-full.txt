@@ -15,17 +15,17 @@ The release file is an Intel HEX image under a `.ptf` name, which is what the Tr
 
 > **Unofficial, at your own risk.** track3r-os is community firmware. It is not affiliated with or endorsed by Polyend. Installing it replaces the firmware in your unit. The bootloader that flashes it is separate from the firmware and is not touched by an update (`docs/hw/tracker-hardware-notes.md`, section 3), but nothing here is a guarantee. Read the whole page first.
 
-**Current release: v1.4.2** ([release notes](../release/v1.4.2.md)). The install steps below are the ones that worked for earlier releases.
+**Current release: v1.4.3** ([release notes](../release/v1.4.3.md)). The install steps below are the ones that worked for earlier releases.
 
 This page says what is established by observation on the maintainer's unit and by the repository's own tests. Where a step has had little testing, do it only if you accept that risk and have a way back (see [Going back](#going-back-to-the-official-firmware)).
 
 ## What a release contains
 
-A release (GitHub, "Releases") has four files (v1.4.2):
+A release (GitHub, "Releases") has four files (v1.4.3):
 
-- `track3r-os-v1.4.2.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
-- `track3r-os-v1.4.2-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the nineteen Sample Editor plugins (`.ptfx`, which go in `Effects/`).
-- `track3r-os-v1.4.2-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
+- `track3r-os-v1.4.3.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
+- `track3r-os-v1.4.3-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the nineteen Sample Editor plugins (`.ptfx`, which go in `Effects/`).
+- `track3r-os-v1.4.3-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
 - `SHA256SUMS`: the checksums of the three files. Check your download before using it: `sha256sum -c SHA256SUMS`. The release notes also give the CRC-32 that `o3console.py --update --crc` asks for.
 
 **Unzip both zips at the root of the card.** The zips are optional for the firmware to run, but two kinds of file in them matter: the instrument modules (a project that uses the TB-303, Chip, FM or SID says **MODULE NOT ON THE CARD** without its file in `modules/instruments/`) and the importer: module import runs from `modules/importers/tracker.tmod`, and without it IMPORT of a MOD, S3M or OctaMED file says **NO IMPORTER** and changes nothing (your open project stays loaded). Keep these files on the card. Each zip's `README.txt` says what goes where.
@@ -95,7 +95,7 @@ A unit that already runs a track3r-os with the update dialog can also install a 
 
 The bootloader is separate from the application, so a broken or unwanted application does not remove the recovery path. The way back that has been proven on the unit is the hidden reset button with a single good `.ptf` in `Firmware/`.
 
-**Going back from v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
+**Going back from v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
 
 **The official firmware** can be installed from the Update screen too: put the `PolyendTracker_<version>.ptf` into `Firmware/`, pick it in Config > INFO > `F8`, and confirm the PAD question (the official file is not padded to 4 KiB either), then INSTALL. The unit only checks that the file is well formed and carries the right flash configuration field; it does not judge the program inside, so the screen installs any such image. If the unit does not start afterwards, the hidden reset button with the one good `.ptf` alone in `Firmware/` is the certain way back. New Community OS behaviour (OS-BUG-UPDFOREIGN).
 
@@ -3417,12 +3417,14 @@ You should see the setting act at once, with no restart. With **Pattern end**, h
 
 ### Choose where the unit listens and sends MIDI
 
-Start on the Config screen. Press `F1` (**MIDI**). The page has thirteen rows. Move to a row and turn the encoder. The defaults are DIN + USB for the ports, **All** for IN CHANNEL, **Off** for CC MAP, MTC OUT and MTC IN, 01 for MTC START, 1 for OUT CHANNEL and **On** for both TRANSPORT rows.
+Start on the Config screen. Press `F1` (**MIDI**). The page has fifteen rows. Move to a row and turn the encoder. The defaults are DIN + USB for the ports, **All** for IN CHANNEL, **Off** for CC MAP, MTC OUT and MTC IN, 01 for MTC START, 1 for OUT CHANNEL and **On** for both TRANSPORT rows.
 
 | Row | Values | What it does |
 |---|---|---|
 | CLOCK IN | Internal, USB, MIDI In jack | Where the clock comes from. USB or MIDI In jack makes the unit follow that clock. |
-| CLOCK SYNC | -6 to +6 pulses | A timing correction when the unit follows a clock |
+| CLOCK SYNC | -6 to +6 pulses | A timing correction when the unit follows a clock, in whole pulses |
+| IN OFFSET | -100.0 to +100.0 ms | A fine timing shift of the clock the unit follows, in milliseconds. Kept in the project. The default is **0.0 ms**. |
+| OUT OFFSET | -100.0 to +100.0 ms | The same for what the unit sends: clock and notes. Kept in the project. The default is **0.0 ms**. |
 | CLOCK MODE | Off, Master, Slave | With CLOCK IN on Internal: Master sends the clock, Slave follows it |
 | TRANSP IN | Off, On | Off: the unit ignores Start, Continue, Stop and Song Position from the clock it follows. The default is **On**. |
 | TRANSP OUT | Off, On | Off: the unit sends no Start, Continue, Stop or Song Position. The clock still goes out. The default is **On**. |
@@ -3434,6 +3436,14 @@ Start on the Config screen. Press `F1` (**MIDI**). The page has thirteen rows. M
 | IN CHANNEL | All, 1 to 16 | The channel it listens to |
 | CC MAP | Off, On | The official fixed CC map on the MIDI IN ports and IN CHANNEL. The default is **Off**, kept on the card |
 | OUT CHANNEL | 1 to 16 | The channel for notes of MIDI tracks |
+
+**IN OFFSET and OUT OFFSET** are new on this firmware. CLOCK SYNC moves the clock the unit follows by whole pulses, and one pulse is about 21 ms at 120 BPM: too coarse to line the unit up with a computer or a drum machine that answers a little late. IN OFFSET moves it by a few tenths of a millisecond instead, the same at every tempo. A plus value makes the unit later than the master, a minus value earlier (by one clock period at most). Use CLOCK SYNC for whole pulses and IN OFFSET for the fine part. OUT OFFSET does the same for what the unit sends, so a synth that is late can be met halfway.
+
+1. Press `F1` (**MIDI**) on the Config screen and move to **IN OFFSET**, the row after CLOCK SYNC.
+2. Turn the encoder: each detent is 0.1 ms. Hold `Shift` while you turn for steps of 1 ms. The row reads for example **-5.2 ms**.
+3. Press `Delete` to put **0.0 ms** back. The change acts at once, also while the unit follows a clock.
+
+The two values belong to the project, not to the device: they are saved with it and come back when you open it, and a new project starts at 0.0 ms. Changing one marks the project as changed. IN OFFSET shifts the port the unit follows (set by CLOCK IN, or by MIDI IN with CLOCK MODE on Slave); OUT OFFSET sets both ports. With no project open the rows read **--** and a turn says NO PROJECT OPEN. `Shift` + `F7` (DEFAULTS) puts both back to 0.0 ms with the rest of the page.
 
 **TRANSPORT IN and TRANSPORT OUT** (the rows read TRANSP IN and TRANSP OUT, which is as long as a caption can be) are new on this firmware. They matter when the unit sends or follows a MIDI clock (CLOCK MODE Master or Slave, or CLOCK IN on USB or MIDI In jack). With CLOCK MODE **Off** they do nothing. A row set to **On** is how every unit worked before: the clock and the transport go together.
 
