@@ -119,7 +119,7 @@ Some values show a name instead of a number. The Chip's wave shows **PULSE**, **
 
 ### Presets: load and save
 
-A module has presets: named sets of values for its parameters. Two kinds show in the same list: the module's factory presets, and the card's — the `.o3mp` files in `modules/presets/<module>/` on the card. Start on the page of a module instrument that has some, or on the page of an insert (see [the Mixer](mixer.md)). The built-in modules (TB-303, Chip, FM, SID) have no factory presets yet: their `F5` (**PRESET**) key opens the list, which says **NO PRESETS, SHIFT+F5 SAVES** when the card holds none either.
+A module has presets: named sets of values for its parameters. Two kinds show in the same list: the module's factory presets, and the card's — the `.o3mp` files in `modules/presets/<module>/` on the card. Start on the page of a module instrument that has some, or on the page of an insert (see [the Mixer](mixer.md)). The TB-303, Chip, FM and SID have no factory presets inside the module: their sounds come as files in the starter content (`modules/presets/<module>/`: 24 each, 16 for the TB-303, named by kind: `BS` basses, `LD` leads, `KY` keys, `PD` pads, `PC` percussion, `FX` effects), so they show under **CARD** once the starter content is on the card. Without it the `F5` (**PRESET**) key opens a list that says **NO PRESETS, SHIFT+F5 SAVES**.
 
 1. Press `F5` (**PRESET**). A list opens over the page, titled with the module's name: the factory presets, each with how many values it gives, then a **CARD** heading with the card's presets of the module (at most 128 are listed; the list says **+ MORE ON CARD** when the folder holds more). <!-- QA-INS-290 QA-INS-292 -->
 2. Choose a preset with `Up`, `Down` or the encoder. <!-- QA-INS-290 -->

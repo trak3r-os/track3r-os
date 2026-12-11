@@ -72,6 +72,267 @@
     "PWM Depth": 60,
     "PWM Rate": 1.5
    }
+  },
+  {
+   "name": "BS Duty Bass",
+   "values": {
+    "Wave": 0,
+    "Duty": 0,
+    "Transpose": -12,
+    "Attack": 0,
+    "Decay": 300,
+    "Sustain": 70,
+    "Release": 60,
+    "Cutoff": 1200,
+    "Resonance": 30,
+    "Env Amt": 40,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "BS Sub Pulse",
+   "values": {
+    "Wave": 4,
+    "Shape": 50,
+    "Sub Osc": 70,
+    "Transpose": -12,
+    "Attack": 0,
+    "Decay": 400,
+    "Sustain": 80,
+    "Release": 80,
+    "Vol Steps": 1,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "BS Crushed",
+   "values": {
+    "Wave": 1,
+    "Transpose": -12,
+    "Attack": 0,
+    "Decay": 500,
+    "Sustain": 80,
+    "Release": 60,
+    "Bitcrush": 5,
+    "Decimate": 2,
+    "Volume": -9
+   }
+  },
+  {
+   "name": "LD NES Lead",
+   "values": {
+    "Wave": 4,
+    "Shape": 20,
+    "PWM Depth": 30,
+    "PWM Rate": 4,
+    "Vol Steps": 1,
+    "Vib Depth": 30,
+    "Vib Rate": 6,
+    "Vib Delay": 150,
+    "Attack": 0,
+    "Decay": 200,
+    "Sustain": 75,
+    "Release": 60,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "LD Super Sqr",
+   "values": {
+    "Wave": 8,
+    "Shape": 60,
+    "Attack": 5,
+    "Decay": 300,
+    "Sustain": 70,
+    "Release": 100,
+    "Cutoff": 6000,
+    "Resonance": 20,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "LD SID Lead",
+   "values": {
+    "Wave": 5,
+    "Shape": 50,
+    "PWM Depth": 50,
+    "PWM Rate": 3,
+    "Cutoff": 3500,
+    "Resonance": 35,
+    "Env Amt": 20,
+    "Vib Depth": 20,
+    "Vib Rate": 6,
+    "Vib Delay": 250,
+    "Attack": 0,
+    "Decay": 250,
+    "Sustain": 70,
+    "Release": 80,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "LD Fast Arp",
+   "values": {
+    "Wave": 0,
+    "Duty": 0,
+    "Raw Edges": 1,
+    "Vol Steps": 1,
+    "Arp 1": 12,
+    "Arp 2": 19,
+    "Arp Speed": 50,
+    "Attack": 0,
+    "Decay": 250,
+    "Sustain": 70,
+    "Release": 40,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "LD Min Chord",
+   "values": {
+    "Wave": 4,
+    "Shape": 40,
+    "Chord": 4,
+    "Arp Speed": 20,
+    "Attack": 0,
+    "Decay": 300,
+    "Sustain": 60,
+    "Release": 60,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "KY Fm Bell",
+   "values": {
+    "Wave": 7,
+    "Shape": 40,
+    "Attack": 0,
+    "Decay": 1200,
+    "Sustain": 0,
+    "Release": 300,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "KY Pluck",
+   "values": {
+    "Wave": 0,
+    "Duty": 0,
+    "Attack": 0,
+    "Decay": 160,
+    "Sustain": 0,
+    "Release": 40,
+    "Cutoff": 600,
+    "Resonance": 40,
+    "Env Amt": 80,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "PD Super Pad",
+   "values": {
+    "Wave": 8,
+    "Shape": 80,
+    "Attack": 300,
+    "Decay": 800,
+    "Sustain": 85,
+    "Release": 500,
+    "Cutoff": 3500,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "PD Sus4 Pad",
+   "values": {
+    "Wave": 1,
+    "Chord": 5,
+    "Arp Speed": 100,
+    "Attack": 200,
+    "Decay": 600,
+    "Sustain": 80,
+    "Release": 400,
+    "Cutoff": 2500,
+    "Volume": -10
+   }
+  },
+  {
+   "name": "PC Kick",
+   "values": {
+    "Wave": 11,
+    "Shape": 0,
+    "Attack": 0,
+    "Decay": 300,
+    "Sustain": 0,
+    "Release": 40,
+    "Volume": -6
+   }
+  },
+  {
+   "name": "PC Snare",
+   "values": {
+    "Wave": 11,
+    "Shape": 50,
+    "Attack": 0,
+    "Decay": 220,
+    "Sustain": 0,
+    "Release": 40,
+    "Volume": -8
+   }
+  },
+  {
+   "name": "PC Tom",
+   "values": {
+    "Wave": 1,
+    "Sweep": 12,
+    "Sweep Time": 100,
+    "Attack": 0,
+    "Decay": 250,
+    "Sustain": 0,
+    "Release": 40,
+    "Volume": -6
+   }
+  },
+  {
+   "name": "PC Chip Hat",
+   "values": {
+    "Wave": 11,
+    "Shape": 100,
+    "Attack": 0,
+    "Decay": 80,
+    "Sustain": 0,
+    "Release": 20,
+    "Volume": -10
+   }
+  },
+  {
+   "name": "FX Laser",
+   "values": {
+    "Wave": 9,
+    "Shape": 70,
+    "Attack": 0,
+    "Decay": 400,
+    "Sustain": 0,
+    "Release": 40,
+    "Volume": -10
+   }
+  },
+  {
+   "name": "FX Power Up",
+   "values": {
+    "Wave": 0,
+    "Duty": 2,
+    "Arp 1": 4,
+    "Arp 2": 7,
+    "Arp Speed": 16,
+    "Sweep": -12,
+    "Sweep Time": 300,
+    "Vol Steps": 1,
+    "Attack": 0,
+    "Decay": 500,
+    "Sustain": 40,
+    "Release": 100,
+    "Volume": -12
+   }
   }
  ]
 }

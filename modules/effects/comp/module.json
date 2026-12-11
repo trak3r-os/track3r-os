@@ -22,7 +22,9 @@
     {"name": "DUCK T1", "values": {"Key": 1, "Threshold": -40, "Ratio": 20, "Attack": 1, "Release": 180}},
     {"name": "PUMP T1", "values": {"Key": 1, "Threshold": -30, "Ratio": 8, "Attack": 1, "Release": 500}},
     {"name": "GLUE", "values": {"Threshold": -18, "Ratio": 2, "Attack": 30, "Release": 300}},
-    {"name": "PUNCH", "values": {"Attack": 25, "Release": 120, "Mode": 1, "Punch": 100}}
+    {"name": "PUNCH", "values": {"Attack": 25, "Release": 120, "Mode": 1, "Punch": 100}},
+    {"name": "NY Parallel", "values": {"Threshold": -36, "Ratio": 10, "Attack": 3, "Release": 100, "Makeup": 6, "Mix": 40}},
+    {"name": "Sustain Up", "values": {"Attack": 25, "Release": 120, "Mode": 1, "Sustain": 70}}
   ],
   "views": [
     {"name": "Curve", "min_size": [120, 80], "preferred_size": [380, 140]}

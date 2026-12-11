@@ -49,6 +49,29 @@ Ids 9 to 13 were appended by OS-SNDMOD S3. A preset of nine values (older projec
 Tune, Transpose, Acc Thresh and Filter Track take effect at the next note; Acc Decay at the next accented note. None is a modulation target. Not in this package: Drive (a per-sample stage) and Soft Attack (the
 amplitude envelope has no attack stage to time: it steps to full and the 200 Hz de-clicker rounds it).
 
+## Factory presets
+
+The pack is `modules/tb303/presets.json` (16 sounds; OS-MODSOUND T1). A note played at velocity 100 or more (Acc Thresh) is an accent; the render check plays at 127, so the peaks below are the accented ones. `tests/modpreset_render_test.py` renders every one of them.
+
+| name | what it is |
+|---|---|
+| Acid Bass | saw, resonance 75, a 400 ms decay (the original) |
+| Squelch | square, resonance 92 (the original) |
+| Deep Sub | saw an octave down, a 1.2 s decay (the original) |
+| Slide Bass | saw with a 180 ms Legato Slide (the original) |
+| Zap Lead | square an octave up, env mod 90 (the original) |
+| BS Rubber | rubbery: resonance 55, a 100 ms slide, filter tracking |
+| BS Hollow Sq | hollow square, almost no resonance or envelope |
+| BS Screamer | saw, resonance 95, env mod 100, a long accent decay |
+| BS Soft | soft: resonance 5, a low cutoff, no accent |
+| BS Long Dcy | 2 s decay and a 1.5 s accent decay |
+| BS Sub Pump | square an octave down, cutoff at its floor, env mod 70 |
+| BS Tight | short 200 ms decay, 30 ms accent decay, filter tracking 50 % |
+| LD Acid Lead | saw an octave up, resonance 90, a 150 ms slide |
+| LD Rave Blip | square two octaves up, resonance 85, env mod 80 |
+| PC Res Kick | a kick from the resonance: cutoff at its floor, resonance 100, env mod 100, an octave down |
+| FX Howl | cutoff 2394, resonance 90, env mod 100, a 2 s decay |
+
 ## How it differs from Open303 (the radar card's variant B)
 
 PolyBLEP saw / pulse at twice the sample rate instead of two mip-mapped wavetables (197 KB) at four times; a 4th-order elliptic decimator instead of

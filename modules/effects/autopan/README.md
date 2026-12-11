@@ -29,6 +29,15 @@ Effects have no value labels in ABI 1.12 (labels are an instrument's, ABI 1.8): 
 `Slow Sine` (Sync 3 = 16 steps, Depth 70, SINE), `Tri 8th` (Sync 9 = 2 steps, Depth 80, TRIANGLE), `Square 16th` (Sync 11 = 1 step, Depth 60, SQUARE), `Gentle` (Sync 2 = 32 steps, Depth 35, SINE, Phase 90). The
 spec's values (A-7: the slice may retune them by ear): unchanged, written as the Sync's index (the preset's Period is the default and is unused with a Sync). Headphone is OFF in all four.
 
+## Added factory presets (OS-MODSOUND-T2, module 1.1.0)
+
+The first 4 presets are unchanged; 2 more make six (the generator checks every value against its range):
+
+| name | Sync | Period | Depth | Shape | Phase | Headphone |
+|---|---|---|---|---|---|---|
+| Half Bar Sine | 5 | 1000 (unused) | 55 | 0 | 0 | 0 |
+| Beat Pan | 7 | 1000 (unused) | 90 | 1 | 0 | 0 |
+
 ## How it works
 
 - **SPEAKERS (Q5 a, the linear law):** with `M = (L + R) / 2`, `S' = S + p M`: `L' = L + p M`, `R' = R - p M`. The same number is added to one channel and taken from the other, so **the mono sum is the input's mid at every

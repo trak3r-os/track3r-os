@@ -2,7 +2,7 @@
   "name": "Drive",
   "id": "drive",
   "kind": "effect",
-  "abi": "1.2",
+  "abi": "1.12",
   "description": "A saturation insert for a track: soft or asymmetric clipping (SHAPE), input drive in dB, a one-pole tone low-pass, an always-on DC blocker, a dry/wet mix and an output level, with a view of the transfer curve. One mono instance.",
   "state_bytes": 96,
   "params": [
@@ -11,6 +11,14 @@
     {"name": "Tone", "min": 500, "max": 20000, "default": 8000, "curve": "log", "unit": "hz", "mod": true},
     {"name": "Mix", "min": 0, "max": 100, "default": 100, "unit": "percent", "mod": true},
     {"name": "Output", "min": -24, "max": 6, "default": 0, "unit": "db", "mod": true}
+  ],
+  "presets": [
+    {"name": "Warm Tape", "values": {"Shape": 0, "Drive": 8, "Tone": 5000, "Mix": 100, "Output": -2}},
+    {"name": "Tube Edge", "values": {"Shape": 1, "Drive": 14, "Tone": 7000, "Mix": 100, "Output": -3}},
+    {"name": "Fuzz", "values": {"Shape": 0, "Drive": 30, "Tone": 3500, "Mix": 100, "Output": -8}},
+    {"name": "Asym Grit", "values": {"Shape": 1, "Drive": 24, "Tone": 4500, "Mix": 100, "Output": -6}},
+    {"name": "Parallel Crunch", "values": {"Shape": 0, "Drive": 20, "Tone": 6000, "Mix": 40, "Output": -2}},
+    {"name": "Gentle Glue", "values": {"Shape": 0, "Drive": 4, "Tone": 12000, "Mix": 100, "Output": 0}}
   ],
   "views": [
     {"name": "Curve", "min_size": [120, 80], "preferred_size": [380, 140]}

@@ -2,7 +2,7 @@
   "name": "Env Filter",
   "id": "envfilter",
   "kind": "effect",
-  "abi": "1.2",
+  "abi": "1.12",
   "description": "An envelope-controlled filter insert for a track (an auto-wah): a state-variable filter (low-pass, band-pass or high-pass) whose cutoff is swept up or down from a base by an envelope follower on the track's own signal, with resonance, attack and release of the follower, its sensitivity and a dry/wet mix, and a view of the response at both ends of the sweep. One mono instance.",
   "state_bytes": 128,
   "params": [
@@ -14,6 +14,14 @@
     {"name": "Release", "min": 5, "max": 2000, "default": 150, "curve": "log", "unit": "ms"},
     {"name": "Sens", "min": 0, "max": 36, "default": 12, "unit": "db", "mod": true},
     {"name": "Mix", "min": 0, "max": 100, "default": 100, "unit": "percent", "mod": true}
+  ],
+  "presets": [
+    {"name": "Auto-Wah", "values": {"Mode": 1, "Cutoff": 400, "Range": 2.5, "Resonance": 60, "Attack": 3, "Release": 120, "Sens": 12, "Mix": 100}},
+    {"name": "Slow Swell", "values": {"Mode": 0, "Cutoff": 200, "Range": 3.5, "Resonance": 30, "Attack": 80, "Release": 600, "Sens": 18, "Mix": 100}},
+    {"name": "Funk Quack", "values": {"Mode": 1, "Cutoff": 600, "Range": 3, "Resonance": 75, "Attack": 1, "Release": 70, "Sens": 14, "Mix": 100}},
+    {"name": "Down Sweep", "values": {"Mode": 0, "Cutoff": 6000, "Range": -3.5, "Resonance": 35, "Attack": 2, "Release": 300, "Sens": 12, "Mix": 100}},
+    {"name": "Hi Quack", "values": {"Mode": 2, "Cutoff": 800, "Range": 2, "Resonance": 40, "Attack": 2, "Release": 90, "Sens": 12, "Mix": 100}},
+    {"name": "Squelch Bass", "values": {"Mode": 0, "Cutoff": 150, "Range": 4.5, "Resonance": 80, "Attack": 1, "Release": 200, "Sens": 20, "Mix": 100}}
   ],
   "views": [
     {"name": "Response", "min_size": [120, 80], "preferred_size": [380, 140]}

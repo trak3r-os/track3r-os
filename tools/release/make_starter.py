@@ -77,7 +77,7 @@ REQUIRED = ("dest", "url", "sha256", "licence", "author", "title", "source")
 PTFX_LICENCE = "MIT"
 # Our own plugins (maintainer 2026-11-12): MIT too, but (c) the track3r-os contributors only, with no tracker-ce code or algorithm, so CREDITS.txt names them apart
 # and carries their licence text itself (the tracker-ce text, with its Part 2 conditions, is not theirs).
-PTFX_OWN = ("wt_forge", "wt_notes", "grain_lock", "pad_forge", "wt_resynth", "pad_stretch")
+PTFX_OWN = ("wt_forge", "wt_notes", "grain_lock", "pad_forge", "wt_resynth", "pad_stretch", "drum_forge", "break_forge", "synth_forge", "pluck_forge", "fx_forge")
 PTFX_OWN_MIT = [
     "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files",
     "(the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge,",
@@ -651,7 +651,7 @@ modules/importers/   the importer modules (.tmod): tracker.tmod is what reads MO
                      F6). Without it an import says NO IMPORTER; copy it from this archive if it is missing on the card.
 Effects/             Sample Editor plugins (.ptfx): Add Silence, Analog Kick, Chiptune, Multimode Filter, Stereo Delay,
                      Stereo to Mono, Overdrive, Delay, Bitcrusher, Chorus, Flanger, Limiter and Three-Band EQ, and our own WT Forge,
-                     WT Notes, Grain Lock, Pad Forge, WT Resynth and Pad Stretch. They are listed on the Sample Editor's plugin page.
+                     WT Notes, Grain Lock, Pad Forge, Drum Forge, Break Forge, Synth Forge, Pluck Forge, FX Forge, WT Resynth and Pad Stretch. They are listed on the Sample Editor's plugin page.
 LICENSES/            the licence texts, and CREDITS.txt: author, title, source and licence of every file.
 SHA256SUMS           the SHA-256 of every file in this archive: sha256sum -c SHA256SUMS from the card root.
 

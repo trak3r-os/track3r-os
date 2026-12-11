@@ -355,7 +355,7 @@ TEST_CASE("autopan: the descriptor says a WIDENS effect with six parameters, fou
   CHECK(m.params[AUTOPAN_PARAM_DEPTH].def == 70.0f);
   CHECK(m.params[AUTOPAN_PARAM_PHASE].max == 360.0f);
   CHECK(m.params[AUTOPAN_PARAM_HEADPHONE].def == 0.0f);  // SPEAKERS: mono-compatible, by default
-  CHECK(m.preset_count == 4u);
+  CHECK(m.preset_count == 6u);
   CHECK(sizeof(float) * 40u + 256u <= AUTOPAN_STATE_BYTES);
 }
 
@@ -363,7 +363,7 @@ TEST_CASE("autopan: the presets are in range, whole where the parameter is whole
   Lib lib;
   NEED(lib.open(O3M_AUTOPAN_HOST_SO));
   const o3m_module& m = *lib.entry;
-  NEED(m.preset_count == 4u);
+  NEED(m.preset_count == 6u);
   for (std::uint32_t k = 0; k < m.preset_count; ++k) {
     const o3m_preset& pr = m.presets[k];
     CAPTURE(pr.name);
@@ -1070,7 +1070,7 @@ TEST_CASE("autopan: the packed .tmod passes the loader's checks, relocates, read
   CHECK(t.descriptor == Status::Ok);
   CHECK(t.h.kind == O3M_KIND_EFFECT);
   CHECK(t.h.abi_minor == 12u);
-  CHECK(t.h.module_version == O3M_VERSION(1, 0, 0));
+  CHECK(t.h.module_version == O3M_VERSION(1, 1, 0));
   CHECK(t.h.param_count == AUTOPAN_PARAM_COUNT);
   CHECK(t.h.view_count == 0u);
   CHECK(t.h.state_bytes <= AUTOPAN_STATE_BYTES);

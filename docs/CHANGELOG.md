@@ -2,6 +2,17 @@
 
 User-visible changes of the Community OS, newest first, one entry per change, in English. The next release notes link here. A change that touches a saved file or the level of what you hear says so in plain words.
 
+## v1.4.4 (2026-12-11)
+
+Five new Sample Editor generators, two new Pad Forge knobs and many more factory presets, all in the modules zip. The firmware is v1.4.3's: no behaviour change. The module ABI is 1.13, as in v1.4.0. Project files, settings files and the OG project format do not change; a v1.4.3 project opens as it is. Unzip the new modules zip at the card root: the `.ptf` alone does not bring the plugins and presets.
+
+### Added
+
+- **Five generators on the PLUGINS page** (`F4` **NEW INS**), all our own and MIT, one mono sample of at most 2 seconds each. **Drum Forge** makes one drum hit in 16 types. **Break Forge** makes one bar of drums in 16 styles, to cut into 16 slices; under 120 BPM it is made as two samples, `1st Half` and `2nd Half`. **Synth Forge** makes a note or a chord of up to four notes from 12 synth models through a resonant filter with its own envelope. **Pluck Forge** makes a note or a strummed chord from 14 plucked-string, mallet, bell and electric-piano models. **FX Forge** makes 16 risers, impacts, sweeps and effects. The modules zip now holds 24 `.ptfx` plugins. The knobs are in the Sample Editor chapter of the manual.
+- **Pad Forge: Motion and Air.** Motion moves the pad over its loop at the same loudness; Air adds a soft breath of noise in the colour of the pad. Both at 0 give exactly the earlier pad, and the loop has no seam.
+- **More factory presets.** Chip, FM and SID have 24 each and the TB-303 has 16 (name prefixes BS, LD, KY, PD, PC, FX). Every one of the 11 insert effects now has factory presets: biquad, crush, drive, envfilter, fold and phaser get their first six. The earlier presets are unchanged. The six effects declare module ABI 1.12 for their presets, so an OS older than that refuses their files with `NEEDS NEWER OS`; this firmware loads them.
+- **`tools/ptfx_render.py`** renders a generator plugin to a WAV file on a computer and prints its level, length and brightness, for people who build plugins.
+
 ## v1.4.3 (2026-12-11)
 
 Two fine timing rows for MIDI sync. The module ABI is 1.13, as in v1.4.0, and the modules are the same. Project files, settings files and the OG project format do not change; a v1.4.2 project opens as it is.

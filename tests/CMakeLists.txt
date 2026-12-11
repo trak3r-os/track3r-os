@@ -708,6 +708,23 @@ set_tests_properties(starter_python PROPERTIES TIMEOUT 120)
 # OS-MODPRESET P5: the factory preset packs (modules/<id>/presets.json) against each module.json and the starter zip's presets list.
 add_test(NAME modpreset_packs COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/modpreset_packs_test.py ${PROJECT_SOURCE_DIR})
 set_tests_properties(modpreset_packs PROPERTIES TIMEOUT 60)
+# OS-MODSOUND T2: the descriptor presets of the eleven insert effects (modules/effects/<id>/module.json): count, names, every value inside its parameter's range and exact in float32.
+add_test(NAME modpreset_fx COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/modpreset_fx_test.py ${PROJECT_SOURCE_DIR})
+set_tests_properties(modpreset_fx PROPERTIES TIMEOUT 60)
+# OS-MODSOUND T1: every factory preset of TB-303, FM, Chip and SID rendered through the module's host build (modules/tests/o3m_render.cpp): not silent, no clipping, a peak window,
+# the 50 ms gate of the percussion, and no two presets of a pack alike by their spectra over time. Needs the four host shared objects, which `all` builds.
+if(NOT O3OS_CROSS AND TARGET o3m_render AND TARGET o3m_chip_host AND TARGET o3m_fm_host AND TARGET o3m_sid_host AND TARGET o3m_tb303_host)
+  add_test(NAME modpreset_render COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/modpreset_render_test.py ${PROJECT_SOURCE_DIR} $<TARGET_FILE:o3m_render>
+    tb303=$<TARGET_FILE:o3m_tb303_host> fm=$<TARGET_FILE:o3m_fm_host> chip=$<TARGET_FILE:o3m_chip_host> sid=$<TARGET_FILE:o3m_sid_host>)
+  set_tests_properties(modpreset_render PROPERTIES TIMEOUT 300)
+elseif(NOT O3OS_CROSS)
+  # a missing module target must not drop the render check silently: a warning, and an error under O3_CI=1 (tools/ci.sh)
+  if("$ENV{O3_CI}" STREQUAL "1")
+    message(FATAL_ERROR "modpreset_render: o3m_render or a synth host target is missing")
+  else()
+    message(WARNING "modpreset_render is not registered: o3m_render or a synth host target is missing")
+  endif()
+endif()
 
 # OS-HILCARD: tools/testdata/testdata.py (the test data kept out of git: a release asset plus third-party files fetched by hash), with no network: the committed
 # manifest, the validator's refusals, the asset built twice from fake sources (byte-identical) and unpacked, a wrong hash refused before anything is written.

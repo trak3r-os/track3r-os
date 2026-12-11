@@ -220,7 +220,7 @@ TEST_CASE("wide: the descriptor says a WIDENS effect with three parameters, four
   CHECK(m.render != nullptr);
   CHECK(m.fx_flags == O3M_FX_WIDENS);
   CHECK(m.state_bytes <= WIDE_STATE_BYTES);
-  CHECK(m.preset_count == 4u);
+  CHECK(m.preset_count == 6u);
   CHECK(std::strcmp(m.params[WIDE_PARAM_WIDTH].name, "Width") == 0);
   CHECK(std::strcmp(m.params[WIDE_PARAM_TIME].name, "Time") == 0);
   CHECK(std::strcmp(m.params[WIDE_PARAM_LOW_CUT].name, "Low cut") == 0);
@@ -744,7 +744,7 @@ TEST_CASE("wide: the packed .tmod passes the loader's checks, relocates, reads b
   CHECK(t.descriptor == Status::Ok);
   CHECK(t.h.kind == O3M_KIND_EFFECT);
   CHECK(t.h.abi_minor == 12u);
-  CHECK(t.h.module_version == O3M_VERSION(1, 0, 0));
+  CHECK(t.h.module_version == O3M_VERSION(1, 1, 0));
   CHECK(t.h.param_count == WIDE_PARAM_COUNT);
   CHECK(t.h.view_count == 0u);
   CHECK(t.h.state_bytes <= WIDE_STATE_BYTES);

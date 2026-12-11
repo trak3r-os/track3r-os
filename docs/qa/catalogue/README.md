@@ -40,15 +40,15 @@ Open = rows with neither a sim nor a unit PASS. The table is generated: `python3
 | Instrument | [instrument.md](instrument.md) | 167 | 76 | 13 | 82 |
 | Mixer | [mixer.md](mixer.md) | 104 | 58 | 1 | 46 |
 | Module app | [module_app.md](module_app.md) | 9 | 5 | 2 | 3 |
-| Modules | [modules.md](modules.md) | 174 | 35 | 10 | 133 |
+| Modules | [modules.md](modules.md) | 176 | 35 | 10 | 135 |
 | Pattern | [pattern.md](pattern.md) | 358 | 198 | 10 | 152 |
 | Perform | [perform.md](perform.md) | 123 | 46 | 7 | 70 |
 | Record | [record.md](record.md) | 47 | 9 | 1 | 37 |
-| Sample edit | [sample_edit.md](sample_edit.md) | 56 | 22 | 0 | 34 |
+| Sample edit | [sample_edit.md](sample_edit.md) | 72 | 22 | 0 | 50 |
 | Sample load | [sample_load.md](sample_load.md) | 47 | 14 | 15 | 19 |
 | Song | [song.md](song.md) | 127 | 62 | 6 | 65 |
 | Wave | [wave.md](wave.md) | 29 | 21 | 2 | 7 |
-| **Total** | | **1629** | **717** | **105** | **847** |
+| **Total** | | **1647** | **717** | **105** | **865** |
 
 <!-- /qa-cover -->
 

@@ -2,7 +2,7 @@
   "name": "Biquad Filter",
   "id": "biquad",
   "kind": "effect",
-  "abi": "1.2",
+  "abi": "1.12",
   "description": "A resonant biquad filter with a dry/wet mix for a track insert: low-pass, high-pass, band-pass or notch (the RBJ cookbook shapes), cutoff and resonance smoothed at control rate, and a view of its response. One mono instance.",
   "state_bytes": 128,
   "params": [
@@ -10,6 +10,14 @@
     {"name": "Cutoff", "min": 20, "max": 20000, "default": 1000, "curve": "log", "unit": "hz", "mod": true},
     {"name": "Resonance", "min": 0, "max": 100, "default": 10, "unit": "percent", "mod": true},
     {"name": "Mix", "min": 0, "max": 100, "default": 100, "unit": "percent", "mod": true}
+  ],
+  "presets": [
+    {"name": "Telephone", "values": {"Mode": 2, "Cutoff": 1500, "Resonance": 35, "Mix": 100}},
+    {"name": "Sub Cut", "values": {"Mode": 1, "Cutoff": 80, "Resonance": 10, "Mix": 100}},
+    {"name": "Resonant LP", "values": {"Mode": 0, "Cutoff": 800, "Resonance": 70, "Mix": 100}},
+    {"name": "Muffled", "values": {"Mode": 0, "Cutoff": 350, "Resonance": 5, "Mix": 100}},
+    {"name": "Hollow Notch", "values": {"Mode": 3, "Cutoff": 1200, "Resonance": 60, "Mix": 80}},
+    {"name": "Nasal Band", "values": {"Mode": 2, "Cutoff": 900, "Resonance": 65, "Mix": 100}}
   ],
   "views": [
     {"name": "Response", "min_size": [120, 80], "preferred_size": [380, 140]}

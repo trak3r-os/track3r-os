@@ -58,6 +58,37 @@ time for the key held and released, as the parameters say, in 4-bit steps when V
 | 28 | Decimate | 1..32 | 1 | every wave: each sample is held for this many samples |
 | 29 | Chord | 0..7 | 0 | OFF, OCTAVE, FIFTH, MAJOR, MINOR, SUS4, MAJ7, MIN7 (labelled): on every wave the four-step chord replaces Arp 1 / Arp 2 at Arp Speed; ARP CHORD plays MAJOR while it is OFF |
 
+## Factory presets
+
+The pack is `modules/chip/presets.json` (24 sounds; OS-MODSOUND T1): the waves 0..3, and the tracker-ce waves (2A03 PULSE, SID SAW/TRI, SUPER SQR, FM BELL, ZAP/LASER, CHIP DRUM), the arpeggio, the Chord row, Sweep, Bitcrush, Decimate and the post chain. `tests/modpreset_render_test.py` renders every one of them.
+
+| name | what it is |
+|---|---|
+| Square Lead | 50 % pulse with a delayed vibrato (the original) |
+| Tri Bass | triangle bass (the original) |
+| Noise Hat | short noise burst (the original) |
+| Arp Chord | 25 % pulse, a major arpeggio (the original) |
+| Zap | pulse with a sweep (the original) |
+| Pwm Pad | pulse with a PWM and a slow attack (the original) |
+| BS Duty Bass | 12.5 % pulse an octave down through a resonant low pass |
+| BS Sub Pulse | 2A03 pulse with 70 % Sub Osc, 4-bit steps |
+| BS Crushed | triangle bass, 5-bit crush and Decimate 2 |
+| LD NES Lead | 2A03 pulse, PWM, 4-bit steps, a delayed vibrato |
+| LD Super Sqr | SUPER SQR (detuned squares) through a low pass |
+| LD SID Lead | SID SAW/TRI with PWM and a resonant filter that closes |
+| LD Fast Arp | 12.5 % raw pulse, octave and twelfth at 50 Hz (a C64 arpeggio) |
+| LD Min Chord | 2A03 pulse on the MINOR chord at 20 Hz |
+| KY Fm Bell | the FM BELL wave, a 1.2 s decay |
+| KY Pluck | 12.5 % pulse, the filter falls with the envelope |
+| PD Super Pad | SUPER SQR at Shape 80 %, 300 ms attack |
+| PD Sus4 Pad | triangle on the SUS4 chord at 100 Hz (a blurred chord), 200 ms attack |
+| PC Kick | CHIP DRUM at Shape 0 (kick) |
+| PC Snare | CHIP DRUM at Shape 50 % (snare) |
+| PC Tom | triangle with a one-octave fall |
+| PC Chip Hat | CHIP DRUM at Shape 100 % (hat) |
+| FX Laser | the ZAP/LASER wave at Shape 70 % |
+| FX Power Up | pulse arpeggio rising over a sweep, 4-bit steps |
+
 ## Sizes and cost (mk66, `arm-none-eabi-g++ -O2` through `tools/o3m_pack.py`)
 
 At OS-CECHIP C7 (1.1.0): file 17,720 B, hot part 2,112 B (`render` with the three oscillator loops inlined, as before: 2,096 B at 1.0.0; the SRAM_L slab is 14 KiB shared by all modules), cold section 15,056 B

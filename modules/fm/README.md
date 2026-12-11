@@ -63,6 +63,37 @@ marked, the window's length in ms: four polylines of 48 points and a frame of re
 
 The default patch is an electric piano (algorithm 5: a tine at ratio 14 on the first stack, a soft body on the second, 4 cents of chorus).
 
+## Factory presets
+
+The pack is `modules/fm/presets.json` (24 sounds; OS-MODSOUND T1). A preset names the parameters it sets and the load takes the defaults for the rest, so each one sets every operator it uses. Modulator levels sit high: a Level of 100 swings the phase by 4 pi, 90 by about 1.7 pi, 80 by 0.7 pi, 70 by 0.3 pi (0.75 dB a step); a ratio that is not a whole number is a whole ratio plus Detune cents (the bells and the gong). `tests/modpreset_render_test.py` renders every one of them.
+
+| name | what it is |
+|---|---|
+| Electric Piano | tine on ratio 14, algorithm 5 (the original) |
+| Bell | additive bell, algorithm 8 (the original) |
+| Fm Bass | algorithm 1 with feedback (the original) |
+| Brass | algorithm 2, slow attack, feedback 4 (the original) |
+| Noisy Tom | algorithm 7, feedback 7 (the original) |
+| KY Wurly | Wurlitzer bark: algorithm 3, a ratio-4 burst on the carrier |
+| KY Clav | clavinet pluck: algorithm 2, three short modulators |
+| KY Marimba | wooden bar: ratio 4 burst, ratio 7 click, no sustain |
+| KY Vibes | vibraphone: a 7-cent beating pair and a mallet click |
+| KY Organ | drawbars 16', 8', 5 1/3' and 4' as four sines (ratios 0.5, 1, 1.5, 2) |
+| KY Tubular | tubular bell: ratios 1.4, 2.76 and 5.4, a long decay |
+| BS Slap | slap bass: algorithm 1, three fast modulators and feedback |
+| BS Sub | sub bass: a sine with a second one octave down (algorithm 6) |
+| BS Fb Saw | sawtooth by feedback on operator 4 plus a detuned stack (algorithm 4) |
+| LD Flute | flute: slow attack, a noisy breath through feedback on operator 4 |
+| LD Fb Lead | fat lead: algorithm 12, three modulators on one carrier and feedback |
+| PD Strings | strings: a feedback sawtooth modulating three detuned carriers (algorithm 7), slow attack |
+| PD Glass Pad | glass pad: algorithm 5, upper partials that bloom over the note |
+| PC Kick | kick: a 330 ms sine under a hard 40 ms burst (feedback 5) |
+| PC Snare | snare: algorithm 7, feedback 7 noise modulating three carriers |
+| PC Hat | closed hat: ratios 17 to 31 and feedback 7, 40 ms (play it at C-5 or above) |
+| PC Cowbell | cowbell: carriers at ratios 3 and 2 (a fifth apart), two short modulators |
+| FX Laser | laser: algorithm 1, modulators of ratio 3 and 7 that fall away, feedback 7 |
+| FX Gong | gong: inharmonic ratios 1, 2.76, 1.41 and 5.4, a 2.5 s decay |
+
 ## Sizes and cost (mk66, `arm-none-eabi-g++ -O2` through `tools/o3m_pack.py`)
 
 Image 9,008 B: hot part 1,952 B (`render` with the four operators inlined), the rest cold (descriptor, the 32-entry parameter table, set-up, the two views); instance 432 B (the manifest reserves 448), as `o3m_pack.py`

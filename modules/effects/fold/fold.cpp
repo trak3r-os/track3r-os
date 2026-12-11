@@ -286,4 +286,5 @@ const o3m_ui kUi = {O3M_UI_SIZE(FOLD_ABI_MINOR), nullptr, nullptr, view_draw, nu
 
 extern "C" O3M_EXPORT const o3m_module o3m_entry __attribute__((section(".o3m_entry"))) = {
     FOLD_ENTRY_HEAD, sizeof(State), FOLD_ENTRY_PARAMS, init, render, set_param, note_on, note_off, shutdown, FOLD_ENTRY_VIEWS(&kUi),
+    FOLD_ENTRY_FX,  // ABI 1.12 (OS-MODSOUND T2): a mono effect (no render_st) with factory presets
 };

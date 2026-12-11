@@ -22,6 +22,19 @@ for it; no code of any phaser or library is used (`THIRD_PARTY.md`).
 The five modulation targets (Period, Depth, Centre, Feedback, Mix) will be learnable with MIDI Learn (S7) — and so will Stages: learnable, but **not** a modulation target (a change of it is a jump in the response, see the table above, not a glide).
 `set_param` does a clamp and a store (and one division for Period), so a modulation source may call it every block.
 
+## Factory presets (OS-MODSOUND-T2, ABI 1.12, module 1.1.0)
+
+Six presets in `module.json`, each setting every parameter (the generator checks each value against its range; `tests/modpreset_fx_test.py` checks the same on the built manifest). They are starting points chosen by calculation, not retuned by ear yet (a check for the tester on the unit). The module declares ABI 1.12 for them: an OS of 1.11 or older refuses the file (`NEEDS NEWER OS`); a project that names the module in `MODR` loads it as before (the OS compares the ABI major only), and the parameters, their order, ranges and defaults and the DSP are unchanged.
+
+| name | Stages | Period | Depth | Centre | Feedback | Mix |
+|---|---|---|---|---|---|---|
+| Slow 4-Stage | 4 | 8000 | 60 | 800 | 35 | 50 |
+| Deep 6-Stage | 6 | 5000 | 90 | 600 | 50 | 50 |
+| Fast Vibe | 4 | 450 | 40 | 1200 | 0 | 50 |
+| Resonant Sweep | 6 | 3000 | 80 | 400 | 80 | 60 |
+| Negative Jet | 6 | 12000 | 100 | 2000 | -70 | 50 |
+| Gentle Shimmer | 4 | 6000 | 30 | 1500 | 15 | 35 |
+
 ## How it works
 
 - **The chain:** `Stages` identical first-order all-pass sections in the **normalised lattice** form, `y = a u + c z`, `z' = c u - a z`, `c = sqrt(1 - a^2)`, `H = (a + 1/z) / (1 + a/z)`: gain exactly 1 at every frequency, a phase that falls

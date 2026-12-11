@@ -31,6 +31,15 @@ Licence: GPL-3.0-or-later like the OS (the source includes the MIT SDK header `o
 
 The values are the spec's (A-7: a slice may retune them by ear; none has been, the by-ear check is owed on the unit). `Wide` is the defaults. The names are title case, as the other modules' names.
 
+## Added factory presets (OS-MODSOUND-T2, module 1.1.0)
+
+The first 4 presets are unchanged; 2 more make six (the generator checks every value against its range):
+
+| name | Width | Time | Low cut |
+|---|---|---|---|
+| Air Only | 80 | 5 | 1000 |
+| Max Haas | 100 | 30 | 100 |
+
 ## How it works
 
 - **The law.** With `M = (L + R) / 2` the mid and `S = (L - R) / 2` the side of the input, and `h = HP(delay(M))` the mid delayed by Time and high-passed at Low cut: `L' = L + w h`, `R' = R - w h`. That is

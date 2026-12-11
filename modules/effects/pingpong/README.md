@@ -29,6 +29,14 @@ Presets (the generator checks every value against its range; values by the spec,
 10, 200, 8000, 30, 60), `DUB` (`4`, 75, 300, 2500, 40, 100), `WIDE 16TH` (`1`, 30, 200, 9000, 25, 100). The sync of a preset is the **label** the spec names, stored as its index (`2` is index 5).
 No preset was retuned by ear (spec A-7): that is a check for the tester.
 
+## Added factory presets (OS-MODSOUND-T2, module 1.1.0)
+
+The first 5 presets are unchanged; 1 more make six (the generator checks every value against its range):
+
+| name | Sync | Time | Feedback | Low cut | High cut | Mix | Width |
+|---|---|---|---|---|---|---|---|
+| DOTTED 16 | 6 | default | 50 | 250 | 7000 | 30 | 90 |
+
 ## How it works
 
 - **The loop**, as the send delay's ping-pong. One line of stereo frames (a frame is one 32-bit word: the left int16 in the low half, the right in the high half). With x the mid of the input `(L + R) / 2`, `(Lr, Rr)` the line read D frames back,

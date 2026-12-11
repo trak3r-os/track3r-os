@@ -4,7 +4,7 @@
 
 usage: modpreset_packs_test.py REPO_ROOT
 
-Each pack holds four to six sounds; every parameter name resolves against the module's own module.json (ASCII case-insensitive, A-3), every value
+Each pack holds four to thirty-two sounds (OS-MODSOUND T1: 24, the TB-303 16; the render check is modpreset_render_test.py); every parameter name resolves against the module's own module.json (ASCII case-insensitive, A-3), every value
 lies inside that parameter's range (whole for int and bool); every file the pack builds reads back with the reference reader (tools/o3preset.py);
 the starter's `presets` list names the four modules and tools/release/make_starter.py puts the files at modules/presets/<id>/<name>.o3mp.
 """
@@ -41,7 +41,7 @@ def main(root):
             by_name.setdefault(p["name"].lower(), p)
         path = os.path.join(root, "modules", stem, "presets.json")
         packed = o3.load_pack(path)
-        check(4 <= len(packed) <= 6, "%s: %d sounds, wanted four to six" % (stem, len(packed)))
+        check(4 <= len(packed) <= 32, "%s: %d sounds, wanted four to thirty-two (a pack may hold 32)" % (stem, len(packed)))
         for name, preset in packed:
             check(preset["module"] == stem and preset["kind"] == o3.KIND_INSTRUMENT, "%s/%s: module or kind" % (stem, name))
             check(len(preset["entries"]) >= 3, "%s/%s: fewer than three values" % (stem, name))
@@ -67,7 +67,7 @@ def main(root):
     files = ms.collect_presets(manifest, root)
     for stem in stems:
         n = sum(1 for k in files if k.startswith("modules/presets/%s/" % stem) and k.endswith(".o3mp"))
-        check(4 <= n <= 6, "starter: %d files for %s" % (n, stem))
+        check(4 <= n <= 32, "starter: %d files for %s" % (n, stem))
     check(all(o3.parse(v)["module"] in stems for v in files.values()), "starter: a file does not parse")
     bad = dict(manifest, presets=["tb303", "../x"])
     try:

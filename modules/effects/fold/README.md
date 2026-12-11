@@ -21,6 +21,19 @@ written for it; no code of any note or library is used (`THIRD_PARTY.md`).
 
 All five will be learnable with MIDI Learn (S7). `set_param` only stores a target, so a modulation source may call it every block.
 
+## Factory presets (OS-MODSOUND-T2, ABI 1.12, module 1.1.0)
+
+Six presets in `module.json`, each setting every parameter (the generator checks each value against its range; `tests/modpreset_fx_test.py` checks the same on the built manifest). They are starting points chosen by calculation, not retuned by ear yet (a check for the tester on the unit). The module declares ABI 1.12 for them: an OS of 1.11 or older refuses the file (`NEEDS NEWER OS`); a project that names the module in `MODR` loads it as before (the OS compares the ABI major only), and the parameters, their order, ranges and defaults and the DSP are unchanged.
+
+| name | Fold | Symmetry | Tone | Mix | Output |
+|---|---|---|---|---|---|
+| Soft Fold | 6 | 0 | 10000 | 100 | 0 |
+| Metallic | 18 | 25 | 14000 | 100 | -4 |
+| Octave Growl | 12 | 75 | 6000 | 100 | -3 |
+| Dark Overfold | 24 | 0 | 3000 | 100 | -6 |
+| Subtle Edge | 8 | 10 | 9000 | 35 | 0 |
+| Glassy | 21 | -50 | 18000 | 60 | -4 |
+
 ## How it works
 
 - **Folder:** a triangle fold of period 4: `fold1(u) = u` for `|u| <= 1`, reflected at +-1 beyond (`fold1(1 + d) = 1 - d`). With `u = g x + b` the wet signal is `(fold1(u) - b) / g`. In float: `t = g x - (1 - b)`,

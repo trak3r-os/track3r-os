@@ -61,6 +61,153 @@
     "Accent": 80,
     "Transpose": 12
    }
+  },
+  {
+   "name": "BS Rubber",
+   "values": {
+    "Waveform": 0,
+    "Cutoff": 650,
+    "Resonance": 55,
+    "Env Mod": 45,
+    "Decay": 350,
+    "Accent": 40,
+    "Slide": 100,
+    "Legato Slide": 1,
+    "Filter Track": 30,
+    "Acc Decay": 100,
+    "Volume": -14
+   }
+  },
+  {
+   "name": "BS Hollow Sq",
+   "values": {
+    "Waveform": 1,
+    "Cutoff": 600,
+    "Resonance": 10,
+    "Env Mod": 10,
+    "Decay": 300,
+    "Accent": 50,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "BS Screamer",
+   "values": {
+    "Waveform": 0,
+    "Cutoff": 1400,
+    "Resonance": 95,
+    "Env Mod": 100,
+    "Decay": 600,
+    "Accent": 100,
+    "Acc Decay": 400,
+    "Volume": -17
+   }
+  },
+  {
+   "name": "BS Soft",
+   "values": {
+    "Waveform": 0,
+    "Cutoff": 380,
+    "Resonance": 5,
+    "Env Mod": 10,
+    "Decay": 200,
+    "Accent": 0,
+    "Slide": 100,
+    "Volume": -10
+   }
+  },
+  {
+   "name": "BS Long Dcy",
+   "values": {
+    "Waveform": 0,
+    "Cutoff": 800,
+    "Resonance": 70,
+    "Env Mod": 50,
+    "Decay": 2000,
+    "Accent": 60,
+    "Acc Decay": 1500,
+    "Volume": -14
+   }
+  },
+  {
+   "name": "BS Sub Pump",
+   "values": {
+    "Waveform": 1,
+    "Transpose": -12,
+    "Cutoff": 314,
+    "Resonance": 40,
+    "Env Mod": 70,
+    "Decay": 400,
+    "Accent": 70,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "BS Tight",
+   "values": {
+    "Waveform": 0,
+    "Cutoff": 1100,
+    "Resonance": 85,
+    "Env Mod": 80,
+    "Decay": 200,
+    "Accent": 80,
+    "Acc Decay": 30,
+    "Filter Track": 50,
+    "Volume": -14
+   }
+  },
+  {
+   "name": "LD Acid Lead",
+   "values": {
+    "Waveform": 0,
+    "Transpose": 12,
+    "Cutoff": 1400,
+    "Resonance": 90,
+    "Env Mod": 40,
+    "Decay": 700,
+    "Accent": 60,
+    "Slide": 150,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "LD Rave Blip",
+   "values": {
+    "Waveform": 1,
+    "Transpose": 24,
+    "Cutoff": 2000,
+    "Resonance": 85,
+    "Env Mod": 80,
+    "Decay": 250,
+    "Accent": 90,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "PC Res Kick",
+   "values": {
+    "Waveform": 0,
+    "Transpose": -12,
+    "Cutoff": 314,
+    "Resonance": 100,
+    "Env Mod": 100,
+    "Decay": 200,
+    "Accent": 100,
+    "Acc Decay": 60,
+    "Volume": -18
+   }
+  },
+  {
+   "name": "FX Howl",
+   "values": {
+    "Waveform": 0,
+    "Cutoff": 2394,
+    "Resonance": 90,
+    "Env Mod": 100,
+    "Decay": 2000,
+    "Accent": 0,
+    "Volume": -12
+   }
   }
  ]
 }

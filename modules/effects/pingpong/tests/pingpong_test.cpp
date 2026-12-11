@@ -351,7 +351,7 @@ TEST_CASE("pingpong: the descriptor says a WIDENS effect with seven parameters, 
   }
   // the presets: every value in range, Sync a whole label index, the names the spec gives
   NEED(m.presets != nullptr);
-  NEED(m.preset_count == 5u);
+  NEED(m.preset_count == 6u);
   const char* const names[5] = {"1/8 PING", "DOTTED 8", "SLAP", "DUB", "WIDE 16TH"};
   const char* const sync_label[5] = {"2", "3", "FREE", "4", "1"};  // the note length each one is named for
   for (unsigned k = 0; k < 5; ++k) {
@@ -1027,7 +1027,7 @@ TEST_CASE("pingpong: the packed .tmod passes the loader's checks, relocates, rea
   CHECK(t.descriptor == Status::Ok);
   CHECK(t.h.kind == O3M_KIND_EFFECT);
   CHECK(t.h.abi_minor == 12u);
-  CHECK(t.h.module_version == O3M_VERSION(1, 0, 0));
+  CHECK(t.h.module_version == O3M_VERSION(1, 1, 0));
   CHECK(t.h.param_count == PINGPONG_PARAM_COUNT);
   CHECK(t.h.view_count == 0u);
   CHECK(t.h.state_bytes <= PINGPONG_STATE_BYTES);

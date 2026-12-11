@@ -183,6 +183,13 @@ function(o3m_add_test name)
   add_test(NAME o3m_${name}_test COMMAND o3m_${name}_test)
 endfunction()
 
+# OS-MODSOUND T1: the one-note renderer of tests/modpreset_render_test.py (the factory presets' render check): a module's host shared object driven through the ABI, raw float32 on stdout.
+if(NOT O3OS_CROSS)
+  add_executable(o3m_render tests/o3m_render.cpp)
+  target_link_libraries(o3m_render PRIVATE module ${CMAKE_DL_LIBS})
+  o3os_strict_warnings(o3m_render)
+endif()
+
 o3m_add_module(sine SOURCES sine/sine.cpp)
 # The TB-303 (Open303 port): the hot loop at -O2 (the packer's default is -Os). The three built-in modules (below) are version 1.0.0: a card copy replaces one only with a higher version.
 o3m_add_module(tb303 SOURCES tb303/tb303.cpp OPT -O2 VERSION 1.0.0)
@@ -208,7 +215,7 @@ o3m_add_test(fm fm/tests/fm_test.cpp)
 # OS-INSFX S8: the first sample effect, a biquad filter with mix for a track insert (modules/effects/biquad). Not built in: a .tmod for /modules/effects/ on the card, so the image does not grow.
 # The descriptor header is generated into the build tree; the module's own host test compares it with a double-precision reference.
 o3m_manifest(biquad effects/biquad/module.json GENERATE)
-o3m_add_module(biquad SOURCES effects/biquad/biquad.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(biquad SOURCES effects/biquad/biquad.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(biquad effects/biquad/tests/biquad_test.cpp)
 if(TARGET o3m_biquad_test)
   target_include_directories(o3m_biquad_test PRIVATE ${O3M_GEN_DIR})  # biquad_gen.h: the parameter ids and ranges
@@ -227,7 +234,7 @@ o3m_add_module(example_key SOURCES templates/effect_key/example_key.cpp GEN)
 # HEADPHONE mode (a far-ear delay and head-shadow low-pass; modules/effects/autopan). Same wiring as the FX1 inserts: a .tmod for /modules/effects/ on the card, not in the image; the descriptor
 # header is generated into the build tree; the module's own host test compares it with a double-precision reference.
 o3m_manifest(autopan effects/autopan/module.json GENERATE)
-o3m_add_module(autopan SOURCES effects/autopan/autopan.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(autopan SOURCES effects/autopan/autopan.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(autopan effects/autopan/tests/autopan_test.cpp)
 if(TARGET o3m_autopan_test)
   target_include_directories(o3m_autopan_test PRIVATE ${O3M_GEN_DIR})  # autopan_gen.h: the parameter ids and ranges
@@ -238,7 +245,7 @@ endif()
 # a .tmod for /modules/effects/ on the card, so the image does not grow. The descriptor header is generated into the build tree; the module's own host test compares it with a double-precision
 # reference of the same maths.
 o3m_manifest(drive effects/drive/module.json GENERATE)
-o3m_add_module(drive SOURCES effects/drive/drive.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(drive SOURCES effects/drive/drive.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(drive effects/drive/tests/drive_test.cpp)
 if(TARGET o3m_drive_test)
   target_include_directories(o3m_drive_test PRIVATE ${O3M_GEN_DIR})  # drive_gen.h: the parameter ids and ranges
@@ -249,7 +256,7 @@ endif()
 # track (modules/effects/crush). Same wiring as DRIVE: a .tmod for /modules/effects/ on the card, not in the image; the descriptor header is generated into the build tree; the module's own host test
 # compares it with a double-precision reference.
 o3m_manifest(crush effects/crush/module.json GENERATE)
-o3m_add_module(crush SOURCES effects/crush/crush.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(crush SOURCES effects/crush/crush.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(crush effects/crush/tests/crush_test.cpp)
 if(TARGET o3m_crush_test)
   target_include_directories(o3m_crush_test PRIVATE ${O3M_GEN_DIR})  # crush_gen.h: the parameter ids and ranges
@@ -260,7 +267,7 @@ endif()
 # (modules/effects/fold). Same wiring as DRIVE and CRUSH: a .tmod for /modules/effects/ on the card, not in the image; the descriptor header is generated into the build tree; the module's own host
 # test compares it with a double-precision reference.
 o3m_manifest(fold effects/fold/module.json GENERATE)
-o3m_add_module(fold SOURCES effects/fold/fold.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(fold SOURCES effects/fold/fold.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(fold effects/fold/tests/fold_test.cpp)
 if(TARGET o3m_fold_test)
   target_include_directories(o3m_fold_test PRIVATE ${O3M_GEN_DIR})  # fold_gen.h: the parameter ids and ranges
@@ -270,7 +277,7 @@ endif()
 # OS-INSFX-FX1: ENV FILTER, of the first effect pack, an envelope-controlled state-variable filter insert for a track (modules/effects/envfilter). Same wiring as CRUSH: a .tmod for
 # /modules/effects/ on the card, not in the image; the descriptor header is generated into the build tree; the module's own host test compares it with a double-precision reference.
 o3m_manifest(envfilter effects/envfilter/module.json GENERATE)
-o3m_add_module(envfilter SOURCES effects/envfilter/envfilter.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(envfilter SOURCES effects/envfilter/envfilter.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(envfilter effects/envfilter/tests/envfilter_test.cpp)
 if(TARGET o3m_envfilter_test)
   target_include_directories(o3m_envfilter_test PRIVATE ${O3M_GEN_DIR})  # envfilter_gen.h: the parameter ids and ranges
@@ -281,7 +288,7 @@ endif()
 # Same wiring as DRIVE and CRUSH: a .tmod for /modules/effects/ on the card, not in the image; the descriptor header is generated into the build tree; the module's own host test compares it with a
 # double-precision reference.
 o3m_manifest(phaser effects/phaser/module.json GENERATE)
-o3m_add_module(phaser SOURCES effects/phaser/phaser.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(phaser SOURCES effects/phaser/phaser.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(phaser effects/phaser/tests/phaser_test.cpp)
 if(TARGET o3m_phaser_test)
   target_include_directories(o3m_phaser_test PRIVATE ${O3M_GEN_DIR})  # phaser_gen.h: the parameter ids and ranges
@@ -292,7 +299,7 @@ endif()
 # mix) for a track (modules/effects/comp). Same wiring as DRIVE and CRUSH: a .tmod for /modules/effects/ on the card, not in the image; the descriptor header is generated into the build tree; the module's own
 # host test compares it with a double-precision reference.
 o3m_manifest(comp effects/comp/module.json GENERATE)
-o3m_add_module(comp SOURCES effects/comp/comp.cpp OPT -O2 VERSION 1.1.0 GEN)
+o3m_add_module(comp SOURCES effects/comp/comp.cpp OPT -O2 VERSION 1.2.0 GEN)
 o3m_add_test(comp effects/comp/tests/comp_test.cpp)
 if(TARGET o3m_comp_test)
   target_include_directories(o3m_comp_test PRIVATE ${O3M_GEN_DIR})  # comp_gen.h: the parameter ids and ranges
@@ -303,7 +310,7 @@ endif()
 # DRIVE and CRUSH: a .tmod for /modules/effects/ on the card, not in the image; the descriptor header is generated into the build tree; the module's own host test compares it with a double-precision
 # reference of the same maths.
 o3m_manifest(pingpong effects/pingpong/module.json GENERATE)
-o3m_add_module(pingpong SOURCES effects/pingpong/pingpong.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(pingpong SOURCES effects/pingpong/pingpong.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(pingpong effects/pingpong/tests/pingpong_test.cpp)
 if(TARGET o3m_pingpong_test)
   target_include_directories(o3m_pingpong_test PRIVATE ${O3M_GEN_DIR})  # pingpong_gen.h: the parameter ids and ranges
@@ -314,7 +321,7 @@ endif()
 # (modules/effects/wide). Same wiring as the FX1 inserts: a .tmod for /modules/effects/ on the card, not in the image; the descriptor header is generated into the build tree; the module's own host
 # test compares it with a double-precision reference.
 o3m_manifest(wide effects/wide/module.json GENERATE)
-o3m_add_module(wide SOURCES effects/wide/wide.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(wide SOURCES effects/wide/wide.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(wide effects/wide/tests/wide_test.cpp)
 if(TARGET o3m_wide_test)
   target_include_directories(o3m_wide_test PRIVATE ${O3M_GEN_DIR})  # wide_gen.h: the parameter ids and ranges
@@ -325,7 +332,7 @@ endif()
 # four factory presets. Same wiring as DRIVE: a .tmod for /modules/effects/ on the card, not in the image; the descriptor header is generated into the build tree; the module's own host test compares it
 # with a double-precision reference of the same maths.
 o3m_manifest(chorus effects/chorus/module.json GENERATE)
-o3m_add_module(chorus SOURCES effects/chorus/chorus.cpp OPT -O2 VERSION 1.0.0 GEN)
+o3m_add_module(chorus SOURCES effects/chorus/chorus.cpp OPT -O2 VERSION 1.1.0 GEN)
 o3m_add_test(chorus effects/chorus/tests/chorus_test.cpp)
 if(TARGET o3m_chorus_test)
   target_include_directories(o3m_chorus_test PRIVATE ${O3M_GEN_DIR})  # chorus_gen.h: the parameter ids and ranges

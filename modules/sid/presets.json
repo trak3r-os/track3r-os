@@ -67,6 +67,306 @@
     "Resonance": 12,
     "Env Amount": 70
    }
+  },
+  {
+   "name": "BS Rez Saw",
+   "values": {
+    "Wave": 0,
+    "Attack": 0,
+    "Decay": 8,
+    "Sustain": 8,
+    "Release": 4,
+    "Mode": 1,
+    "Cutoff": 22,
+    "Resonance": 11,
+    "Key Track": 40,
+    "Env Amount": 55,
+    "Model": 1,
+    "Drive": 20,
+    "Volume": -15
+   }
+  },
+  {
+   "name": "BS Sync Bass",
+   "values": {
+    "Wave": 0,
+    "Sync": 1,
+    "Mod Pitch": 5,
+    "Attack": 0,
+    "Decay": 9,
+    "Sustain": 10,
+    "Release": 4,
+    "Mode": 1,
+    "Cutoff": 45,
+    "Resonance": 6,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "BS Tri Sub",
+   "values": {
+    "Wave": 1,
+    "Attack": 0,
+    "Decay": 9,
+    "Sustain": 13,
+    "Release": 3,
+    "Transpose": -12,
+    "Volume": -8
+   }
+  },
+  {
+   "name": "BS PWM Wob",
+   "values": {
+    "Wave": 2,
+    "Pulse Width": 40,
+    "PWM Depth": 80,
+    "PWM Rate": 5,
+    "Attack": 0,
+    "Decay": 8,
+    "Sustain": 9,
+    "Release": 4,
+    "Mode": 1,
+    "Cutoff": 35,
+    "Resonance": 6,
+    "Env Amount": 40,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "LD Sync Lead",
+   "values": {
+    "Wave": 0,
+    "Sync": 1,
+    "Mod Pitch": 19,
+    "Attack": 1,
+    "Decay": 9,
+    "Sustain": 12,
+    "Release": 5,
+    "Mode": 1,
+    "Cutoff": 75,
+    "Resonance": 2,
+    "Vib Depth": 25,
+    "Vib Rate": 5.5,
+    "Vib Delay": 250,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "LD PWM Lead",
+   "values": {
+    "Wave": 2,
+    "Pulse Width": 35,
+    "PWM Depth": 90,
+    "PWM Rate": 6.5,
+    "Attack": 1,
+    "Decay": 9,
+    "Sustain": 13,
+    "Release": 5,
+    "Vib Depth": 15,
+    "Vib Rate": 6,
+    "Vib Delay": 300,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "LD Vib Saw",
+   "values": {
+    "Wave": 4,
+    "Attack": 2,
+    "Decay": 10,
+    "Sustain": 14,
+    "Release": 6,
+    "Mode": 1,
+    "Cutoff": 85,
+    "Drive": 15,
+    "Model": 1,
+    "Vib Depth": 50,
+    "Vib Rate": 6,
+    "Vib Delay": 300,
+    "Volume": -8
+   }
+  },
+  {
+   "name": "LD Arp Minor",
+   "values": {
+    "Wave": 5,
+    "Pulse Width": 45,
+    "Attack": 0,
+    "Decay": 8,
+    "Sustain": 11,
+    "Release": 4,
+    "Arp 1": 3,
+    "Arp 2": 7,
+    "Arp Speed": 24,
+    "Volume": 0
+   }
+  },
+  {
+   "name": "KY Ring Bell",
+   "values": {
+    "Wave": 1,
+    "Ring": 1,
+    "Mod Pitch": 14,
+    "Attack": 0,
+    "Decay": 11,
+    "Sustain": 0,
+    "Release": 9,
+    "Volume": -10
+   }
+  },
+  {
+   "name": "KY Pluck",
+   "values": {
+    "Wave": 0,
+    "Attack": 0,
+    "Decay": 6,
+    "Sustain": 0,
+    "Release": 5,
+    "Mode": 1,
+    "Cutoff": 18,
+    "Resonance": 5,
+    "Env Amount": 70,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "KY Combo",
+   "values": {
+    "Wave": 6,
+    "Pulse Width": 30,
+    "Attack": 0,
+    "Decay": 7,
+    "Sustain": 0,
+    "Release": 5,
+    "Mode": 1,
+    "Cutoff": 60,
+    "Resonance": 8,
+    "Env Amount": 30,
+    "Volume": 0
+   }
+  },
+  {
+   "name": "PD PWM Pad",
+   "values": {
+    "Wave": 2,
+    "Pulse Width": 50,
+    "PWM Depth": 60,
+    "PWM Rate": 0.75,
+    "Attack": 10,
+    "Decay": 12,
+    "Sustain": 13,
+    "Release": 10,
+    "Mode": 1,
+    "Cutoff": 45,
+    "Resonance": 2,
+    "Vib Depth": 10,
+    "Vib Rate": 5,
+    "Vib Delay": 600,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "PD Saw Pad",
+   "values": {
+    "Wave": 0,
+    "Attack": 10,
+    "Decay": 12,
+    "Sustain": 12,
+    "Release": 11,
+    "Mode": 1,
+    "Cutoff": 38,
+    "Resonance": 3,
+    "Key Track": 50,
+    "Env Amount": 30,
+    "Volume": -12
+   }
+  },
+  {
+   "name": "PC Kick",
+   "values": {
+    "Wave": 1,
+    "Attack": 0,
+    "Decay": 3,
+    "Sustain": 0,
+    "Release": 2,
+    "Sweep": 36,
+    "Sweep Time": 70,
+    "Volume": -6
+   }
+  },
+  {
+   "name": "PC Snare",
+   "values": {
+    "Wave": 3,
+    "Attack": 0,
+    "Decay": 4,
+    "Sustain": 0,
+    "Release": 3,
+    "Mode": 2,
+    "Cutoff": 60,
+    "Resonance": 3,
+    "Sweep": 12,
+    "Sweep Time": 50,
+    "Volume": -8
+   }
+  },
+  {
+   "name": "PC Hat",
+   "values": {
+    "Wave": 3,
+    "Attack": 0,
+    "Decay": 2,
+    "Sustain": 0,
+    "Release": 1,
+    "Mode": 3,
+    "Cutoff": 85,
+    "Resonance": 2,
+    "Volume": -8
+   }
+  },
+  {
+   "name": "PC Tom",
+   "values": {
+    "Wave": 1,
+    "Attack": 0,
+    "Decay": 5,
+    "Sustain": 0,
+    "Release": 3,
+    "Sweep": 12,
+    "Sweep Time": 120,
+    "Volume": -6
+   }
+  },
+  {
+   "name": "FX Laser",
+   "values": {
+    "Wave": 0,
+    "Attack": 0,
+    "Decay": 6,
+    "Sustain": 0,
+    "Release": 4,
+    "Sweep": 36,
+    "Sweep Time": 250,
+    "Mode": 2,
+    "Cutoff": 55,
+    "Resonance": 10,
+    "Volume": -4
+   }
+  },
+  {
+   "name": "FX Siren",
+   "values": {
+    "Wave": 2,
+    "Attack": 1,
+    "Decay": 12,
+    "Sustain": 13,
+    "Release": 7,
+    "Arp 1": 5,
+    "Arp Speed": 2.5,
+    "Vib Depth": 30,
+    "Vib Rate": 6,
+    "Volume": -12
+   }
   }
  ]
 }

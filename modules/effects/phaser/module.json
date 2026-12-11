@@ -2,7 +2,7 @@
   "name": "Phaser",
   "id": "phaser",
   "kind": "effect",
-  "abi": "1.2",
+  "abi": "1.12",
   "description": "A phaser insert for a track: 4 to 6 first-order all-pass stages swept by a sine LFO (the period in ms, the depth in octaves, the centre frequency), a feedback around the chain that cannot blow up, and a dry/wet mix, with a view of the notch curve. One mono instance.",
   "state_bytes": 128,
   "params": [
@@ -12,6 +12,14 @@
     {"name": "Centre", "min": 100, "max": 4000, "default": 800, "curve": "log", "unit": "hz", "mod": true},
     {"name": "Feedback", "min": -90, "max": 90, "default": 35, "unit": "percent", "mod": true},
     {"name": "Mix", "min": 0, "max": 100, "default": 50, "unit": "percent", "mod": true}
+  ],
+  "presets": [
+    {"name": "Slow 4-Stage", "values": {"Stages": 4, "Period": 8000, "Depth": 60, "Centre": 800, "Feedback": 35, "Mix": 50}},
+    {"name": "Deep 6-Stage", "values": {"Stages": 6, "Period": 5000, "Depth": 90, "Centre": 600, "Feedback": 50, "Mix": 50}},
+    {"name": "Fast Vibe", "values": {"Stages": 4, "Period": 450, "Depth": 40, "Centre": 1200, "Feedback": 0, "Mix": 50}},
+    {"name": "Resonant Sweep", "values": {"Stages": 6, "Period": 3000, "Depth": 80, "Centre": 400, "Feedback": 80, "Mix": 60}},
+    {"name": "Negative Jet", "values": {"Stages": 6, "Period": 12000, "Depth": 100, "Centre": 2000, "Feedback": -70, "Mix": 50}},
+    {"name": "Gentle Shimmer", "values": {"Stages": 4, "Period": 6000, "Depth": 30, "Centre": 1500, "Feedback": 15, "Mix": 35}}
   ],
   "views": [
     {"name": "Notches", "min_size": [120, 80], "preferred_size": [380, 140]}

@@ -241,7 +241,7 @@ TEST_CASE("chorus: the descriptor says a stereo (widening) effect with four para
   }
   CHECK(m.view_count == 0u);
   CHECK(m.state_bytes >= sizeof(float) * 2048u);
-  NEED(m.preset_count == 4u);
+  NEED(m.preset_count == 6u);
   const char* const names[4] = {"Classic", "Slow Wide", "Vibrato", "Ensemble"};
   for (std::uint32_t i = 0; i < 4u; ++i) {
     CAPTURE(i);
@@ -709,7 +709,7 @@ TEST_CASE("chorus: the factory presets sound: finite, bounded, and not louder th
   Lib lib;
   NEED(lib.open(O3M_CHORUS_HOST_SO));
   const o3m_module& m = *lib.entry;
-  NEED(m.preset_count == 4u);
+  NEED(m.preset_count == 6u);
   const std::vector<float> xl = soft_noise(6000, 81), xr = soft_noise(6000, 83);
   for (std::uint32_t i = 0; i < m.preset_count; ++i) {
     Fx fx;
@@ -746,7 +746,7 @@ TEST_CASE("chorus: the packed .tmod passes the loader's checks, relocates, reads
   CHECK(t.descriptor == Status::Ok);
   CHECK(t.h.kind == O3M_KIND_EFFECT);
   CHECK(t.h.abi_minor == 12u);
-  CHECK(t.h.module_version == O3M_VERSION(1, 0, 0));
+  CHECK(t.h.module_version == O3M_VERSION(1, 1, 0));
   CHECK(t.h.param_count == CHORUS_PARAM_COUNT);
   CHECK(t.h.view_count == CHORUS_VIEW_COUNT);
   CHECK(t.h.state_bytes <= CHORUS_STATE_BYTES);

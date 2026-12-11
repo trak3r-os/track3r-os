@@ -22,6 +22,15 @@ spec's values, the rates turned into periods (A-7: not retuned by ear yet).
 
 All four are learnable with MIDI Learn (S7). `set_param` only clamps and stores a target, so a modulation source may call it every block.
 
+## Added factory presets (OS-MODSOUND-T2, module 1.1.0)
+
+The first 4 presets are unchanged; 2 more make six (the generator checks every value against its range):
+
+| name | Period | Depth | Delay | Mix |
+|---|---|---|---|---|
+| Dimension | 4000 | 18 | 9 | 35 |
+| Jet Sweep | 5000 | 90 | 5 | 60 |
+
 ## How it works
 
 - **The line and the taps.** One line of the mid `M = (L + R) / 2` (2,048 floats, 46 ms, in the module's state: 8.4 KB, SDRAM), two taps read with linear interpolation: tap 1 at `Delay + swing`, tap 2 at

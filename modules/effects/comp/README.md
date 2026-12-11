@@ -26,6 +26,15 @@ exp2 are this module's own, written for it; no code of any note or library is us
 
 All of them but the Key will be learnable with MIDI Learn (S7): the Key carries `O3M_PARAM_KEY`, which the OS honours from ABI 1.12 — it is shown as OFF, T1..T16 and no controller is ever bound to it. `set_param` does one division (Ratio) or two (Attack, Release: the fast and the slow follower's coefficients) and a few multiplies, nothing else, so a modulation source may call it every block. A change of Mode re-seeds the followers from the next input sample.
 
+## Added factory presets (OS-MODSOUND-T2, module 1.2.0)
+
+The first 4 presets are unchanged; 2 more make six (the generator checks every value against its range):
+
+| name | Threshold | Ratio | Attack | Release | Makeup | Mix | Mode | Punch | Sustain |
+|---|---|---|---|---|---|---|---|---|---|
+| NY Parallel | -36 | 10 | 3 | 100 | 6 | 40 | default | default | default |
+| Sustain Up | default | default | 25 | 120 | default | default | 1 | default | 70 |
+
 ## How it works
 
 Both modes are gain-only: the sample loop follows the input's envelope and multiplies the input by a gain that ramps in a straight line across each control step of 16 samples (counted across blocks, so any block size gives the same bits for

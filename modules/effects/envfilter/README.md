@@ -24,6 +24,19 @@ published one, written here from its equations; the follower, the sweep law, the
 
 All eight will be learnable with MIDI Learn (S7). `set_param` stores the target and evaluates a polynomial or two at most (Resonance, Cutoff, Attack, Release), so a modulation source may call it every block.
 
+## Factory presets (OS-MODSOUND-T2, ABI 1.12, module 1.1.0)
+
+Six presets in `module.json`, each setting every parameter (the generator checks each value against its range; `tests/modpreset_fx_test.py` checks the same on the built manifest). They are starting points chosen by calculation, not retuned by ear yet (a check for the tester on the unit). The module declares ABI 1.12 for them: an OS of 1.11 or older refuses the file (`NEEDS NEWER OS`); a project that names the module in `MODR` loads it as before (the OS compares the ABI major only), and the parameters, their order, ranges and defaults and the DSP are unchanged.
+
+| name | Mode | Cutoff | Range | Resonance | Attack | Release | Sens | Mix |
+|---|---|---|---|---|---|---|---|---|
+| Auto-Wah | 1 | 400 | 2.5 | 60 | 3 | 120 | 12 | 100 |
+| Slow Swell | 0 | 200 | 3.5 | 30 | 80 | 600 | 18 | 100 |
+| Funk Quack | 1 | 600 | 3 | 75 | 1 | 70 | 14 | 100 |
+| Down Sweep | 0 | 6000 | -3.5 | 35 | 2 | 300 | 12 | 100 |
+| Hi Quack | 2 | 800 | 2 | 40 | 2 | 90 | 12 | 100 |
+| Squelch Bass | 0 | 150 | 4.5 | 80 | 1 | 200 | 20 | 100 |
+
 ## How it works
 
 - **Filter:** the trapezoidal state-variable filter, `g = tan(pi fc / fs)`, `k = 1/Q`, `a1 = 1/(1 + g (g + k))`, `a2 = g a1`, `a3 = g a2`; per sample `v3 = x - ic2`, `v1 = a1 ic1 + a2 v3`, `v2 = ic2 + a2 ic1 + a3 v3`, `ic1 = 2 v1 - ic1`,

@@ -92,6 +92,37 @@ Filter 217 (no axes, which cost 200 words) make 678 (the TB-303's two use 688); 
 | 29 | Arp 2 | -24..24 semitones | 0 | |
 | 30 | Arp Speed | 1..120 Hz (log) | 50 | |
 
+## Factory presets
+
+The pack is `modules/sid/presets.json` (24 sounds; OS-MODSOUND T1). The envelope values are the table indices of the ENV page (Attack 0..15, Decay and Release 0..15, Sustain 0..15). `tests/modpreset_render_test.py` renders every one of them.
+
+| name | what it is |
+|---|---|
+| Saw Lead | saw, low pass at 70 % (the original) |
+| Pulse Bass | pulse with PWM, an octave down (the original) |
+| Noise Drum | noise with a downward sweep (the original) |
+| Tri Arp | triangle arpeggio, a major triad (the original) |
+| Filter Sweep | saw, low pass, the envelope opens it (the original) |
+| BS Rez Saw | saw bass through a resonant 8580 low pass, the envelope closes it |
+| BS Sync Bass | hard-sync saw (Mod Pitch 5) with a low pass |
+| BS Tri Sub | triangle an octave down, no filter |
+| BS PWM Wob | pulse bass with a 5 Hz PWM wobble and a filter envelope |
+| LD Sync Lead | hard-sync lead (Mod Pitch 19), a delayed vibrato |
+| LD PWM Lead | narrow pulse, 6.5 Hz PWM at 90 %, a chorus-like lead |
+| LD Vib Saw | SAW+TRI on the 8580 with drive and a late vibrato |
+| LD Arp Minor | PULSE+SAW minor arpeggio (3, 7) at 24 Hz |
+| KY Ring Bell | triangle ring-modulated by a modulator 14 semitones up, a 2.4 s decay |
+| KY Pluck | saw pluck: a resonant filter envelope, the note ends by itself |
+| KY Combo | PULSE+TRI combined wave, a band-limited pluck |
+| PD PWM Pad | pulse pad, slow PWM, a 500 ms attack |
+| PD Saw Pad | saw pad through a low pass that opens with the attack, key tracked |
+| PC Kick | triangle with a 36-semitone fall over 70 ms |
+| PC Snare | noise through a band pass, a 12-semitone fall over 50 ms |
+| PC Hat | noise through a high pass, 48 ms |
+| PC Tom | triangle with a one-octave fall over 120 ms |
+| FX Laser | saw with a three-octave fall through a resonant band pass |
+| FX Siren | pulse that alternates 0 and +5 semitones at 2.5 Hz |
+
 ## Sources of the numbers (no GPL source was read for any of them)
 
 - **Envelope times**: the Commodore 64 Programmer's Reference Guide (Commodore Business Machines, 1982), the SID chapter's rate table, as quoted on C64-Wiki's ADSR page (<https://www.c64-wiki.com/wiki/ADSR>): attack 2 ms, 8 ms,

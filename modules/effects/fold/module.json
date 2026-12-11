@@ -2,7 +2,7 @@
   "name": "Fold",
   "id": "fold",
   "kind": "effect",
-  "abi": "1.2",
+  "abi": "1.12",
   "description": "A wavefolder insert for a track: a triangle fold with a level-compensated drive (Fold, in dB: the signal folds back from 1/Fold of full scale, so the fold never raises the level), a Symmetry offset that folds one side first, a one-pole Tone low-pass that tames the aliasing, an always-on DC blocker, a dry/wet mix and an output level, with a view of the transfer curve. One mono instance.",
   "state_bytes": 96,
   "params": [
@@ -11,6 +11,14 @@
     {"name": "Tone", "min": 500, "max": 20000, "default": 12000, "curve": "log", "unit": "hz", "mod": true},
     {"name": "Mix", "min": 0, "max": 100, "default": 100, "unit": "percent", "mod": true},
     {"name": "Output", "min": -24, "max": 6, "default": 0, "unit": "db", "mod": true}
+  ],
+  "presets": [
+    {"name": "Soft Fold", "values": {"Fold": 6, "Symmetry": 0, "Tone": 10000, "Mix": 100, "Output": 0}},
+    {"name": "Metallic", "values": {"Fold": 18, "Symmetry": 25, "Tone": 14000, "Mix": 100, "Output": -4}},
+    {"name": "Octave Growl", "values": {"Fold": 12, "Symmetry": 75, "Tone": 6000, "Mix": 100, "Output": -3}},
+    {"name": "Dark Overfold", "values": {"Fold": 24, "Symmetry": 0, "Tone": 3000, "Mix": 100, "Output": -6}},
+    {"name": "Subtle Edge", "values": {"Fold": 8, "Symmetry": 10, "Tone": 9000, "Mix": 35, "Output": 0}},
+    {"name": "Glassy", "values": {"Fold": 21, "Symmetry": -50, "Tone": 18000, "Mix": 60, "Output": -4}}
   ],
   "views": [
     {"name": "Curve", "min_size": [120, 80], "preferred_size": [380, 140]}

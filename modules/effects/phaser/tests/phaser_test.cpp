@@ -219,6 +219,9 @@ TEST_CASE("phaser: the descriptor says an effect with six parameters and a view"
     CHECK((m.params[i].flags & O3M_PARAM_MOD) != 0u);       // set_param does a clamp, a store and at most one division
   }
   CHECK(m.view_count == 1u);
+  CHECK(m.preset_count == 6u);  // OS-MODSOUND T2: the six factory presets reach the descriptor (ABI 1.12, a mono effect)
+  CHECK(m.presets != nullptr);
+  CHECK(m.render_st == nullptr);
   CHECK(sizeof(float) * 28u <= PHASER_STATE_BYTES);
 }
 
@@ -1081,8 +1084,8 @@ TEST_CASE("phaser: the packed .tmod passes the loader's checks, relocates, reads
   CHECK(t.relocation == Status::Ok);
   CHECK(t.descriptor == Status::Ok);
   CHECK(t.h.kind == O3M_KIND_EFFECT);
-  CHECK(t.h.abi_minor == 2u);
-  CHECK(t.h.module_version == O3M_VERSION(1, 0, 0));
+  CHECK(t.h.abi_minor == 12u);
+  CHECK(t.h.module_version == O3M_VERSION(1, 1, 0));
   CHECK(t.h.param_count == PHASER_PARAM_COUNT);
   CHECK(t.h.view_count == PHASER_VIEW_COUNT);
   CHECK(t.h.state_bytes <= PHASER_STATE_BYTES);

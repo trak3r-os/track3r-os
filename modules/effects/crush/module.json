@@ -2,7 +2,7 @@
   "name": "Crush",
   "id": "crush",
   "kind": "effect",
-  "abi": "1.2",
+  "abi": "1.12",
   "description": "A bit-depth and sample-rate reduction insert for a track: a dead-zone quantiser of 1 to 16 bits, a sample-and-hold of a fractional factor from 1 to 64, a dry/wet mix and an output level, with a view of the quantiser's staircase. One mono instance.",
   "state_bytes": 96,
   "params": [
@@ -10,6 +10,14 @@
     {"name": "Bits", "min": 1, "max": 16, "default": 8, "type": "int", "mod": true},
     {"name": "Mix", "min": 0, "max": 100, "default": 100, "unit": "percent", "mod": true},
     {"name": "Output", "min": -24, "max": 6, "default": 0, "unit": "db", "mod": true}
+  ],
+  "presets": [
+    {"name": "12-bit Sampler", "values": {"Rate": 1.75, "Bits": 12, "Mix": 100, "Output": 0}},
+    {"name": "8-bit Console", "values": {"Rate": 4, "Bits": 8, "Mix": 100, "Output": -2}},
+    {"name": "Radio", "values": {"Rate": 8, "Bits": 6, "Mix": 100, "Output": -3}},
+    {"name": "Destroyed", "values": {"Rate": 24, "Bits": 3, "Mix": 100, "Output": -6}},
+    {"name": "Lo-fi Blend", "values": {"Rate": 3, "Bits": 10, "Mix": 50, "Output": 0}},
+    {"name": "Parallel Grit", "values": {"Rate": 12, "Bits": 4, "Mix": 35, "Output": 0}}
   ],
   "views": [
     {"name": "Curve", "min_size": [120, 80], "preferred_size": [380, 140]}

@@ -271,7 +271,7 @@ TEST_CASE("comp: the descriptor says an effect with ten parameters, stereo, pres
   CHECK(m.fx_flags == 0u);
   NEED(m.presets != nullptr);
   CHECK(m.preset_count == COMP_PRESET_COUNT);
-  CHECK(COMP_PRESET_COUNT == 4u);
+  CHECK(COMP_PRESET_COUNT == 6u);
   for (std::uint32_t i = 0; i < COMP_PARAM_COUNT; ++i) {
     if (i == COMP_PARAM_KEY) {
       continue;  // the sidechain key: O3M_PARAM_KEY, never a Learn target (the OS honours the flag) and not a MOD target
@@ -1105,10 +1105,10 @@ TEST_CASE("comp: the factory presets: names, parameter counts and ranges, and PU
   Lib lib;
   NEED(lib.open(O3M_COMP_HOST_SO));
   const o3m_module& m = *lib.entry;
-  NEED(m.preset_count == 4u);
+  NEED(m.preset_count == 6u);
   NEED(m.presets != nullptr);
-  const char* const names[4] = {"DUCK T1", "PUMP T1", "GLUE", "PUNCH"};
-  const std::uint32_t counts[4] = {10u, 10u, 4u, 8u};  // values in parameter order; past a preset's count the parameters keep their defaults
+  const char* const names[6] = {"DUCK T1", "PUMP T1", "GLUE", "PUNCH", "NY Parallel", "Sustain Up"};
+  const std::uint32_t counts[6] = {10u, 10u, 4u, 8u, 6u, 9u};  // values in parameter order; past a preset's count the parameters keep their defaults
   for (std::uint32_t i = 0; i < m.preset_count; ++i) {
     CAPTURE(i);
     CHECK(std::strcmp(m.presets[i].name, names[i]) == 0);
@@ -1245,7 +1245,7 @@ TEST_CASE("comp: the packed .tmod passes the loader's checks, relocates, reads b
   CHECK(t.descriptor == Status::Ok);
   CHECK(t.h.kind == O3M_KIND_EFFECT);
   CHECK(t.h.abi_minor == 12u);  // ABI 1.12 (OS-INSFX-ABI2): stereo, the sidechain key, the factory presets
-  CHECK(t.h.module_version == O3M_VERSION(1, 1, 0));
+  CHECK(t.h.module_version == O3M_VERSION(1, 2, 0));
   CHECK(t.h.param_count == COMP_PARAM_COUNT);
   CHECK(t.h.view_count == COMP_VIEW_COUNT);
   CHECK(t.h.state_bytes <= COMP_STATE_BYTES);

@@ -29,7 +29,7 @@ track3r-os replaces the software that runs on the Tracker. You keep the hardware
 - **It can follow a DAW.** MIDI Time Code out and in, next to the MIDI clock.
 - **It is open.** Anyone can read the code, build it and improve it.
 
-**v1.4.3** is the current release (v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0, v1.1.0, v1.0.1 and v1.0.0 came before). The changes are in the [release notes](docs/release/v1.4.3.md); what is open and what comes next is in [docs/roadmap/BACKLOG.md](docs/roadmap/BACKLOG.md).
+**v1.4.4** is the current release (v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0, v1.1.0, v1.0.1 and v1.0.0 came before). The changes are in the [release notes](docs/release/v1.4.4.md); what is open and what comes next is in [docs/roadmap/BACKLOG.md](docs/roadmap/BACKLOG.md).
 
 ## Screens
 
@@ -94,7 +94,7 @@ track3r-os replaces the software that runs on the Tracker. You keep the hardware
 - **Wavetable envelopes and LFOs:** WT ENV and WT LFO on the MOD page, drawn contours or your own from `/Envelopes/`, and step effects to drive them.
 - **Four play engines:** Modern, Amiga (like Paula), 12-bit and 8-bit.
 - **Samples in any common format and rate:** WAV, AIFF and IFF 8SVX, at any sample rate, always in tune. **Stereo samples** play in stereo when you turn STEREO on, or you pick left or right.
-- **Sample editor:** cut, shape and convert (also to the Amiga rates), plus a **PLUGINS** page that runs `.ptfx` effects on the sample with undo; nineteen plugins come in the modules zip, six of them our own.
+- **Sample editor:** cut, shape and convert (also to the Amiga rates), plus a **PLUGINS** page that runs `.ptfx` effects on the sample with undo; twenty-four plugins come in the modules zip, eleven of them our own.
 
 ### Mix and perform
 - **Mixer:** levels, mute and solo, a delay send and a reverb send per track, a master limiter, and a five-band master EQ with a bass boost.
@@ -135,7 +135,7 @@ track3r-os replaces the software that runs on the Tracker. You keep the hardware
 
 ## Get started
 
-- **Download:** the [latest release](https://github.com/trak3r-os/track3r-os/releases/latest) has the firmware file (`track3r-os-v1.4.3.ptf`), `track3r-os-v1.4.3-modules.zip` (the apps, effects, the instruments TB-303, Chip, FM, SID and sine, the importer for MOD, S3M and MED, presets and the `.ptfx` plugins), `track3r-os-v1.4.3-examples.zip` and `SHA256SUMS`. Unzip both zips at the card root: the four synths need their files in `modules/instruments/` and import needs `modules/importers/tracker.tmod`, both from the modules zip.
+- **Download:** the [latest release](https://github.com/trak3r-os/track3r-os/releases/latest) has the firmware file (`track3r-os-v1.4.4.ptf`), `track3r-os-v1.4.4-modules.zip` (the apps, effects, the instruments TB-303, Chip, FM, SID and sine, the importer for MOD, S3M and MED, presets and the `.ptfx` plugins), `track3r-os-v1.4.4-examples.zip` and `SHA256SUMS`. Unzip both zips at the card root: the four synths need their files in `modules/instruments/` and import needs `modules/importers/tracker.tmod`, both from the modules zip.
 - **Install:** read the [install guide](docs/manual/install.md) first. It covers installing from the official firmware, updating, and going back.
 - **Learn it:** the [user manual](docs/manual/index.md), one chapter per screen.
 

@@ -18,6 +18,19 @@ formulas; no code is taken from the note or from any library (`THIRD_PARTY.md`, 
 
 All four will be learnable with MIDI Learn (S7). `set_param` only stores a target, so a modulation source may call it every block.
 
+## Factory presets (OS-MODSOUND-T2, ABI 1.12, module 1.1.0)
+
+Six presets in `module.json`, each setting every parameter (the generator checks each value against its range; `tests/modpreset_fx_test.py` checks the same on the built manifest). They are starting points chosen by calculation, not retuned by ear yet (a check for the tester on the unit). The module declares ABI 1.12 for them: an OS of 1.11 or older refuses the file (`NEEDS NEWER OS`); a project that names the module in `MODR` loads it as before (the OS compares the ABI major only), and the parameters, their order, ranges and defaults and the DSP are unchanged.
+
+| name | Mode | Cutoff | Resonance | Mix |
+|---|---|---|---|---|
+| Telephone | 2 | 1500 | 35 | 100 |
+| Sub Cut | 1 | 80 | 10 | 100 |
+| Resonant LP | 0 | 800 | 70 | 100 |
+| Muffled | 0 | 350 | 5 | 100 |
+| Hollow Notch | 3 | 1200 | 60 | 80 |
+| Nasal Band | 2 | 900 | 65 | 100 |
+
 ## How it works
 
 - One transposed direct form II section (`y = b0 x + z1; z1 = b1 x - a1 y + z2; z2 = b2 x - a2 y`), float only, no division and no library call in the sample loop (14 instructions a sample, 5 multiplies and 4 adds).

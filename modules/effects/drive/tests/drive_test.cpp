@@ -135,6 +135,9 @@ TEST_CASE("drive: the descriptor says an effect with five parameters and a view"
     CHECK((m.params[i].flags & O3M_PARAM_MOD) != 0u);  // a modulation target: set_param stores a target and nothing else
   }
   CHECK(m.view_count == 1u);
+  CHECK(m.preset_count == 6u);  // OS-MODSOUND T2: the six factory presets reach the descriptor (ABI 1.12, a mono effect)
+  CHECK(m.presets != nullptr);
+  CHECK(m.render_st == nullptr);
   CHECK(sizeof(float) * 24u <= DRIVE_STATE_BYTES);
 }
 
@@ -588,8 +591,8 @@ TEST_CASE("drive: the packed .tmod passes the loader's checks, relocates, reads 
   CHECK(t.relocation == Status::Ok);
   CHECK(t.descriptor == Status::Ok);
   CHECK(t.h.kind == O3M_KIND_EFFECT);
-  CHECK(t.h.abi_minor == 2u);
-  CHECK(t.h.module_version == O3M_VERSION(1, 0, 0));
+  CHECK(t.h.abi_minor == 12u);
+  CHECK(t.h.module_version == O3M_VERSION(1, 1, 0));
   CHECK(t.h.param_count == DRIVE_PARAM_COUNT);
   CHECK(t.h.view_count == DRIVE_VIEW_COUNT);
   CHECK(t.h.state_bytes <= DRIVE_STATE_BYTES);

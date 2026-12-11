@@ -20,6 +20,19 @@ low-pass, a one-pole DC blocker), written for it; no code of any note or library
 
 All five will be learnable with MIDI Learn (S7). `set_param` only stores a target, so a modulation source may call it every block.
 
+## Factory presets (OS-MODSOUND-T2, ABI 1.12, module 1.1.0)
+
+Six presets in `module.json`, each setting every parameter (the generator checks each value against its range; `tests/modpreset_fx_test.py` checks the same on the built manifest). They are starting points chosen by calculation, not retuned by ear yet (a check for the tester on the unit). The module declares ABI 1.12 for them: an OS of 1.11 or older refuses the file (`NEEDS NEWER OS`); a project that names the module in `MODR` loads it as before (the OS compares the ABI major only), and the parameters, their order, ranges and defaults and the DSP are unchanged.
+
+| name | Shape | Drive | Tone | Mix | Output |
+|---|---|---|---|---|---|
+| Warm Tape | 0 | 8 | 5000 | 100 | -2 |
+| Tube Edge | 1 | 14 | 7000 | 100 | -3 |
+| Fuzz | 0 | 30 | 3500 | 100 | -8 |
+| Asym Grit | 1 | 24 | 4500 | 100 | -6 |
+| Parallel Crunch | 0 | 20 | 6000 | 40 | -2 |
+| Gentle Glue | 0 | 4 | 12000 | 100 | 0 |
+
 ## How it works
 
 - Shaper: `v = clamp((2/3) g x + b, -1, 1)`, `y = v (1.5 - 0.5 v^2) - b (1.5 - 0.5 b^2)` — a polynomial soft clipper, bounded (by 1.37) whatever the drive, with slope 0 at the knee (|v| = 1), so the curve joins the clamp smoothly, and passing through 0 at zero input. The bias `b` is the Shape: 0 is SOFT (the curve is odd), 0.25 is ASYM (not odd: even harmonics plus a DC offset on any signal, which the DC blocker removes). Float only, no division and no library call in the sample loop.

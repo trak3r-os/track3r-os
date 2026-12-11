@@ -25,7 +25,6 @@ usage: ptfx_pack_test.py REPO_ROOT BUILD_DIR [TOOLCHAIN_PREFIX]      (BUILD_DIR 
 Skipped (exit 77) when no .ptfx was built (no Arm toolchain) or no native C compiler exists; under O3_CI=1 that
 absence is a failure, so a CI run cannot go quiet (tools/ci.sh exports O3_CI=1), like ptfx_fixtures.
 """
-import ctypes
 import hashlib
 import importlib.util
 import json
@@ -57,6 +56,10 @@ def load(name, path):
     return mod
 
 
+HOST = load("ptfx_host", os.path.join(ROOT, "tools", "ptfx_host.py"))  # the native stand-in host, shared with tests/ptfx_sound_test.py and tools/ptfx_render.py
+tag = HOST.tag
+
+
 def ci():
     return os.environ.get("O3_CI", "") == "1"
 
@@ -71,11 +74,6 @@ def skip_or_fail(reason):
 
 def stems():
     return sorted(d for d in os.listdir(SRC) if os.path.isfile(os.path.join(SRC, d, d + ".c")))
-
-
-def tag(text, name):
-    m = re.search(r"^// PTFX_%s:[ \t]*(.*?)[ \t]*$" % name, text, re.M)
-    return m.group(1) if m else None
 
 
 def past_notice(data):
@@ -165,14 +163,6 @@ def check_built(insp):
 
 # ---- 3. host smoke ----
 
-class Host(ctypes.Structure):
-    """PtfxHostApi of modules/ptfx/sdk/tracker_plugin.h, field for field."""
-    _fields_ = [("sample_rate", ctypes.c_uint32)] + [(n, ctypes.c_void_p) for n in (
-        "sinf", "cosf", "tanf", "tanhf", "powf", "expf", "sqrtf", "logf", "log10f", "fminf", "fmaxf", "fabsf",
-        "memcpy", "memset", "rand", "set_extra_samples")]
-
-
-EXTRA_T = ctypes.CFUNCTYPE(None, ctypes.c_uint32, ctypes.c_uint32)
 BLOCK = 512
 BLOCKS = 4
 
@@ -182,48 +172,25 @@ def sine(freq, amp, n):
 
 
 def run_plugin(so, info, scratch_size, defaults, block=BLOCK):
-    """The sound the plugin makes for the defaults: (outputs per channel, returns, extra-samples calls)."""
-    lib = ctypes.CDLL(so)
-    libm = ctypes.CDLL("libm.so.6")
-    libc = ctypes.CDLL("libc.so.6")
-    libc.srand(1)  # the host rand() is the C library's: the same seed for every run
-    calls = []
-    cb = EXTRA_T(lambda pre, app: calls.append((pre, app)))
-    host = Host()
-    host.sample_rate = 44100
-    for n in ("sinf", "cosf", "tanf", "tanhf", "powf", "expf", "sqrtf", "logf", "log10f", "fminf", "fmaxf", "fabsf"):
-        setattr(host, n, ctypes.cast(getattr(libm, n), ctypes.c_void_p).value)
-    for n in ("memcpy", "memset", "rand"):
-        setattr(host, n, ctypes.cast(getattr(libc, n), ctypes.c_void_p).value)
-    host.set_extra_samples = ctypes.cast(cb, ctypes.c_void_p).value
-    scratch = ctypes.create_string_buffer(max(scratch_size, 16))
-    ctypes.memset(scratch, 0, len(scratch))
-    lib.plugin_init.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
-    lib.plugin_set_param.argtypes = [ctypes.c_uint8, ctypes.c_float]
-    lib.plugin_process_block.restype = ctypes.c_int32
-    lib.plugin_process_block.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint8]
-    lib.plugin_init(ctypes.cast(scratch, ctypes.c_void_p), scratch_size, ctypes.byref(host))
-    for i, d in enumerate(defaults):
-        lib.plugin_set_param(i, d)
+    """The sound the plugin makes for the defaults: (inputs, outputs per channel, returns, extra-samples calls)."""
+    plug = HOST.Plugin(so, scratch_size)
+    plug.set_params(defaults)
     nch = 2 if info["flags"] & 0x2 else 1
     n = block * BLOCKS
     ins = [sine(440.0, 8000, n), sine(660.0, 6000, n)][:nch]
     outs = [[] for _ in range(nch)]
     rets = []
     for b in range(BLOCKS):
-        in_bufs = [(ctypes.c_int16 * block)(*ins[c][b * block:(b + 1) * block]) for c in range(nch)]
-        out_bufs = [(ctypes.c_int16 * block)() for _ in range(nch)]
-        in_arr = (ctypes.c_void_p * nch)(*[ctypes.addressof(x) for x in in_bufs])
-        out_arr = (ctypes.c_void_p * nch)(*[ctypes.addressof(x) for x in out_bufs])
-        rets.append(lib.plugin_process_block(ctypes.addressof(in_arr), ctypes.addressof(out_arr), block, nch))
+        chans, ret = plug.process([ins[c][b * block:(b + 1) * block] for c in range(nch)], block, nch)
+        rets.append(ret)
         for c in range(nch):
-            outs[c].extend(out_bufs[c][:])
-    return ins, outs, rets, calls
+            outs[c].extend(chans[c])
+    return ins, outs, rets, plug.calls
 
 
 def check_smoke(insp):
-    cc = os.environ.get("CC") or shutil.which("cc") or shutil.which("gcc")
-    if not cc or not sys.platform.startswith("linux"):
+    cc = HOST.find_cc()
+    if not cc:
         return None
     failed = 0
     sdk = os.path.join(SRC, "sdk")
@@ -231,10 +198,9 @@ def check_smoke(insp):
         for stem in stems():
             src = os.path.join(SRC, stem, stem + ".c")
             so = os.path.join(tmp, stem + ".so")
-            res = subprocess.run([cc, "-shared", "-fPIC", "-O1", "-w", "-I", sdk, "-o", so, src, "-lm"],
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
-            if res.returncode != 0:
-                print("ptfx_pack: FAILED: %s did not compile natively:\n%s" % (stem, res.stdout))
+            err = HOST.compile_native(src, sdk, so, cc)
+            if err is not None:
+                print("ptfx_pack: FAILED: %s did not compile natively:\n%s" % (stem, err))
                 failed += 1
                 continue
             with open(os.path.join(BUILD, stem + ".ptfx"), "rb") as f:
@@ -295,7 +261,7 @@ def check_smoke(insp):
                     problems.append("EQ at its flat defaults changes the sound by more than 1 step")
             if stem == "pad_stretch" and calls[-1:] != [(0, 8 * 44100)]:
                 problems.append("Pad Stretch asked for %s, expected (0, 352800): Room 8 s behind the sample" % (calls[-1:],))
-            if stem in ("wt_forge", "wt_notes", "grain_lock", "pad_forge", "wt_resynth", "pad_stretch") and max(rets) > block:
+            if stem in ("wt_forge", "wt_notes", "grain_lock", "pad_forge", "drum_forge", "wt_resynth", "pad_stretch", "break_forge", "synth_forge", "pluck_forge", "fx_forge") and max(rets) > block:
                 problems.append("returned more frames than offered: %s" % rets)
             if stem == "wt_resynth" and rets != [2048] * BLOCKS:
                 problems.append("WT Resynth returned %s, expected one 2048-frame slice a call" % rets)

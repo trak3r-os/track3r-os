@@ -19,7 +19,8 @@
     {"name": "DOTTED 8", "values": {"Sync": 4, "Feedback": 40, "Low cut": 150, "High cut": 5000, "Mix": 35, "Width": 100}},
     {"name": "SLAP", "values": {"Sync": 0, "Time": 90, "Feedback": 10, "Low cut": 200, "High cut": 8000, "Mix": 30, "Width": 60}},
     {"name": "DUB", "values": {"Sync": 3, "Feedback": 75, "Low cut": 300, "High cut": 2500, "Mix": 40, "Width": 100}},
-    {"name": "WIDE 16TH", "values": {"Sync": 7, "Feedback": 30, "Low cut": 200, "High cut": 9000, "Mix": 25, "Width": 100}}
+    {"name": "WIDE 16TH", "values": {"Sync": 7, "Feedback": 30, "Low cut": 200, "High cut": 9000, "Mix": 25, "Width": 100}},
+    {"name": "DOTTED 16", "values": {"Sync": 6, "Feedback": 50, "Low cut": 250, "High cut": 7000, "Mix": 30, "Width": 90}}
   ],
   "voices": 1,
   "memory": {"hot_bytes": 1500, "sdram_bytes": 177000}

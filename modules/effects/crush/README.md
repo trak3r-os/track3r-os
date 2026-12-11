@@ -19,6 +19,19 @@ for it; no code of any note or library is used (`THIRD_PARTY.md`).
 
 All four will be learnable with MIDI Learn (S7). `set_param` does a few integer operations (and one division for Rate) and nothing else, so a modulation source may call it every block.
 
+## Factory presets (OS-MODSOUND-T2, ABI 1.12, module 1.1.0)
+
+Six presets in `module.json`, each setting every parameter (the generator checks each value against its range; `tests/modpreset_fx_test.py` checks the same on the built manifest). They are starting points chosen by calculation, not retuned by ear yet (a check for the tester on the unit). The module declares ABI 1.12 for them: an OS of 1.11 or older refuses the file (`NEEDS NEWER OS`); a project that names the module in `MODR` loads it as before (the OS compares the ABI major only), and the parameters, their order, ranges and defaults and the DSP are unchanged.
+
+| name | Rate | Bits | Mix | Output |
+|---|---|---|---|---|
+| 12-bit Sampler | 1.75 | 12 | 100 | 0 |
+| 8-bit Console | 4 | 8 | 100 | -2 |
+| Radio | 8 | 6 | 100 | -3 |
+| Destroyed | 24 | 3 | 100 | -6 |
+| Lo-fi Blend | 3 | 10 | 50 | 0 |
+| Parallel Grit | 12 | 4 | 35 | 0 |
+
 ## How it works
 
 - **Quantiser:** `v = x 2^(Bits-1)`, `m = floor(|v| + 1/4)`, `y = sign(x) m 2^(1-Bits)`. A dead-zone rounding: the step's threshold is at 3/4 instead of 1/2. Full scale (+-1) is exactly +-2^(Bits-1) steps, 0 is a level (silence in is silence

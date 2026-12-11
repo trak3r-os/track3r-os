@@ -1,0 +1,380 @@
+{
+ "effects": {
+  "autopan": {
+   "Gentle": {
+    "Depth": 35,
+    "Period": 1000,
+    "Phase": 90,
+    "Shape": 0,
+    "Sync": 2
+   },
+   "Slow Sine": {
+    "Depth": 70,
+    "Period": 1000,
+    "Phase": 0,
+    "Shape": 0,
+    "Sync": 3
+   },
+   "Square 16th": {
+    "Depth": 60,
+    "Period": 1000,
+    "Phase": 0,
+    "Shape": 2,
+    "Sync": 11
+   },
+   "Tri 8th": {
+    "Depth": 80,
+    "Period": 1000,
+    "Phase": 0,
+    "Shape": 1,
+    "Sync": 9
+   }
+  },
+  "chorus": {
+   "Classic": {
+    "Delay": 12,
+    "Depth": 40,
+    "Mix": 50,
+    "Period": 1667
+   },
+   "Ensemble": {
+    "Delay": 20,
+    "Depth": 30,
+    "Mix": 45,
+    "Period": 455
+   },
+   "Slow Wide": {
+    "Delay": 18,
+    "Depth": 70,
+    "Mix": 60,
+    "Period": 6667
+   },
+   "Vibrato": {
+    "Delay": 6,
+    "Depth": 25,
+    "Mix": 100,
+    "Period": 222
+   }
+  },
+  "comp": {
+   "DUCK T1": {
+    "Attack": 1,
+    "Key": 1,
+    "Ratio": 20,
+    "Release": 180,
+    "Threshold": -40
+   },
+   "GLUE": {
+    "Attack": 30,
+    "Ratio": 2,
+    "Release": 300,
+    "Threshold": -18
+   },
+   "PUMP T1": {
+    "Attack": 1,
+    "Key": 1,
+    "Ratio": 8,
+    "Release": 500,
+    "Threshold": -30
+   },
+   "PUNCH": {
+    "Attack": 25,
+    "Mode": 1,
+    "Punch": 100,
+    "Release": 120
+   }
+  },
+  "pingpong": {
+   "1/8 PING": {
+    "Feedback": 45,
+    "High cut": 6000,
+    "Low cut": 120,
+    "Mix": 35,
+    "Sync": 5,
+    "Width": 100
+   },
+   "DOTTED 8": {
+    "Feedback": 40,
+    "High cut": 5000,
+    "Low cut": 150,
+    "Mix": 35,
+    "Sync": 4,
+    "Width": 100
+   },
+   "DUB": {
+    "Feedback": 75,
+    "High cut": 2500,
+    "Low cut": 300,
+    "Mix": 40,
+    "Sync": 3,
+    "Width": 100
+   },
+   "SLAP": {
+    "Feedback": 10,
+    "High cut": 8000,
+    "Low cut": 200,
+    "Mix": 30,
+    "Sync": 0,
+    "Time": 90,
+    "Width": 60
+   },
+   "WIDE 16TH": {
+    "Feedback": 30,
+    "High cut": 9000,
+    "Low cut": 200,
+    "Mix": 25,
+    "Sync": 7,
+    "Width": 100
+   }
+  },
+  "wide": {
+   "Doubler": {
+    "Low cut": 120,
+    "Time": 26,
+    "Width": 60
+   },
+   "Huge": {
+    "Low cut": 150,
+    "Time": 18,
+    "Width": 85
+   },
+   "Subtle": {
+    "Low cut": 300,
+    "Time": 8,
+    "Width": 25
+   },
+   "Wide": {
+    "Low cut": 200,
+    "Time": 12,
+    "Width": 50
+   }
+  }
+ },
+ "synths": {
+  "chip": {
+   "Arp Chord": {
+    "Arp 1": 4,
+    "Arp 2": 7,
+    "Arp Speed": 30,
+    "Decay": 300,
+    "Duty": 1,
+    "Sustain": 60,
+    "Wave": 0
+   },
+   "Noise Hat": {
+    "Attack": 0,
+    "Decay": 60,
+    "Release": 30,
+    "Sustain": 0,
+    "Wave": 2
+   },
+   "Pwm Pad": {
+    "Attack": 120,
+    "Decay": 500,
+    "Duty": 2,
+    "PWM Depth": 60,
+    "PWM Rate": 1.5,
+    "Release": 400,
+    "Sustain": 70,
+    "Wave": 0
+   },
+   "Square Lead": {
+    "Attack": 0,
+    "Decay": 250,
+    "Duty": 2,
+    "Release": 80,
+    "Sustain": 80,
+    "Vib Delay": 200,
+    "Vib Depth": 20,
+    "Vib Rate": 6,
+    "Wave": 0
+   },
+   "Tri Bass": {
+    "Attack": 0,
+    "Decay": 400,
+    "Release": 60,
+    "Sustain": 90,
+    "Transpose": -12,
+    "Wave": 1
+   },
+   "Zap": {
+    "Decay": 150,
+    "Duty": 0,
+    "Sustain": 0,
+    "Sweep": -24,
+    "Sweep Time": 150,
+    "Wave": 0
+   }
+  },
+  "fm": {
+   "Bell": {
+    "Algorithm": 8,
+    "Feedback": 1,
+    "Op1 Decay": 3000,
+    "Op1 Level": 90,
+    "Op1 Ratio": 1,
+    "Op2 Decay": 2000,
+    "Op2 Level": 60,
+    "Op2 Ratio": 7,
+    "Op3 Level": 55,
+    "Op3 Ratio": 3,
+    "Op4 Level": 40,
+    "Op4 Ratio": 11
+   },
+   "Brass": {
+    "Algorithm": 2,
+    "Feedback": 4,
+    "Op1 Attack": 40,
+    "Op1 Sustain": 70,
+    "Op2 Attack": 30,
+    "Op2 Level": 65,
+    "Op2 Ratio": 1,
+    "Op2 Sustain": 60,
+    "Op3 Level": 80,
+    "Op3 Ratio": 1,
+    "Op4 Level": 45,
+    "Op4 Ratio": 1
+   },
+   "Electric Piano": {
+    "Algorithm": 5,
+    "Feedback": 0,
+    "Op1 Level": 100,
+    "Op1 Ratio": 1,
+    "Op2 Decay": 300,
+    "Op2 Level": 40,
+    "Op2 Ratio": 14,
+    "Op3 Detune": 6,
+    "Op3 Level": 90,
+    "Op3 Ratio": 1,
+    "Op4 Level": 30,
+    "Op4 Ratio": 1
+   },
+   "Fm Bass": {
+    "Algorithm": 1,
+    "Feedback": 3,
+    "Op1 Decay": 400,
+    "Op1 Level": 100,
+    "Op1 Ratio": 1,
+    "Op2 Level": 70,
+    "Op2 Ratio": 1,
+    "Op3 Level": 50,
+    "Op3 Ratio": 2,
+    "Op4 Level": 60,
+    "Op4 Ratio": 1
+   },
+   "Noisy Tom": {
+    "Algorithm": 7,
+    "Feedback": 7,
+    "Op1 Decay": 250,
+    "Op1 Level": 100,
+    "Op1 Ratio": 1,
+    "Op2 Level": 30,
+    "Op2 Ratio": 3,
+    "Op3 Level": 30,
+    "Op3 Ratio": 2,
+    "Op4 Level": 30,
+    "Op4 Ratio": 5
+   }
+  },
+  "sid": {
+   "Filter Sweep": {
+    "Attack": 3,
+    "Cutoff": 25,
+    "Decay": 11,
+    "Env Amount": 70,
+    "Mode": 1,
+    "Release": 10,
+    "Resonance": 12,
+    "Sustain": 14,
+    "Wave": 0
+   },
+   "Noise Drum": {
+    "Attack": 0,
+    "Decay": 5,
+    "Release": 3,
+    "Sustain": 0,
+    "Sweep": -24,
+    "Sweep Time": 80,
+    "Wave": 3
+   },
+   "Pulse Bass": {
+    "Attack": 0,
+    "Decay": 7,
+    "PWM Depth": 40,
+    "PWM Rate": 1.5,
+    "Pulse Width": 30,
+    "Release": 4,
+    "Sustain": 8,
+    "Transpose": -12,
+    "Wave": 2
+   },
+   "Saw Lead": {
+    "Attack": 1,
+    "Cutoff": 70,
+    "Decay": 9,
+    "Mode": 1,
+    "Release": 6,
+    "Resonance": 4,
+    "Sustain": 12,
+    "Wave": 0
+   },
+   "Tri Arp": {
+    "Arp 1": 4,
+    "Arp 2": 7,
+    "Arp Speed": 40,
+    "Attack": 0,
+    "Decay": 8,
+    "Release": 5,
+    "Sustain": 10,
+    "Wave": 1
+   }
+  },
+  "tb303": {
+   "Acid Bass": {
+    "Accent": 70,
+    "Cutoff": 600,
+    "Decay": 400,
+    "Env Mod": 60,
+    "Resonance": 75,
+    "Slide": 60,
+    "Waveform": 0
+   },
+   "Deep Sub": {
+    "Accent": 30,
+    "Cutoff": 350,
+    "Decay": 1200,
+    "Env Mod": 15,
+    "Resonance": 20,
+    "Transpose": -12,
+    "Waveform": 0
+   },
+   "Slide Bass": {
+    "Cutoff": 750,
+    "Decay": 800,
+    "Env Mod": 40,
+    "Legato Slide": 1,
+    "Resonance": 60,
+    "Slide": 180,
+    "Waveform": 0
+   },
+   "Squelch": {
+    "Accent": 90,
+    "Cutoff": 900,
+    "Decay": 250,
+    "Env Mod": 85,
+    "Resonance": 92,
+    "Slide": 30,
+    "Waveform": 1
+   },
+   "Zap Lead": {
+    "Accent": 80,
+    "Cutoff": 1800,
+    "Decay": 300,
+    "Env Mod": 90,
+    "Resonance": 65,
+    "Transpose": 12,
+    "Waveform": 1
+   }
+  }
+ }
+}
