@@ -243,7 +243,7 @@ None of the rest of this has been seen on a unit yet either.
 | input source select (`kInputSourceSelect`) | (24, PTE26) | output; **LOW routes the FM receiver, HIGH the line jack** (OS-011c) | **driven LOW**: the receiver's position, with the receiver held in reset, so silent |
 | radio reset (`kRadioReset`) | (67, PTE27) | output; LOW holds the Si4703 in reset, HIGH runs it; its SDIO is the shared I2C data line (Teensy pin 48), which the chip wants LOW during reset; GPIO2 is (68, PTE28), an input with a pull-up | RST **driven LOW** (radio held in reset, silent); SDIO not driven (it is the shared I2C data line: driving it would jam the bus) |
 | FT812 chip select and power-down (`kFt812ChipSelect`, `kFt812PowerDown`) | (54, PTD15), (55, PTD11) | outputs; PD# low and then high is a reset of the chip | **both driven HIGH** at boot (the first state: FT812 deselected, in standby); from OS-007c the display bring-up (see "The display") then pulses PD# and drives SPI2 on PTD12-14 |
-| MIDI DIN output (`kMidiTx`) | UART4 TX (33, PTE24); RX (34, PTE25) | TX is a UART output (idles HIGH); RX is an input with a pull-up | TX **driven HIGH** as a GPIO (idle); RX not touched by the reset sequence; OS-005c2's `midi_io::start()` hands both to UART4 (section "MIDI drivers") |
+| MIDI DIN output (`kMidiTx`) | UART4 TX (33, PTE24); RX (34, PTE25) | TX is a UART output, transmitted inverted (C3[TXINV]: the output stage after the pin inverts, so the pin idles LOW; OS-BUG-MIDIDIN); RX is an input with a pull-up | TX **driven LOW** as a GPIO (the inverted idle); RX not touched by the reset sequence; OS-005c2's `midi_io::start()` hands both to UART4 (section "MIDI drivers") |
 | SDRAM power key (`kSdramPower`) | (80, PTA24) | output; HIGH powers the SDRAM (it may feed more than that on the later board revision: open question) | **driven HIGH, first** (`early_pins`, PCR `0x144` = GPIO + high drive + slew limit; OS-BUG-PADS step 3, untested on both units), then 2 ms (`kRailSettleUs`) before the other quiet pins; the SDRAM bring-up drives it again (same value), then waits 10 ms |
 | SDRAM bus | CLKOUT, CKE, control, address, data (39 pins) | mux 5 (FlexBus) | the SDRAM bring-up |
 | audio codec | SGTL5000 on I2C0 (**PTD8 SCL, PTD9 SDA**: Teensy pins 47/48; this table said PTA12/PTA13 until OS-005a, which are the grid-pad bus's pins 3/4, see "Audio"), MCLK/I2S pins on port E | no GPIO enable: the codec is clocked from MCLK and configured over I2C | not touched by the reset sequence (codec at its power-on defaults; the mute key holds the output off); `main` starts the audio path, "Audio" below |
@@ -1139,7 +1139,7 @@ The DIN port and the USB MIDI endpoint bound to the MIDI timing core of OS-005c.
 |---|---|---|
 | UART4, 8N1, **31,250 baud**: SBR 180, BRFA 0 from the 90 MHz **bus** clock, exact | BDH/BDL/C4, `midi_config.h` `uart4` | NXP's device header |
 | FIFO off (`PFIFO` = 0): the data register in front of the shift register is the whole transmit buffer, whatever depth the chip has (the card's NXP quote says one) | `midi_din.cpp` step 3 | NXP's device header |
-| RX pin PTE25 (Teensy 34): ALT3, pull-up, passive filter. TX pin PTE24 (Teensy 33): ALT3, high drive, slew-rate limited. TX is handed from the GPIO that idles it high (the quiet-pin table) to the UART only after `TE` is set, so the line does not glitch | `board.h` `kMidiRx`, `kMidiTx` | NXP's device header |
+| RX pin PTE25 (Teensy 34): ALT3, pull-up, passive filter. TX pin PTE24 (Teensy 33): ALT3, high drive, slew-rate limited. TX is handed from the GPIO that idles it LOW (the quiet-pin table) to the UART only after `TE` is set; with C3[TXINV] (OS-BUG-MIDIDIN) the UART also idles it LOW, so the line does not glitch | `board.h` `kMidiRx`, `kMidiTx` | NXP's device header |
 | PIT0, one-shot at the bus clock (one tick = two CPU cycles, a byte 28,800 ticks), re-armed by the interrupt for the emitter's next wake (`next_wake`), floor 90 ticks (1 us), ceiling 100 ms | `midi_config.h` `pit` | NXP's device header |
 
 **Where each interrupt sits** (the table of ADR 0013 D1, `hal/irq.h`, rows in `irq_map.h`): UART4 RX_TX 48, USB0 64, PIT0 96, render 128. The three above the render are the only readers of `midi::TimeRef`, which the render alone writes.
@@ -1329,7 +1329,7 @@ repeated resets, noise) and recover.
 | MK66-8 | B | Power up; film the LED for 60 s. | heartbeat for about 10 s; one reset (the heartbeat stops and restarts); no visible pause for the SDRAM tests (wiring only, milliseconds); **7 flashes, twice**; then the heartbeat for ever | video |
 | MK66-9 | B | Power-cycle B again; film 40 s. | the drill repeats once per power-up (10 s heartbeat, reset, 7 flashes twice, heartbeat): the record is cleared after each report | video |
 | MK66-10 | A | Idle for 5 minutes with the board on the bench: look and listen for the quiet state: screen, pad LEDs, line out and headphones, the radio, the MIDI DIN OUT (a MIDI monitor if one is at hand, only with the gear disconnected from anything that matters). | screen: the pattern view since OS-007c (dark with a skeleton image from OS-007b: FT812 in standby, PD# released; DSP-1 reads the picture), pad LEDs off, silence (also no radio noise: the radio is held in reset), MIDI out idle (no bytes) | note, photo; any lit LED or sound is a finding |
-| MK66-11 | A | If a scope or logic probe is on hand: levels at the MCU pins or their test points: PTD6, PTE26, PTE27 (LOW), PTD15, PTD11, PTE24 (HIGH), PTC19 (HIGH, 100 ms LOW pulses). | as listed: the pin table above | note per pin; a pin at the other level is a finding |
+| MK66-11 | A | If a scope or logic probe is on hand: levels at the MCU pins or their test points: PTD6, PTE26, PTE27 (LOW), PTD15, PTD11 (HIGH), PTE24 (LOW: the inverted MIDI idle, OS-BUG-MIDIDIN), PTC19 (HIGH, 100 ms LOW pulses). | as listed: the pin table above | note per pin; a pin at the other level is a finding |
 
 Reading MK66-8: **7 flashes** = the record survived the reset and its fields are right (UsageFault, UNDEFINSTR, stacked PC in
 flash, module `0xD1`, stage Running): crash-record round trip proven. **6 flashes** = a valid record but the wrong fields
@@ -1343,7 +1343,7 @@ and as expected", the stack high-water mark.
 
 Needing confirmation, from the pin table (MK66-10, -11): that the FT812 PD# line exists and that holding it released is harmless
 (ADR 0011 amendment 1 asks whether it is wired); that PTE27 is the radio's reset on this board; that the pad-LED driver and the codec come up dark and silent without any I2C
-writes; that PTE24 held HIGH is the idle state of the MIDI DIN output.
+writes; that PTE24 held LOW is the idle state of the MIDI DIN output (transmitted inverted, OS-BUG-MIDIDIN).
 
 Hardware questions this session answers: SRAM across SYSRESETREQ (MK66-8); the true core clock (MK66-4, -7); the full SDRAM
 test time and that the wiring tests pass (MK66-1, -5); whether PTC19 is a visible LED (MK66-1/-2); that mute holds (MK66-3).

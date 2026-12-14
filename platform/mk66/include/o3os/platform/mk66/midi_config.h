@@ -8,7 +8,8 @@
 // Sources. Addresses and field positions: K66 Sub-Family Reference Manual chapters "UART", "PIT", "SIM" (cross-checked with NXP's MK66F18 device header, a fact
 // table: UART4 at 0x400EA000, the C2 and S1 bits, the PIT registers and the clock
 // gates). The values used:
-// the baud divisor in 1/32 units from the BUS clock, `UART4_C1 = 0`: 8N1, `UART4_PFIFO = 0`: the FIFO off, pin 34 = PTE25 RX with pull-up, passive filter, ALT3; pin 33 =
+// the baud divisor in 1/32 units from the BUS clock, `UART4_C1 = 0`: 8N1, `UART4_C3 = TXINV`: the transmitter inverted (see kC3), `UART4_PFIFO = 0`: the
+// FIFO off, pin 34 = PTE25 RX with pull-up, passive filter, ALT3; pin 33 =
 // PTE24 TX with high drive, slew-rate limited, ALT3. The wiring is board.h's kMidiTx and kMidiRx.
 //
 // The baud rate. UART4 is clocked by the BUS clock (90 MHz here; UART0 and UART1 take the system clock): baud = bus / (16 * (SBR + BRFA / 32)). 31,250 baud is
@@ -44,6 +45,14 @@ inline constexpr std::uint8_t kC2Te = 0x08;
 inline constexpr std::uint8_t kC2Re = 0x04;
 inline constexpr std::uint8_t kC2Rie = 0x20;
 inline constexpr std::uint8_t kC2Run = kC2Te | kC2Re | kC2Rie;
+
+// C3: the transmitter INVERTED (TXINV, bit 4), nothing else. The DIN output stage after PTE24 inverts, so the UART drives the pin inverted and the pin idles LOW
+// (no current in the DIN loop). The receiver is not inverted (S2[RXINV] stays 0). OS-BUG-MIDIDIN, verified parity: the official firmware opens this port (Serial5 =
+// UART4) with SERIAL_8N1_TXINV (tracker-ce@95333a0870c2722c15795f7596425e8e882ec3e1:platforms/mk66/3rdparty/MIDI/serialMIDI.h:60), which its UART code turns into
+// C3 |= 0x10 (same commit, platforms/mk66/3rdparty/teensy_core/serial5.c:135-137). Measured on the unit 2026-12-14 with C3 = 0: an Akai Force on the DIN output
+// read every F8 as 0x00 and the notes as stray status bytes, what a receiver makes of an inverted line.
+inline constexpr std::uint8_t kC3TxInv = 0x10;
+inline constexpr std::uint8_t kC3 = kC3TxInv;
 
 // Baud: the 1/32 divisor, rounded to nearest (`(F_BUS * 2 + baud / 2) / baud`), split into BDH:BDL = SBR (13 bits) and C4[BRFA] (5 bits).
 constexpr std::uint32_t divisor32(std::uint32_t bus_hz, std::uint32_t baud) noexcept { return (bus_hz * 2u + baud / 2u) / baud; }

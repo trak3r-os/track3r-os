@@ -6,11 +6,11 @@
 // SEQUENCE (start(); the same order as the other drivers: gates, peripheral, pins, interrupt lines last):
 //   1. SIM_SCGC1[UART4] and SIM_SCGC6[PIT] on (the port clock gates were opened by boot::early_pins).
 //   2. PIT: the module on (MCR = 0), channel 0 stopped with its flag clear.
-//   3. UART4: C2 = 0 (transmitter and receiver off), then the baud divisor (BDH, BDL, C4), C1 = 0 (8N1, no parity, no loopback), C3 = 0, PFIFO = 0 (the FIFO off:
+//   3. UART4: C2 = 0 (transmitter and receiver off), then the baud divisor (BDH, BDL, C4), C1 = 0 (8N1, no parity, no loopback), C3 = TXINV, PFIFO = 0 (the FIFO off:
 //      the data register in front of the shift register is the whole transmit buffer, whatever depth the chip has; midi/din_io.h explains why that is enough).
 //   4. RX pin to the UART (pull-up and passive filter: a floating input pin is a stream of false start bits), then C2 = TE | RE | RIE, then a read of S1 and D to drop
-//      anything the line held, then the TX pin to the UART: with TE set the UART drives the line idle-high, which is the level the quiet-pin table has held the pin at
-//      as a GPIO since boot, so the hand-over does not glitch the DIN output (a MIDI device would see a start bit).
+//      anything the line held, then the TX pin to the UART: with TE set and TXINV the UART drives the pin idle LOW, which is the level the quiet-pin table now holds it at,
+//      so the hand-over does not glitch the DIN output (a MIDI device would see a start bit).
 //   5. The NVIC: pending cleared, UART4_RX_TX and PIT0 enabled (their priorities were written at boot from the table: 48 and 96). UART4_ERR stays disabled: the receive
 //      interrupt reads S1 and the error flags in it (a framing, noise or overrun flag is cleared by the S1 / D read pair, midi/din_io.h DinRx).
 #include "internal.h"
@@ -95,7 +95,7 @@ bool start(midi::DinEmitter& din, midi::RtInRing& rx, const midi::TimeRef& ref) 
   u4_reg(u4::kOffBdl) = u4::kBdl;
   u4_reg(u4::kOffC4) = u4::kC4;
   u4_reg(u4::kOffC1) = 0;
-  u4_reg(u4::kOffC3) = 0;
+  u4_reg(u4::kOffC3) = u4::kC3;
   u4_reg(u4::kOffPfifo) = 0;
 
   // 4. Pins and enable.

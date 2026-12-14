@@ -248,7 +248,7 @@ TEST_CASE("mk66 board: the quiet state the reset sequence drives after the power
     if (p == mk66::board::kRadioReset) CHECK_FALSE(high);                               // held in reset
     if (p == mk66::board::kFt812ChipSelect) CHECK(high);                                // deselected
     if (p == mk66::board::kFt812PowerDown) CHECK(high);                                 // standby
-    if (p == mk66::board::kMidiTx) CHECK(high);                                         // UART idle
+    if (p == mk66::board::kMidiTx) CHECK_FALSE(high);                                   // inverted UART idle (TXINV)
     // Not the SDRAM power key, the bootloader request line or an SDRAM pin: those have their own owners.
     CHECK_FALSE(p == mk66::board::kSdramPower);
     CHECK_FALSE(p == mk66::board::kBootloaderRequest);

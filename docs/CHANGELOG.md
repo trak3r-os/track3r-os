@@ -2,6 +2,14 @@
 
 User-visible changes of the Community OS, newest first, one entry per change, in English. The next release notes link here. A change that touches a saved file or the level of what you hear says so in plain words.
 
+## v1.4.5 (2026-12-14)
+
+A fix for the DIN MIDI output. The module ABI is 1.13, as in v1.4.0, and the modules zip is v1.4.4's. Project files, settings files and the OG project format do not change; a v1.4.4 project opens as it is.
+
+### Fixed
+
+- **MIDI OUT on the DIN jack.** The unit sent the DIN signal inverted, so a device on MIDI OUT received garbled bytes (clock as zeros, notes as random messages) or nothing at all ([issue #10](https://github.com/trak3r-os/track3r-os/issues/10)). The port now sends like the official firmware does. MIDI IN and USB MIDI are unchanged.
+
 ## v1.4.4 (2026-12-11)
 
 Five new Sample Editor generators, two new Pad Forge knobs and many more factory presets, all in the modules zip. The firmware is v1.4.3's: no behaviour change. The module ABI is 1.13, as in v1.4.0. Project files, settings files and the OG project format do not change; a v1.4.3 project opens as it is. Unzip the new modules zip at the card root: the `.ptf` alone does not bring the plugins and presets.

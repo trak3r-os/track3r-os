@@ -71,8 +71,8 @@ inline constexpr Pin kInputSourceSelect = {Port::E, 26};
 // first state: the radio held in reset, silent and idle.
 inline constexpr Pin kRadioReset = {Port::E, 27};
 
-// MIDI DIN output: UART4 TX = Teensy pin 33 = PTE24. A UART's TX line idles HIGH; this image holds the pin there as a GPIO
-// until the UART takes it over, so the DIN output idles instead of floating.
+// MIDI DIN output: UART4 TX = Teensy pin 33 = PTE24. The output stage after the pin inverts, so the UART transmits inverted (C3[TXINV], midi_config.h) and
+// the line idles LOW; this image holds the pin LOW as a GPIO until the UART takes it over, so the DIN output idles instead of floating.
 inline constexpr Pin kMidiTx = {Port::E, 24};
 // MIDI DIN input: UART4 RX = Teensy pin 34 = PTE25 (pull-up, passive filter, ALT3). Both MIDI pins are ALT3 of port E (OS-005c2).
 inline constexpr Pin kMidiRx = {Port::E, 25};
@@ -104,7 +104,7 @@ inline constexpr std::uint8_t kCodecI2cAddress = 0x0A;  // SGTL5000 with CTRL_AD
 // in this order, and the level. Everything here is a quiet state (each described above); the amplifier mute comes first. The first
 // kQuietPinsAtOnce entries (the mute) are driven right after the power key; then the sequence waits kRailSettleUs, then drives
 // the rest in table order. The SDRAM power key is not in the list: it is driven before the list and held by the SDRAM bring-up
-// (which drives it again, the same value).
+// (which drives it again, the same value). With the inverted UART TX (TXINV), the MIDI TX pin idles LOW (no current in the DIN loop).
 struct QuietPin {
   Pin pin;
   bool high;
@@ -117,7 +117,7 @@ inline constexpr QuietPin kQuietPins[] = {
     {kRadioReset, false},         // radio in reset
     {kFt812ChipSelect, true},     // FT812 chip select released
     {kFt812PowerDown, true},      // FT812 PD# released: standby
-    {kMidiTx, true},              // MIDI DIN output idle (UART TX idle level)
+    {kMidiTx, false},             // MIDI DIN output idle (inverted UART TX: LOW = no current in the DIN loop)
 };
 inline constexpr unsigned kQuietPinCount = sizeof(kQuietPins) / sizeof(kQuietPins[0]);
 

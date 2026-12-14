@@ -54,6 +54,9 @@ TEST_CASE("mk66 midi: the UART4 registers, bits, clock gate and pin values are t
   // C2: TE 0x08, RE 0x04, RIE 0x20 (kinetis.h); TIE and TCIE are not used.
   CHECK(cfg::uart4::kC2Run == 0x2Cu);
   CHECK((cfg::uart4::kC2Run & 0xC0u) == 0u);
+  // C3: TXINV set (bit 4), RX is NOT inverted.
+  CHECK(cfg::uart4::kC3 == 0x10u);  // TXINV only, nothing else in C3
+  CHECK(cfg::uart4::kC3 == cfg::uart4::kC3TxInv);
   // SIM_SCGC1[UART4] (kinetis.h) and SIM_SCGC6[PIT].
   CHECK(cfg::uart4::kSimScgc1 == 0x40048028u);
   CHECK(cfg::uart4::kScgc1Uart4 == 0x00000400u);

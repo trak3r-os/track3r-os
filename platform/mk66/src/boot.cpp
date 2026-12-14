@@ -98,7 +98,7 @@ void early_pins() noexcept {
   regs::sim_scgc5() = regs::sim_scgc5() | regs::kScgc5Ports;
   // OS-BUG-PADS step 3. The power key (PTA24, board.h kSdramPower) is the first pin driven and the amplifier mute (the first
   // kQuietPinsAtOnce entries of kQuietPins: LOW, which cannot back-power anything) follows at once. Then a bounded wait, so that the
-  // HIGH quiet pins below (FT812 chip select and PD#, the status LED, MIDI TX) are not driven into a rail that is still ramping.
+  // quiet pins below (FT812 chip select and PD# HIGH, the status LED HIGH, MIDI TX LOW) are not driven into a rail that is still ramping.
   // How long the rail takes is not measured (open question, board.h), so kRailSettleUs is a compromise, not a guarantee.
   rail_on();
   static_assert(board::kQuietPinsAtOnce == 1 && board::kQuietPinCount > board::kQuietPinsAtOnce && board::kQuietPins[0].pin == board::kAudioMute &&
