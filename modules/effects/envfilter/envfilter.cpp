@@ -28,6 +28,7 @@
 //   - Parameters, in this order for ever: Mode (LP, BP, HP), Cutoff (20..20000 Hz), Range (-6..+6 octaves), Resonance (0..100 %), Attack (0.5..200 ms), Release (5..2000 ms), Sens (0..+36 dB),
 //     Mix (0..100 %). Cutoff is the first modulation target, so the unit bench's moving-parameter row sweeps it, while its settled row runs the defaults.
 #include <o3module.h>
+#include <o3m_plot.h>
 
 #include "envfilter_gen.h"
 
@@ -255,6 +256,24 @@ O3M_HOT uint32_t render(void* raw, const float* in, float* out, uint32_t frames)
 // ---- the view: the filter's magnitude response at the base cutoff (filled) and at the cutoff the follower reaches when Range is fully used (a line) ------------------------------------------
 constexpr uint32_t kPts = 40;
 
+// The view's frequency grid, n ascending points over lo..hi: f[0] == lo, f[n-1] == hi, f[m] == fc exactly (m = n/2), the points crowded around fc (a^1.6) so a narrow
+// resonant peak is not stepped over. Control rate only, never in a sample loop.
+EF_INLINE void crowd_grid(const o3m_host* host, float lo, float hi, float fc, float* f, uint32_t n) {
+  fc = clampf(fc, lo, hi);
+  const uint32_t m = n / 2u;
+  const float llo = host->log2_f(lo / fc);
+  const float lhi = host->log2_f(hi / fc);
+  for (uint32_t i = 0; i < n; ++i) {
+    const bool left = i <= m;
+    const float a = left ? static_cast<float>(m - i) / static_cast<float>(m) : static_cast<float>(i - m) / static_cast<float>(n - 1u - m);
+    const float e = a == 0.0f ? 0.0f : host->exp2_f(1.6f * host->log2_f(a));  // a^1.6
+    f[i] = fc * host->exp2_f((left ? llo : lhi) * e);
+  }
+  f[0] = lo;
+  f[n - 1u] = hi;
+  f[m] = fc;
+}
+
 // The response in dB of the current mode and mix at the frequencies f, for a cutoff fc: the bilinear map puts s = j r, r = tan(pi f / fs) / g, so D = 1 - r^2 + j k r, the low-pass is 1 / D, the
 // band-pass (k v1) j k r / D, the high-pass -r^2 / D; the total is (1 - m) + m (wx + (wl + j wb k r) / D).
 void response(const State* st, const float* params, float fc, const float* f, float* db) {
@@ -288,23 +307,38 @@ void view_draw(void* raw, uint32_t view, o3m_canvas* cv) {
   const o3m_host* host = s->host;
   const float cutoff = clampf(cv->params[ENVFILTER_PARAM_CUTOFF], kMinHz, kMaxHz);
   const float range = clampf(cv->params[ENVFILTER_PARAM_RANGE], -6.0f, 6.0f);
-  float f[kPts];
+  float f0[kPts];
+  float f1[kPts];
   float base[kPts];
   float open[kPts];
-  const float step = host->log2_f(kMaxHz / kMinHz) / static_cast<float>(kPts - 1u);
-  for (uint32_t i = 0; i < kPts; ++i) {
-    f[i] = kMinHz * host->exp2_f(step * static_cast<float>(i));
-  }
-  response(s, cv->params, cutoff, f, base);
-  response(s, cv->params, cutoff * host->exp2_f(range), f, open);
-  o3m_curve curve;
-  o3m_curve_set(&curve, f, base, kPts, O3M_AXIS_LOG_FREQ, O3M_AXIS_DB, kMinHz, kMaxHz, -48.0f, 24.0f, O3M_CURVE_AXES | O3M_CURVE_FILL, O3M_COLOR_FX);
-  cv->draw->curve(cv, &curve);
-  o3m_curve_set(&curve, f, open, kPts, O3M_AXIS_LOG_FREQ, O3M_AXIS_DB, kMinHz, kMaxHz, -48.0f, 24.0f, 0u, O3M_COLOR_ACCENT);
-  cv->draw->curve(cv, &curve);
+  const float open_cutoff = clampf(cutoff * host->exp2_f(range), kMinHz, kMaxHz);
+  crowd_grid(host, kMinHz, kMaxHz, cutoff, f0, kPts);
+  crowd_grid(host, kMinHz, kMaxHz, open_cutoff, f1, kPts);
+  response(s, cv->params, cutoff, f0, base);
+  response(s, cv->params, cutoff * host->exp2_f(range), f1, open);
+  // the plot in the family's language (o3m_plot.h): the mode on top, the grid, the base response with its soft fill, the opened one as a line over it, each cutoff a marked point with its value
+  // (white-filled when the cursor is on it: CUTOFF the base, RANGE the opened one), the resonance label
   static const char* const kNames[3] = {"LOW-PASS", "BAND-PASS", "HIGH-PASS"};
   const uint32_t mode = static_cast<uint32_t>(clampf(cv->params[ENVFILTER_PARAM_MODE], 0.0f, 2.0f) + 0.5f);
-  cv->draw->text(cv, 6, 4, kNames[mode], O3M_FACE_LABEL, O3M_COLOR_TEXT_DIM);
+  const int32_t focus = o3p_focus(cv);
+  cv->draw->text(cv, 4, 0, kNames[mode], O3M_FACE_LABEL, O3M_COLOR_TEXT);
+  o3p_frame fr;
+  if (!o3p_freq_plot(cv, &fr, o3p_face_h(cv, O3M_FACE_LABEL) + 4)) {
+    return;
+  }
+  o3p_freq_grid(cv, &fr, kMinHz, kMaxHz, -48.0f, 24.0f);
+  o3p_curve(cv, &fr, O3M_AXIS_LOG_FREQ, O3M_AXIS_DB, kMinHz, kMaxHz, -48.0f, 24.0f, f1, open, kPts, O3M_COLOR_ACCENT, 0);
+  o3p_curve(cv, &fr, O3M_AXIS_LOG_FREQ, O3M_AXIS_DB, kMinHz, kMaxHz, -48.0f, 24.0f, f0, base, kPts, O3M_COLOR_FX, 1);
+  o3p_freq_axis(cv, &fr, kMinHz, kMaxHz, 1);
+  const int32_t xb = o3p_hz_x(&fr, kMinHz, kMaxHz, cutoff), xo = o3p_hz_x(&fr, kMinHz, kMaxHz, open_cutoff);
+  char tb[16], to[16];
+  tb[o3p_hz_text(tb, cutoff)] = '\0';
+  to[o3p_hz_text(to, open_cutoff)] = '\0';
+  const bool near = xo - xb < 56 && xb - xo < 56;
+  o3p_marker(cv, &fr, xb, o3p_db_y(&fr, -48.0f, 24.0f, base[kPts / 2u]), O3M_COLOR_FX, focus == static_cast<int32_t>(ENVFILTER_PARAM_CUTOFF), tb, near ? 0 : 1);
+  if (xo - xb > 2 || xb - xo > 2) {  // within 2 px the two dots would be one: the base's alone
+    o3p_marker(cv, &fr, xo, o3p_db_y(&fr, -48.0f, 24.0f, open[kPts / 2u]), O3M_COLOR_ACCENT, focus == static_cast<int32_t>(ENVFILTER_PARAM_RANGE), to, 1);
+  }
 }
 
 const o3m_ui kUi = {O3M_UI_SIZE(ENVFILTER_ABI_MINOR), nullptr, nullptr, view_draw, nullptr, nullptr};

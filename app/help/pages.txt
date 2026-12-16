@@ -342,7 +342,7 @@ SHIFT, HELD	The pads become AFFECTED, MUTE, MUTE MODE and SOLO for the 12 tracks
 KEYS	
 ENCODER	The crossfader, A to B. SHIFT + ENCODER: a fine step.
 F1 BANK -, F2 BANK +	The 12 patterns shown on pad row 1.
-F3 CURVE	SMOOTH (equal power) or CUT (a scratch fader).
+F3 CURVE	FULL (default), SMOOTH (equal power) or CUT (scratch fader).
 F4 FILTER	Hold it and turn the encoder: left is a low-pass, right a high-pass.
 	It springs back to open when you let go, unless LATCH is on.
 F5 SCR	Scratch on or off. On, the encoder is the platter.
@@ -357,10 +357,10 @@ ROW 2	Held, per group (left half A, right half B):
 	REP 1/4, 1/8, 1/16, 1/32 repeats the last note. ECHO opens the delay,
 	then cuts the group so the tail rings out. CUT silences the group.
 ROW 3, KILL	Pads 1 - 3, held: LOW, MID or HI of the whole mix goes silent.
-ROW 3, FILT	Pad 4, held: the encoder is the filter, as F4.
-ROW 3, TRANS	Pads 5 - 7, playing: sweep HP or LP, or ECHO out, into the queued
+ROW 3, TRANS	Pads 4 - 6, playing: sweep HP or LP, or ECHO out, into the queued
 	pattern. Again cancels.
-ROW 3, TAPE STOP	Pad 8, held: the mix slows to a stop over one beat.
+ROW 3, TAPE STOP	Pads 7 - 9, held: the mix stops over 1/2, 1 or 2 beats.
+ROW 3, ISOLATE	Pads 10 - 12, held: only LOW, MID or HI stays.
 ROW 4	The crossfader in 12 steps, A to B: a tap jumps there.
 == HELP: FILE
 | File holds the projects on the card. A project is a folder. Three pages: PROJECTS (open,

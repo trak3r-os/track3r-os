@@ -58,11 +58,11 @@ The advanced and slightly complex keys of track3r-os up to version 1.3.0, one ar
 | `F4` (**HALF**), `F5` (**DOUBLE**) | Half or double speed while held. `F8` (**RESET**) ends every effect. |
 | `Shift` + `F4` / `F5` (**PICK -**, **PICK +**), then `Shift` + `F6` (**TRK PAT**) | Queues a picked pattern on the tracks that are ON, at each track's loop end. |
 | `Shift` + `F7` (**TRK NEXT**), `Shift` + `F8` (**TRK SONG**) | Queues the next song pattern on the ON tracks, or sends them back to the song. |
-| DJ page, `F3` (**CURVE**) | SMOOTH fades with equal power. CUT keeps a group at full level to the end. |
+| DJ page, `F3` (**CURVE**) | Cycles FULL (the default), SMOOTH and CUT. SMOOTH fades with equal power. CUT keeps a group at full level to the end. |
 | DJ page, `Shift` + top-row pad | Sets the track's group: THRU, A or B. The encoder moves the crossfader. |
 | DJ page, hold `F4` (**FILTER**), turn the encoder | Closes a low-pass or high-pass filter over the mix. It springs back at the release. |
 | DJ page, `F5` (**SCR**) | The encoder becomes the platter for scratching. `F5` again ends it. |
-| DJ page, pads 25 to 27, pads 29 to 32 | KILL LOW, MID and HI cut a band. TRANS HP, TRANS LP and TRANS ECHO end on the next pattern. Pad 32 is TAPE STOP. |
+| DJ page, pads 25 to 36 | Pads 25 to 27 are KILL LOW, MID and HI: they cut a band. Pads 28 to 30 are TRANS HP, TRANS LP and TRANS ECHO: they end on the next pattern. Pads 31 to 33 are TAPE STOP, over 1/2, 1 or 2 beats. Pads 34 to 36 are ISOLATE LOW, MID and HI. |
 
 **More:** [Perform](perform.md#hold-or-latch), [Scenes](perform.md#scenes), [DJ page](perform_dj.md#groups-who-gets-faded), [Scratch and tape stop](perform_dj.md#scratch-and-tape-stop).
 

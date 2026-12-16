@@ -735,6 +735,7 @@ struct Drawing final : o3os::module::ViewSink {
   std::vector<Poly> polys;
   std::vector<o3os::module::CurveCall> curves;
   std::vector<std::vector<float>> curve_y;  // the series of each curve (the call's pointers die with the replay)
+  std::vector<std::vector<float>> curve_x;  // the x series of each curve (empty when the call's x was null)
   void fill(int x, int y, int w, int h, std::uint8_t color) noexcept override { rects.push_back({x, y, w, h, color}); }
   void text(int x, int y, const char* s, std::uint8_t face, std::uint8_t color) noexcept override { texts.push_back({x, y, std::string(s), face, color}); }
   void polyline(const std::int16_t* xy, std::uint32_t points, std::uint8_t color) noexcept override {
@@ -747,7 +748,13 @@ struct Drawing final : o3os::module::ViewSink {
     curves.push_back(c);
     curve_y.emplace_back(c.y, c.y + c.n);
     curves.back().y = curve_y.back().data();
-    curves.back().x = nullptr;
+    if (c.x != nullptr) {
+      curve_x.emplace_back(c.x, c.x + c.n);
+      curves.back().x = curve_x.back().data();
+    } else {
+      curve_x.emplace_back();
+      curves.back().x = nullptr;
+    }
   }
 };
 

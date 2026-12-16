@@ -150,6 +150,29 @@ void fill_tb303_project(model::Project& p) noexcept {
   }
 }
 
+// `document synths` (scenario params_synths.txt): the document of the CHIP/SID/FM Params pictures. project.reset(), a pattern 1 of 16
+// steps in a one-position song at 150 BPM (a step is 100 ms), the modules "chip", "sid" and "fm" (module indices 0, 1, 2), and three Module
+// instruments in slots 0..2 named CHIP, SID and FM with no parameters of their own (param_len 0: the module's defaults), so the Params
+// screen builds each page from the module's own descriptor. No steps.
+void fill_synths_project(model::Project& p) noexcept {
+  p.reset();
+  (void)p.create_pattern(1, 16);
+  (void)p.append_order(1);
+  (void)p.set_tempo_x100(15000);  // a step is 100 ms
+  (void)p.add_module("chip", 4, 1, 8);
+  (void)p.add_module("sid", 3, 1, 8);
+  (void)p.add_module("fm", 2, 1, 8);
+  static const char* const kNames[3] = {"CHIP", "SID", "FM"};
+  for (unsigned slot = 0; slot < 3; ++slot) {
+    model::Instrument in;
+    model::init_instrument(in, model::InstrumentKind::Module);
+    std::memcpy(in.name, kNames[slot], std::strlen(kNames[slot]) + 1u);
+    in.module_index = static_cast<std::uint8_t>(slot);
+    in.param_len = 0;  // the module's own defaults
+    (void)p.set_instrument(slot, in);
+  }
+}
+
 // OS-MIDIREC S1 (scenario `document events`): the document of the EVENTS list's pictures and the budget sweep. Pattern 1 of 64
 // steps on the default 12 tracks, with every row kind in the first four tracks: a note with a folded OFF (one row, a LEN), a
 // micro-moved note listed after its step's CC rows, a gated note with a Chord FX (the G and + flags), a note that runs on past

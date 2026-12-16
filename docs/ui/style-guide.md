@@ -64,10 +64,10 @@ L4 coverage is for MCU-rendered curves and waveforms, never for text.
 | Display | `f16x32` | 16 x 32 | 20 px | Terminus Bold (OFL 1.1) | BPM, pattern number, the value being edited |
 | Data | `f10x20` | 10 x 20 | 13 px | Terminus Bold (OFL 1.1) | the grid, lists, parameters |
 | Label | `f8x16` | 8 x 16 | 10 px | Spleen (BSD-2-Clause) | labels, the info line, key-caps, track names |
-| Micro | `f6x12` | 6 x 12 | 8 px | Spleen (BSD-2-Clause) | axis ticks only |
+| Micro | `f6x12` | 6 x 12 | 8 px | Spleen (BSD-2-Clause) | axis ticks; the plug page's author and scratch line (maintainer's request, OS-PLUGMICRO) |
 
 Rules: the data capital is at least 12 px and a label at least 9 px; **nothing the user must read or act on is set in
-Micro**, and no label is set in Data or Display to "fill space". Mixed faces share a baseline (`FieldRow`, `ui::baseline_y`)
+Micro** (the one exception is the plug page's secondary line above), and no label is set in Data or Display to "fill space". Mixed faces share a baseline (`FieldRow`, `ui::baseline_y`)
 and a box centres by capital height (`ui::caps_y`), not by cell. Faces are named by cell size, never by font: the Terminus
 bitmaps are a converted (Modified) version in the sense of the OFL and may not carry its Reserved Font Name.
 

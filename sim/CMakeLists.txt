@@ -11,6 +11,9 @@ o3os_library(sim
 # OS-E2E-9: the TB-303 journey binds the module's HOST shared object (the .so the module tests dlopen: modules/CMakeLists.txt) to the engine, so the simulator needs it built and its path.
 add_dependencies(sim o3m_tb303_host)
 target_compile_definitions(sim PRIVATE O3SIM_TB303_HOST_SO="$<TARGET_FILE:o3m_tb303_host>")
+# The same for the CHIP, SID and FM instruments (scenario `document synths`, params_synths.txt), so their Params pages build and draw their views.
+add_dependencies(sim o3m_chip_host o3m_sid_host o3m_fm_host)
+target_compile_definitions(sim PRIVATE O3SIM_CHIP_HOST_SO="$<TARGET_FILE:o3m_chip_host>" O3SIM_SID_HOST_SO="$<TARGET_FILE:o3m_sid_host>" O3SIM_FM_HOST_SO="$<TARGET_FILE:o3m_fm_host>")
 # OS-FLASHDIET I2: the importer module (the starter zip's modules/importers/tracker.tmod) stands in the simulator as the tracker's host object,
 # registered as a native importer entry by SimProject::attach_importer, so File > IMPORT runs through the module like on the unit.
 add_dependencies(sim o3m_tracker_host)

@@ -544,8 +544,8 @@ constexpr std::uint8_t kAll = O3M_STEP_NOTE | O3M_STEP_INSTR | O3M_STEP_VOL;
 // ---- the ABI --------------------------------------------------------------------------------------------------------------------------------------------
 
 TEST_CASE("abi 1.5: the version, the tables' sizes and the published offsets of 1.2 .. 1.4, which did not move") {
-  CHECK(O3M_ABI_MINOR == 13);  // (OS-MODRATE S2: 1.13 gave an instrument the RATE bit of fx_flags; 1.12 published the effect surface; OS-FLASHDIET I1: 1.11 the importer kind)
-  CHECK(module::kOsAbiMinor == 13u);
+  CHECK(O3M_ABI_MINOR == 14);  // (PARAMSUI-6: 1.14 appended the canvas focus; OS-MODRATE S2: 1.13 gave an instrument the RATE bit of fx_flags; 1.12 published the effect surface; OS-FLASHDIET I1: 1.11 the importer kind)
+  CHECK(module::kOsAbiMinor == 14u);
   // On the target (4-byte pointers) the numbers are written in the header itself, and each module build checks them; here the same facts for this host's pointers
   CHECK(offsetof(o3m_read_api, get_tempo) == 8);
   CHECK(offsetof(o3m_read_api, launch_ctx) == 8 + kP);
@@ -577,7 +577,7 @@ TEST_CASE("abi 1.5: an app of 1.4 and an app of 1.3 read the tables through thei
     r.pass(40);
     CHECK(r.project().tempo_x100() == 9000u);
     // and the host table it was handed announces 1.5 with the members it knows where they were
-    CHECK((r.host()->abi_minor == 13u && r.host()->size == sizeof(o3m_host)));  // the OS announces 1.13 (OS-MODRATE S2)
+    CHECK((r.host()->abi_minor == 14u && r.host()->size == sizeof(o3m_host)));  // the OS announces 1.14 (PARAMSUI-6; 1.13 was OS-MODRATE S2)
     CHECK((r.host()->io->tap_select != nullptr && r.host()->io->tap_levels != nullptr));  // the 1.4 audio tap is where it was
   }
   r.mods->ui.app_exit();
@@ -3222,7 +3222,7 @@ TEST_CASE("abi 1.7: the published offsets of 1.2 .. 1.6, member by member (in po
   Rig r;
   r.launch_ok("Editor");
   NEED(r.host() != nullptr);
-  CHECK(r.host()->abi_minor == 13u);  // (the OS is 1.13; the app declares 1.6)
+  CHECK(r.host()->abi_minor == 14u);  // (the OS is 1.14; the app declares 1.6)
   const o3m_io_api* io = r.host()->io;
   NEED(io != nullptr);
   CHECK((io->version == O3M_IO_API_VERSION && io->size == sizeof(o3m_io_api)));
@@ -3619,7 +3619,7 @@ TEST_CASE("abi 1.9: o3m_ui keeps its five members where they were and appends ke
   CHECK(sizeof(o3m_keys) == 16 * sizeof(void*));
   CHECK(offsetof(o3m_keys, shift_f) == 8 * sizeof(void*));
   CHECK(O3M_KEY_LABEL_MAX == 7u);
-  CHECK(O3M_ABI_MINOR == 13u);  // (1.11 and 1.12 appended descriptor members only, 1.13 a flag bit: o3m_ui is still the 1.9 one)
+  CHECK(O3M_ABI_MINOR == 14u);  // (1.11 and 1.12 appended descriptor members only, 1.13 a flag bit, 1.14 the canvas focus: o3m_ui is still the 1.9 one)
   CHECK(sizeof(o3m_module) == O3M_MODULE_SIZE(13));  // the descriptor grew at 1.11 (the importer's table, kind 3) and at 1.12 (the effect surface)
   CHECK(O3M_MODULE_SIZE(11) == offsetof(o3m_module, render_st));
   CHECK(O3M_MODULE_SIZE(10) == O3M_MODULE_SIZE(9));  // 1.10 did not grow it
@@ -3738,7 +3738,7 @@ TEST_CASE("abi 1.10: the layout, member by member and literally: four io members
   // the table's name, the version of the table and the host table did not move or grow
   CHECK(O3M_IO_API_VERSION == 1u);
   CHECK(offsetof(o3m_host, io) + sizeof(void*) == offsetof(o3m_host, get_clock));  // (1.12 appended get_clock and track_level after io: the 1.0..1.11 members did not move)
-  CHECK(O3M_ABI_MINOR == 13);
+  CHECK(O3M_ABI_MINOR == 14);
   CHECK(sizeof(o3m_module) == O3M_MODULE_SIZE(13));  // the descriptor grew at 1.11 (the importer member, OS-FLASHDIET I1) and at 1.12 (OS-INSFX-ABI2 A1)
   CHECK(O3M_MODULE_SIZE(11) == offsetof(o3m_module, render_st));
   CHECK(O3M_MODULE_SIZE(10) == O3M_MODULE_SIZE(9));  // 1.10 did not grow it

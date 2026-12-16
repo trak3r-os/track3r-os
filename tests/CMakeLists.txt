@@ -134,8 +134,10 @@ if(O3OS_PLATFORM STREQUAL "qemu")
   # plot_budget_test, plot_contrast_test).
   o3os_target_suite(plot DEPENDS ui eve qemu_host_fakes
     SOURCES plot_peak_cache_test.cpp plot_math_test.cpp plot_fft_test.cpp plot_ram_g_test.cpp plot_wave_bitmap_test.cpp
-            plot_curve_test.cpp plot_meters_test.cpp plot_bounds_test.cpp
+            plot_curve_test.cpp curve_area_test.cpp filter_grid_test.cpp param_bar_test.cpp params_layout_test.cpp plot_meters_test.cpp plot_bounds_test.cpp
     TIMEOUT 300)
+  # PARAMSUI: the Params page's header-only layout (curve_area, filter_grid, param_bar, params_layout) is tested here; it needs app/include's headers, not the app library.
+  target_include_directories(plot_suite PRIVATE ${PROJECT_SOURCE_DIR}/app/include)
   # OS-003f: the boot screen's words, its flash budget and the hold; the pixels and the driver run (host only) in o3os_tests.
   o3os_target_suite(boot DEPENDS ui eve usb qemu_host_fakes SOURCES boot_screen_test.cpp)
   # OS-004b: the OG readers and writers, the settings chunks and the format registry. The native-format tests need

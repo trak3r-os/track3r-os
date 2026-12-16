@@ -81,15 +81,15 @@ const o3m_module kSimWiden = {O3M_ABI_MAJOR, O3M_ABI_MINOR, O3M_KIND_EFFECT, siz
 
 }  // namespace
 
-std::unique_ptr<SimApps> SimApps::create(hal::storage::Storage& card, const std::string& root, const hal::Clock& clock, std::string& error) {
+std::unique_ptr<SimApps> SimApps::create(hal::storage::Storage& card, const std::string& root, const hal::Clock& clock, std::string& error, const model::Project* project) {
   std::unique_ptr<SimApps> rig(new SimApps());
-  if (!rig->open(card, root, clock, error)) {
+  if (!rig->open(card, root, clock, error, project)) {
     return nullptr;
   }
   return rig;
 }
 
-bool SimApps::open(hal::storage::Storage& card, const std::string& root, const hal::Clock& clock, std::string& error) {
+bool SimApps::open(hal::storage::Storage& card, const std::string& root, const hal::Clock& clock, std::string& error, const model::Project* project) {
   namespace fs = std::filesystem;
   scratch_ = Block(static_cast<std::uint8_t*>(::operator new[](audio::ModuleVoices::kScratchBytes, std::align_val_t{64})));
   arena_ = Block(static_cast<std::uint8_t*>(::operator new[](kArenaBytes, std::align_val_t{64})));
@@ -164,12 +164,91 @@ bool SimApps::open(hal::storage::Storage& card, const std::string& root, const h
     return false;
   }
 
+  // The real instrument modules, native in the set so the Params screen of `document tb303` / `document synths` builds their pages and draws
+  // their views (before: "MODULE <name> NOT LOADED"). A host object that is not built (dlopen null) is skipped silently.
+  static const struct {
+    const char* name;
+    const char* so;
+  } kHostModules[] = {
+#ifdef O3SIM_TB303_HOST_SO
+      {"tb303", O3SIM_TB303_HOST_SO},
+#endif
+#ifdef O3SIM_CHIP_HOST_SO
+      {"chip", O3SIM_CHIP_HOST_SO},
+#endif
+#ifdef O3SIM_SID_HOST_SO
+      {"sid", O3SIM_SID_HOST_SO},
+#endif
+#ifdef O3SIM_FM_HOST_SO
+      {"fm", O3SIM_FM_HOST_SO},
+#endif
+  };
+  for (const auto& m : kHostModules) {
+    bool named = false;  // only the modules the document names: the set holds 16, the shipped apps and the two effects already take 13
+    for (std::uint32_t i = 0; project != nullptr && i < project->module_count(); ++i) {
+      const model::ModuleRef* ref = project->module(i);
+      named = named || (ref != nullptr && std::strcmp(ref->name, m.name) == 0);
+    }
+    if (!named) {
+      continue;
+    }
+    if (void* h = dlopen(m.so, RTLD_NOW | RTLD_LOCAL)) {
+      handles_.push_back(h);
+      const o3m_module* entry = static_cast<const o3m_module*>(dlsym(h, "o3m_entry"));
+      if (entry == nullptr || !set_.add_native(m.name, *entry)) {
+        error = std::string("the host object of '") + m.name + "' was refused by the module set";
+        return false;
+      }
+    }
+  }
+
   ui_.attach(set_, loader_, voices_);
   ui_.set_storage(&card);
   ui_.set_clock(&clock);
   ui_.set_audio_tap(&tap_);
   ui_.set_midi_monitor(&monitor_);
   return true;
+}
+
+unsigned SimApps::bind_instruments(const model::Project& project) {
+  unsigned bound = 0;
+  for (unsigned slot = 0; slot < audio::kModuleSlots; ++slot) {
+    const model::Instrument* in = project.instrument(slot);
+    if (in == nullptr || in->kind != model::InstrumentKind::Module) {
+      continue;
+    }
+    const model::ModuleRef* ref = project.module(in->module_index);
+    if (ref == nullptr) {
+      continue;
+    }
+    static const char* const kNativeModules[] = {"tb303", "chip", "sid", "fm"};  // the modules with a host object bound in setup()
+    bool known = false;
+    for (const char* name : kNativeModules) {
+      if (std::strcmp(ref->name, name) == 0) {
+        known = true;
+        break;
+      }
+    }
+    if (!known) {
+      continue;
+    }
+    const int idx = set_.find(ref->name);
+    if (idx < 0) {
+      continue;
+    }
+    const o3m_module* entry = set_.at(static_cast<unsigned>(idx))->entry;
+    std::uint8_t* mem = nullptr;
+    std::uint32_t addr = 0;
+    if (!set_.cold().take(entry->state_bytes, 16, mem, addr)) {
+      continue;
+    }
+    std::memset(mem, 0, entry->state_bytes);
+    if (voices_.bind(slot, *entry, module::fault_id(ref->name), mem, in->params, in->param_len) == audio::ModuleVoices::Bind::Ok) {
+      ui_.diag_keep_open(slot);  // the once-a-pass gate sync does not unbind it
+      ++bound;
+    }
+  }
+  return bound;
 }
 
 SimApps::~SimApps() {

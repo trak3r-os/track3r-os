@@ -194,7 +194,7 @@ hal::storage::shot::Refusal SimShot::Host::card_refusal() noexcept {
 
 bool Simulator::screenshot_running() const { return shot_ != nullptr && shot_->service.active(); }
 
-void Simulator::open_document(bool with_bindings, bool with_new, unsigned tracks, bool sound, bool tb303, bool inserts, bool events) {
+void Simulator::open_document(bool with_bindings, bool with_new, unsigned tracks, bool sound, bool tb303, bool inserts, bool events, bool synths) {
   app_.attach_document(nullptr);
   app_.attach_project_sink(nullptr);
   project_sink_.reset();
@@ -228,6 +228,8 @@ void Simulator::open_document(bool with_bindings, bool with_new, unsigned tracks
     fill_insert_project(document_->arena.project);
   } else if (tb303) {
     fill_tb303_project(document_->arena.project);
+  } else if (synths) {
+    fill_synths_project(document_->arena.project);
   } else if (sound) {
     fill_sound_project(document_->arena.project);
   } else if (with_bindings) {
@@ -477,11 +479,14 @@ bool Simulator::apps_on(std::string& error) {
     error = "the apps are host shared objects in a folder of the card: a FAT32 image card has none (use a folder fixture)";
     return false;
   }
-  apps_ = SimApps::create(*card_->slow, card_->scratch.path(), clock_, error);
+  apps_ = SimApps::create(*card_->slow, card_->scratch.path(), clock_, error, document_ != nullptr ? &document_->arena.project : nullptr);
   if (apps_ == nullptr) {
     return false;
   }
   app_.attach_modules(&apps_->ui());
+  if (document_ != nullptr) {
+    (void)apps_->bind_instruments(document_->arena.project);
+  }
   step();
   return true;
 }

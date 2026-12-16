@@ -1234,6 +1234,329 @@ TEST_CASE("voices: the live voice's position is one word: sounding, the slot + 1
   CHECK(p.live_position() == 0u);
 }
 
+TEST_CASE("voices: follow_position publishes a pattern voice of the followed slot; the live note of the slot wins; the words end with the last voice") {
+  static std::int16_t stack[8 * 2048];
+  static std::int16_t sine[4000];
+  static std::int16_t out[8 * kBlk];
+  make_sine(sine, 4000);
+  for (unsigned w = 0; w < 8; ++w) {
+    for (unsigned i = 0; i < 2048; ++i) {
+      stack[w * 2048 + i] = static_cast<std::int16_t>((w + 1u) * 1000u);
+    }
+  }
+  VoicePool& p = pool();
+  SampleDesc wt{stack, 8u * 2048u, 0, 2048, 65536};  // one window of 2048 looped: a wavetable of 8 windows, window 0 bound
+  wt.wt_size = 2048;
+  wt.wt_windows = 8;
+  wt.wt_pos = 0;
+  p.set_sample(3, wt);
+  p.set_sample(4, SampleDesc{sine, 4000, 0, 0, 65536});  // a plain sampler: the root note plays one sample a sample
+  // Not following: a sequencer's note publishes nothing (the old rule).
+  CHECK(p.note_on(2, 60, 3, 127));
+  render_blocks(p, out, 2, 2);
+  CHECK(p.live_position() == 0u);
+  CHECK(p.live_span() == 0u);
+  CHECK(p.live_slen() == 0u);
+  // Following the wavetable slot: the pattern voice publishes its word and its sounding window, no mark_live needed.
+  p.follow_position(3, true);
+  render_blocks(p, out, 1, 2);
+  std::uint32_t w = p.live_position();
+  CHECK((w & VoicePool::kLivePlaying) != 0u);
+  CHECK(((w >> 24) & 0x7Fu) == 4u);  // slot 3 + 1
+  CHECK((w & 0xFFFFFFu) > 0u);
+  const std::uint32_t span = p.live_span();
+  CHECK((span & VoicePool::kLivePlaying) != 0u);
+  CHECK(((span >> 24) & 0x7Fu) == 4u);
+  CHECK((span & 0xFFFFFFu) == 0u);  // window 0's first frame
+  CHECK((p.live_slen() & 0xFFFFu) == 2048u);
+  CHECK(((p.live_slen() >> 24) & 0x7Fu) == 4u);
+  p.cut(2);
+  render_blocks(p, out, 1, 2);
+  CHECK(p.live_position() == 0u);
+  // Following a plain sampler slot: the pattern voice publishes its position (the span words stay 0: no window, no grain).
+  p.follow_position(4, true);
+  CHECK(p.note_on(0, 60, 4, 127));
+  render_blocks(p, out, 2);
+  w = p.live_position();
+  CHECK((w & VoicePool::kLivePlaying) != 0u);
+  CHECK(((w >> 24) & 0x7Fu) == 5u);  // slot 4 + 1
+  CHECK((w & 0xFFFFFFu) == 2u * kBlk);
+  CHECK(p.live_span() == 0u);
+  // The live note of the followed slot wins over a newer pattern note of it.
+  p.mark_live();
+  render_blocks(p, out, 1);
+  CHECK((p.live_position() & 0xFFFFFFu) == 3u * kBlk);
+  CHECK(p.note_on(1, 60, 4, 127));
+  render_blocks(p, out, 1, 1);
+  CHECK((p.live_position() & 0xFFFFFFu) == 4u * kBlk);  // the marked voice (track 0), not the newer one (track 1)
+  // The live note ends: the newest pattern voice of the slot is followed.
+  p.cut(0);
+  render_blocks(p, out, 1, 1);
+  w = p.live_position();
+  CHECK((w & VoicePool::kLivePlaying) != 0u);
+  CHECK((w & 0xFFFFFFu) == 2u * kBlk);  // track 1's voice: two blocks since its note on
+  // The last voice ends: the words go to 0.
+  p.cut(1);
+  render_blocks(p, out, 1, 1);
+  CHECK(p.live_position() == 0u);
+  // Following a slot without the span flag (a plain sampler in view on the Record screen) publishes nothing for a pattern note.
+  p.follow_position(4, false);
+  CHECK(p.note_on(0, 60, 4, 127));
+  render_blocks(p, out, 2);
+  CHECK(p.live_position() == 0u);
+  // Restored to live notes only: a marked note publishes again.
+  p.follow_position(o3os::audio::kSampleSlots, false);
+  p.mark_live();
+  render_blocks(p, out, 1);
+  w = p.live_position();
+  CHECK((w & VoicePool::kLivePlaying) != 0u);
+  CHECK(((w >> 24) & 0x7Fu) == 5u);  // slot 4 + 1
+  CHECK((w & 0xFFFFFFu) == 3u * kBlk);
+}
+
+// ---- The follow cache of publish_live_span (follow_idx_ / follow_pool_age_): which voice's words are published after a newer note, a steal, a switch of the followed slot, a live note elsewhere ----
+
+namespace {
+
+constexpr unsigned kFolA = 3;      // a wavetable slot: window 2 of a stack of 8 windows of 2048 frames (the window's first frame is 4096)
+constexpr unsigned kFolB = 5;      // another wavetable slot: window 3 of 4 windows of 1024 frames (the first frame 3072)
+constexpr unsigned kFolPlain = 4;  // a plain sampler slot (publishes a position, no span)
+constexpr std::uint32_t kFolBeginA = 2u * 2048u;
+constexpr std::uint32_t kFolSizeA = 2048u;
+constexpr std::uint32_t kFolBeginB = 3u * 1024u;
+constexpr std::uint32_t kFolSizeB = 1024u;
+
+void follow_samples(VoicePool& p) {
+  static std::int16_t stack_a[8 * 2048];
+  static std::int16_t stack_b[4 * 1024];
+  static std::int16_t sine[4000];
+  static bool made = false;
+  if (!made) {
+    for (unsigned i = 0; i < 8u * 2048u; ++i) {
+      stack_a[i] = static_cast<std::int16_t>((i / 2048u + 1u) * 1000u);
+    }
+    for (unsigned i = 0; i < 4u * 1024u; ++i) {
+      stack_b[i] = static_cast<std::int16_t>((i / 1024u + 1u) * 2000u);
+    }
+    make_sine(sine, 4000);
+    made = true;
+  }
+  SampleDesc a{stack_a + 2 * 2048, 2048, 0, 2048, 65536};
+  a.wt_size = 2048;
+  a.wt_windows = 8;
+  a.wt_pos = 2;
+  a.offset = kFolBeginA;  // the window's start in the instrument's sample, as the loader sets it
+  p.set_sample(kFolA, a);
+  SampleDesc b{stack_b + 3 * 1024, 1024, 0, 1024, 65536};
+  b.wt_size = 1024;
+  b.wt_windows = 4;
+  b.wt_pos = 3;
+  b.offset = kFolBeginB;
+  p.set_sample(kFolB, b);
+  p.set_sample(kFolPlain, SampleDesc{sine, 4000, 0, 0, 65536});
+}
+
+void fol_block(VoicePool& p) {
+  static std::int16_t out[kBlk];
+  render_blocks(p, out, 1);
+}
+
+// The in-window position a lone voice of `slot` publishes after k blocks, k = 1..16, from a fresh pool: the oracle of which voice a published word came from (a wavetable's phase wraps and
+// runs at the window's pitch, so it is no simple count of samples).
+bool fol_table(unsigned slot, std::uint32_t (&pos)[17]) {
+  VoicePool& p = pool();
+  follow_samples(p);
+  p.follow_position(slot, true);
+  if (!p.note_on(0, 60, slot, 127)) {
+    return false;
+  }
+  pos[0] = 0;
+  for (unsigned k = 1; k <= 16; ++k) {
+    fol_block(p);
+    pos[k] = p.live_position() & 0xFFFFFFu;
+  }
+  return true;
+}
+
+// The three words of a followed voice of wavetable `slot` that sits `pos` into its window.
+void fol_check(VoicePool& p, unsigned slot, std::uint32_t pos, const char* what) {
+  const std::uint32_t hi = (slot + 1u) << 24;
+  const bool a = slot == kFolA;
+  INFO(what);
+  CHECK(p.live_position() == (VoicePool::kLivePlaying | hi | pos));
+  CHECK(p.live_span() == (VoicePool::kLivePlaying | hi | (a ? kFolBeginA : kFolBeginB)));
+  CHECK(p.live_slen() == (hi | (a ? kFolSizeA : kFolSizeB)));
+}
+
+void fol_none(VoicePool& p, const char* what) {
+  INFO(what);
+  CHECK(p.live_position() == 0u);
+  CHECK(p.live_span() == 0u);
+  CHECK(p.live_slen() == 0u);
+}
+
+}  // namespace
+
+TEST_CASE("voices: the followed slot's newest voice is published: a newer note (or a retrigger) takes over from the cached voice, and the next newest follows when it ends") {
+  std::uint32_t P[17];
+  NEED(fol_table(kFolA, P));
+  // the oracle tells the voices apart wherever the test compares them: B at k against A at k + 8, C at k against B at k + 2 ...
+  NEED(P[1] != P[9] && P[2] != P[10] && P[1] != P[3] && P[2] != P[4] && P[1] != P[5] && P[6] != P[14]);
+  VoicePool& p = pool();
+  follow_samples(p);
+  p.follow_position(kFolA, true);
+  CHECK(p.note_on(0, 60, kFolA, 127));  // A
+  for (unsigned k = 1; k <= 8; ++k) {
+    fol_block(p);
+    fol_check(p, kFolA, P[k], "A alone (the first block scans, the next ones hit the cache)");
+  }
+  CHECK(p.note_on(1, 60, kFolA, 127));  // B: newer than the cached voice
+  fol_block(p);
+  fol_check(p, kFolA, P[1], "B, one block old (A is nine)");
+  fol_block(p);
+  fol_check(p, kFolA, P[2], "B again, from the cache");
+  CHECK(p.note_on(2, 60, kFolA, 127));  // C: newer than the cached B
+  fol_block(p);
+  fol_check(p, kFolA, P[1], "C, one block old (B is three)");
+  fol_block(p);
+  fol_check(p, kFolA, P[2], "C again, from the cache");
+  CHECK(p.note_on(2, 60, kFolA, 127));  // C retriggered: the same voice, a new note (age_ moved, the cached index is the same)
+  fol_block(p);
+  fol_check(p, kFolA, P[1], "C retriggered: its new note, not B's five blocks");
+  p.cut(2);
+  fol_block(p);
+  fol_check(p, kFolA, P[6], "C gone: B is the newest of the slot");
+  p.cut(1);
+  fol_block(p);
+  fol_check(p, kFolA, P[15], "B gone: A");
+  p.cut(0);
+  fol_block(p);
+  fol_none(p, "the last voice ended");
+}
+
+TEST_CASE("voices: the followed voice stolen by a full pool: another slot's note takes the words away, a note of the followed slot takes them over") {
+  std::uint32_t P[17];
+  NEED(fol_table(kFolA, P));
+  NEED(P[1] != P[13]);
+  VoicePool& p = pool();
+  follow_samples(p);
+  p.follow_position(kFolA, true);
+  CHECK(p.note_on(0, 60, kFolA, 127));  // the oldest voice of the pool, the followed one
+  fol_block(p);
+  fol_check(p, kFolA, P[1], "the followed voice");
+  for (unsigned t = 1; t < o3os::audio::kMaxVoices; ++t) {
+    CHECK(p.note_on(t, 60, kFolPlain, 127));
+    fol_block(p);
+    fol_check(p, kFolA, P[1 + t], "a sampler note does not move the words");
+  }
+  NEED(p.voices_in_use() == o3os::audio::kMaxVoices);  // the pool is full: the next track steals the oldest voice, the followed one
+  SUBCASE("a note of another slot takes the voice") {
+    CHECK(p.note_on(o3os::audio::kMaxVoices, 60, kFolPlain, 127));
+    fol_block(p);
+    fol_none(p, "the followed slot has no voice: the cached index now holds another slot's note");
+  }
+  SUBCASE("a note of the followed slot takes the voice") {
+    CHECK(p.note_on(o3os::audio::kMaxVoices, 60, kFolA, 127));
+    fol_block(p);
+    fol_check(p, kFolA, P[1], "the new note in the same voice, not the old one's thirteen blocks");
+  }
+}
+
+TEST_CASE("voices: switching the followed slot moves the words to the new slot's voice at the next block; a slot without the span flag, or none, publishes nothing") {
+  std::uint32_t PA[17], PB[17];
+  NEED(fol_table(kFolA, PA));
+  NEED(fol_table(kFolB, PB));
+  VoicePool& p = pool();
+  follow_samples(p);
+  CHECK(p.note_on(0, 60, kFolA, 127));
+  CHECK(p.note_on(1, 60, kFolB, 127));
+  p.follow_position(kFolA, true);
+  fol_block(p);
+  fol_check(p, kFolA, PA[1], "A followed");
+  fol_block(p);
+  fol_check(p, kFolA, PA[2], "A, from the cache");
+  p.follow_position(kFolB, true);
+  fol_block(p);
+  fol_check(p, kFolB, PB[3], "B followed: the cached A voice is not B's");
+  p.follow_position(kFolA, true);
+  fol_block(p);
+  fol_check(p, kFolA, PA[4], "back to A: the cache held B's voice");
+  p.follow_position(kFolA, false);
+  fol_block(p);
+  fol_none(p, "the followed slot without the span flag");
+  p.follow_position(kFolB, true);
+  fol_block(p);
+  fol_check(p, kFolB, PB[6], "B again");
+  p.follow_position(o3os::audio::kSampleSlots, false);
+  fol_block(p);
+  fol_none(p, "no slot followed and no live note");
+}
+
+TEST_CASE("voices: a live note on another slot does not take a followed slot's words (the screen reads only its own slot); without a follow the live note publishes") {
+  std::uint32_t PA[17], PB[17];
+  NEED(fol_table(kFolA, PA));
+  NEED(fol_table(kFolB, PB));
+  VoicePool& p = pool();
+  follow_samples(p);
+  p.follow_position(kFolA, true);
+  CHECK(p.note_on(0, 60, kFolA, 127));  // a pattern voice of the followed slot
+  fol_block(p);
+  fol_check(p, kFolA, PA[1], "the pattern voice");
+  CHECK(p.note_on(1, 60, kFolB, 127));  // a live note on the other slot
+  p.mark_live();
+  fol_block(p);
+  fol_check(p, kFolA, PA[2], "the live note of slot B does not win over the followed slot A");
+  fol_block(p);
+  fol_check(p, kFolA, PA[3], "again, from the cache");
+  p.cut(0);
+  fol_block(p);
+  fol_none(p, "the followed slot has no voice: its words are 0 although the live voice of slot B sounds");
+  p.follow_position(o3os::audio::kSampleSlots, false);
+  fol_block(p);
+  fol_check(p, kFolB, PB[4], "no follow: the live note publishes (B is four blocks old)");
+}
+
+TEST_CASE("voices: a single-window wavetable publishes its span, the whole table, followed or live; no window count is needed") {
+  static std::int16_t one[2048];
+  for (std::int16_t& s : one) {
+    s = 5000;
+  }
+  for (const unsigned windows : {1u, 0u}) {  // 1: a stack of one window; 0: the loader did not say (the window is fixed)
+    INFO("wt_windows " << windows);
+    VoicePool& p = pool();
+    SampleDesc d{one, 2048, 0, 2048, 65536};
+    d.wt_size = 2048;
+    d.wt_windows = windows;
+    d.wt_pos = 0;
+    d.offset = 0;
+    p.set_sample(3, d);
+    const std::uint32_t hi = 4u << 24;  // slot 3 + 1
+    const auto words = [&](const char* what) {
+      INFO(what);
+      CHECK(p.live_span() == (VoicePool::kLivePlaying | hi | 0u));  // begins at the table's first frame ...
+      CHECK(p.live_slen() == (hi | 2048u));                          // ... and is as long as the table: the whole of it
+      CHECK((p.live_position() & ~0xFFFFFFu) == (VoicePool::kLivePlaying | hi));
+      CHECK((p.live_position() & 0xFFFFFFu) < 2048u);  // a position inside the one window
+    };
+    p.follow_position(3, true);
+    CHECK(p.note_on(0, 60, 3, 127));
+    for (unsigned b = 0; b < 3; ++b) {
+      fol_block(p);
+      words("followed pattern voice");
+    }
+    p.cut(0);
+    fol_block(p);
+    fol_none(p, "the voice ended");
+    p.follow_position(o3os::audio::kSampleSlots, false);
+    CHECK(p.note_on(0, 60, 3, 127));
+    p.mark_live();
+    for (unsigned b = 0; b < 3; ++b) {
+      fol_block(p);
+      words("live voice");
+    }
+  }
+}
+
 TEST_CASE("voices: 12 notes on 12 tracks sound at once, none is stolen, a retrigger keeps the count; a 13th track steals the oldest; a 17th track does not exist") {
   static std::int16_t dc[4000];
   for (std::int16_t& s : dc) {

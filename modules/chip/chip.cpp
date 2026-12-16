@@ -4,6 +4,7 @@
 // a port of tracker-ce's CHIP engine (chip_ce.h; its MIT notice is LICENSE-tracker-ce.txt); the
 // descriptor, the parameter table and the view ids come from module.json through chip_gen.h (tools/o3m_gen.py). One mono voice an instance.
 #include <o3module.h>
+#include <o3m_plot.h>
 
 #include "chip_dsp.h"
 #include "chip_gen.h"
@@ -146,14 +147,15 @@ void draw_wave(o3m_canvas* c, const float* p) {
   const o3m_draw_api* api = c->draw;
   const uint32_t wave = static_cast<uint32_t>(clampf(p[CHIP_PARAM_WAVE], 0.0f, 11.0f) + 0.5f);
   const uint32_t duty = static_cast<uint32_t>(clampf(p[CHIP_PARAM_DUTY], 0.0f, 3.0f) + 0.5f);
-  // The name takes the rows 3..22 (the Data face is 20 pixels high); the trace starts below it, so that the first edge never runs through the letters (OS-BUG-CHIPWAVELABEL; the Wave view's min height is 64, so the trace keeps 32 rows).
-  const int32_t left = 6, right = c->width - 6, top = 26, bottom = c->height - 6;
-  if (right - left < 16 || bottom - top < 8) {
+  const bool duty_edit = wave == chip::kPulse && o3p_focus(c) == static_cast<int32_t>(CHIP_PARAM_DUTY);  // the cursor is on the width: its edges are marked
+  // the name on top (the pulse's own width in it), the oscillator frame under it: the trace is inset so that its first and last edges never sit on the frame
+  api->text(c, 4, 0, wave_label(wave, duty), O3M_FACE_LABEL, duty_edit ? O3M_COLOR_ACCENT : O3M_COLOR_TEXT);
+  o3p_frame f;
+  if (!o3p_wave_frame(c, &f, o3p_face_h(c, O3M_FACE_LABEL) + 4)) {
     return;
   }
+  const int32_t left = f.x0, right = f.x1, top = f.y0, bottom = f.y1;
   const int32_t mid = (top + bottom) / 2;
-  api->rect(c, left, mid, right - left, 1, O3M_COLOR_EMPTY);
-  api->text(c, left, 3, wave_label(wave, duty), O3M_FACE_DATA, O3M_COLOR_TEXT);
   int16_t xy[2u * (2u * kNoiseSteps + 1u)];
   static_assert(2u * kTracePoints <= sizeof(xy) / sizeof(xy[0]), "the sampled trace fits the point buffer");
   uint32_t n = 0;
@@ -161,6 +163,7 @@ void draw_wave(o3m_canvas* c, const float* p) {
     xy[n++] = static_cast<int16_t>(x);
     xy[n++] = static_cast<int16_t>(y);
   };
+  int32_t edge[2] = {-1, -1};  // the pulse's falling edges
   if (wave >= 4u) {
     float y[kTracePoints];
     kernel_trace(wave, p, y);
@@ -171,12 +174,16 @@ void draw_wave(o3m_canvas* c, const float* p) {
   } else if (wave == chip::kPulse) {
     const int32_t pw = (right - left) / 2;  // two periods
     const int32_t dw = static_cast<int32_t>(static_cast<float>(pw) * (duty == 3u ? 0.75f : 0.125f * static_cast<float>(1u << duty)));
+    for (int32_t k = 0; k < 2; ++k) {  // the high part of each period is tinted: the duty is an area as well as an edge
+      api->rect(c, left + k * pw + 1, top + 1, dw - 1, mid - top - 1, O3M_COLOR_EMPTY);
+    }
     pt(left, bottom);
     for (int32_t k = 0; k < 2; ++k) {
       const int32_t x0 = left + k * pw;
       pt(x0, top);
       pt(x0 + dw, top);
       pt(x0 + dw, bottom);
+      edge[k] = x0 + dw;
       if (k == 0) {
         pt(x0 + pw, bottom);
       }
@@ -184,7 +191,7 @@ void draw_wave(o3m_canvas* c, const float* p) {
     pt(right, bottom);
   } else if (wave == chip::kTriangle) {
     const int32_t pw = (right - left) / 2;
-    pt(left, top);
+    pt(left, top);  // the voice's triangle is 4 |phase - 0.5| - 1: the peak at phase 0, the trough at a half
     pt(left + pw / 2, bottom);
     pt(left + pw, top);
     pt(left + pw + pw / 2, bottom);
@@ -203,8 +210,16 @@ void draw_wave(o3m_canvas* c, const float* p) {
     }
   }
   api->polyline(c, xy, n / 2u, O3M_COLOR_INSTR);
+  if (duty_edit) {  // the width under the cursor: both falling edges thick in the accent colour
+    for (int32_t k = 0; k < 2; ++k) {
+      api->rect(c, edge[k] - 1, top, 3, bottom - top + 1, O3M_COLOR_ACCENT);
+    }
+  }
 }
 
+// The envelope the voice runs (linear segments: the attack up to 1, the decay down to the sustain, the sustain held, the release down to 0), drawn in the family's language (o3m_plot.h): a frame
+// with a time axis in ms, the key-up line, the curve thick, the points A (end of the attack), D (end of the decay), S (key-up), R (end of the release) and the segment the cursor edits in the text
+// colour. Without Vol Steps the curve is its five exact corners; with it the 4-bit staircase is sampled (64 points, the corners among them).
 void draw_envelope(o3m_canvas* c, const float* p) {
   const float a = clampf(p[CHIP_PARAM_ATTACK], 0.0f, 500.0f);
   const float d = clampf(p[CHIP_PARAM_DECAY], 0.0f, 2000.0f);
@@ -218,29 +233,81 @@ void draw_envelope(o3m_canvas* c, const float* p) {
   hold = hold < 50.0f ? 50.0f : (hold > 600.0f ? 600.0f : hold);
   const float t_off = am + d + hold;  // the note ends here (ms)
   const float total = t_off + rm;
-  float y[kEnvPoints];
-  for (uint32_t i = 0; i < kEnvPoints; ++i) {
-    const float t = total * static_cast<float>(i) / static_cast<float>(kEnvPoints - 1u);
-    float level;
-    if (t < am) {
-      level = t / am;
-    } else if (t < am + d) {
-      level = 1.0f - (1.0f - sus) * (t - am) / d;  // (d > 0 here)
-    } else if (t < t_off) {
-      level = sus;
-    } else {
-      level = sus * (1.0f - (t - t_off) / rm);
-    }
-    y[i] = steps ? static_cast<float>(static_cast<int32_t>(level * 15.0f + 0.5f)) * (1.0f / 15.0f) : level;
-  }
-  o3m_curve curve;
-  o3m_curve_set(&curve, nullptr, y, kEnvPoints, O3M_AXIS_LINEAR, O3M_AXIS_LINEAR, 0.0f, total * 0.001f, 0.0f, 1.0f, O3M_CURVE_AXES | O3M_CURVE_FILL, O3M_COLOR_VOL);
-  c->draw->curve(c, &curve);
+  const int32_t focus = o3p_focus(c);
+  const int32_t lh = o3p_face_h(c, O3M_FACE_LABEL);
   // the filter's cutoff follows the envelope by Env Amt (cutoff x 2^(4 amt level)): up with it above 0, down below; nothing while it is 0
   const float amt = p[CHIP_PARAM_ENV_AMT];
+  int32_t label_end = 4;
   if (amt != 0.0f && c->width >= 160) {
-    const bool up = amt > 0.0f;
-    c->draw->text(c, c->width - 6 - 8 * (up ? 12 : 13), 3, up ? "FILTER OPENS" : "FILTER CLOSES", O3M_FACE_LABEL, O3M_COLOR_FX);
+    const char* word = amt > 0.0f ? "FILTER OPENS" : "FILTER CLOSES";
+    c->draw->text(c, 4, 0, word, O3M_FACE_LABEL, O3M_COLOR_FX);
+    label_end = 4 + c->draw->text_width(c, word, O3M_FACE_LABEL);
+  }
+  o3p_frame f;
+  if (!o3p_time_plot(c, &f, lh + 6, total)) {
+    return;
+  }
+  o3p_time_grid(c, &f, total);
+  float t[kEnvPoints], y[kEnvPoints];
+  uint32_t n = 0;
+  if (steps) {  // 64 sample times: 61 uniform over 0..total plus the three corners, ascending
+    constexpr uint32_t kBreaks = 3;
+    for (uint32_t i = 0; i < kEnvPoints - kBreaks; ++i) {
+      t[i] = total * static_cast<float>(i) / static_cast<float>(kEnvPoints - kBreaks - 1u);
+    }
+    t[kEnvPoints - 3u] = am;
+    t[kEnvPoints - 2u] = am + d;
+    t[kEnvPoints - 1u] = t_off;
+    for (uint32_t i = 1; i < kEnvPoints; ++i) {  // insertion sort, ascending (control rate)
+      const float v = t[i];
+      uint32_t j = i;
+      while (j > 0u && t[j - 1u] > v) {
+        t[j] = t[j - 1u];
+        --j;
+      }
+      t[j] = v;
+    }
+    t[0] = 0.0f;
+    t[kEnvPoints - 1u] = total;
+    n = kEnvPoints;
+    for (uint32_t i = 0; i < n; ++i) {
+      const float ms = t[i];
+      float level;
+      if (ms <= am) {  // <=: a sample exactly at the attack's end is the peak (with decay 0 the two corners coincide and < would drop it to the sustain)
+        level = ms / am;
+      } else if (ms < am + d) {
+        level = 1.0f - (1.0f - sus) * (ms - am) / d;  // (d > 0 here)
+      } else if (ms < t_off) {
+        level = sus;
+      } else {
+        level = sus * (1.0f - (ms - t_off) / rm);
+      }
+      y[i] = static_cast<float>(static_cast<int32_t>(level * 15.0f + 0.5f)) * (1.0f / 15.0f);
+    }
+  } else {  // the five corners
+    t[0] = 0.0f, y[0] = 0.0f;
+    t[1] = am, y[1] = 1.0f;
+    t[2] = am + d, y[2] = sus;
+    t[3] = t_off, y[3] = sus;
+    t[4] = total, y[4] = 0.0f;
+    n = 5;
+  }
+  const int32_t hot = focus == static_cast<int32_t>(CHIP_PARAM_ATTACK) ? 0 : (focus == static_cast<int32_t>(CHIP_PARAM_DECAY) ? 1 : (focus == static_cast<int32_t>(CHIP_PARAM_SUSTAIN) ? 2 : (focus == static_cast<int32_t>(CHIP_PARAM_RELEASE) ? 3 : -1)));
+  o3p_fill(c, &f, total, t, y, n, O3M_COLOR_VOL);
+  o3p_time_axis(c, &f, total, t_off, label_end + 8, 1);
+  const int thick = n <= 8u ? 1 : 0;  // (the 64-point staircase is drawn thin: fill 64 + line 64 + the highlight's at most 64 stay inside the view's 256 points)
+  o3p_series(c, &f, total, t, y, n, O3M_COLOR_VOL, thick, 0.0f, 0.0f);
+  const float lo[4] = {0.0f, am, am + d, t_off}, hi[4] = {am, am + d, t_off, total};
+  if (hot >= 0 && hi[hot] > lo[hot]) {  // the segment the cursor edits, over the curve in the text colour (none when it has no length)
+    o3p_series(c, &f, total, t, y, n, O3M_COLOR_TEXT, thick, lo[hot], hi[hot]);
+  }
+  const float pt_t[4] = {am, am + d, t_off, total}, pt_v[4] = {1.0f, sus, sus, 0.0f};
+  static const char* const kPhase[4] = {"A", "D", "S", "R"};
+  for (uint32_t k = 0; k < 4u; ++k) {
+    if (k == 1u && d < 0.02f * total) {
+      continue;  // no decay: D falls on A
+    }
+    o3p_phase_mark(c, &f, total, pt_t[k], pt_v[k], O3M_COLOR_VOL, kPhase[k], hot == static_cast<int32_t>(k), k == 0u ? O3P_BELOW_RIGHT : (k == 2u ? O3P_ABOVE_LEFT : O3P_ABOVE_RIGHT));
   }
 }
 

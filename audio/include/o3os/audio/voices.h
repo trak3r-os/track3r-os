@@ -1123,7 +1123,15 @@ class VoicePool {
   }
 
   // ---- The live voice's position (OS-FU3: the Wave screen's playhead) ----
-  // The voice the last LIVE note (pad, MIDI keyboard, preview) started on, and where it is in its sample, as ONE lock-free word: the render is the only writer (mark_live() from Engine::play_live
+  // Wave and Instrument may also follow a pattern voice of the displayed slot: the last live note of that slot takes priority, otherwise the newest
+  // playing voice of it wins (publish_live_span). `span`: the displayed instrument is wavetable or granular, so a followed pattern voice also publishes
+  // its sounding window / grain. Pass kSampleSlots to restore live notes only. Main loop writes, render reads. One byte: bit 7 `span`, bits 0..6 the
+  // slot + 1 (1..kSampleSlots), 0: none.
+  void follow_position(unsigned slot, bool span) noexcept {
+    follow_slot_.store(slot < kSampleSlots ? static_cast<std::uint8_t>((slot + 1u) | (span ? 0x80u : 0u)) : std::uint8_t{0}, std::memory_order_relaxed);
+  }
+
+  // The selected voice and its position, as ONE lock-free word: the render is the only writer (mark_live() from Engine::play_live
   // after a note on, the store in end_block(), once a block, relaxed, no loop), the main loop reads it whenever it wants (live_position()). Bit 31: the voice is sounding; bits 24..30: its
   // descriptor slot + 1 (the audition's is 65); bits 0..23: the position in samples from the start of the data the descriptor gave it (saturating at 16 Mi: the arena is 8 Mi). 0: no live voice
   // is sounding (it ended, or another note took its track). The position runs inside the loop while it loops, and a beat slice's is from the start of the slice.
@@ -1134,9 +1142,9 @@ class VoicePool {
   }
   std::uint32_t live_position() const noexcept { return live_pos_.load(std::memory_order_relaxed); }
 
-  // ---- The live voice's sounding span (the window a wavetable voice reads, the grain a granular one sounds) ----
-  // The same live voice as live_position(), as TWO more lock-free words the render publishes once a block in end_block(), relaxed, no loop, main loop reads whenever it wants. For a wavetable
-  // voice (wt_size != 0, wt_windows > 1): live_span()'s bits 0..23 are the window's first frame in the instrument's sample (saturating at 16 Mi), live_slen()'s bits 0..15 the window's size (wt_size).
+  // ---- The followed voice's sounding span (the window a wavetable voice reads, the grain a granular one sounds) ----
+  // The same voice as live_position() (the live note, or the followed pattern voice of the slot Wave / Instrument displays), as TWO more lock-free words the render publishes once a block in end_block(), relaxed, no loop, main loop reads whenever it wants. For a wavetable
+  // voice (wt_size != 0): live_span()'s bits 0..23 are the window's first frame in the instrument's sample (saturating at 16 Mi), live_slen()'s bits 0..15 the window's size (wt_size).
   // For a granular voice: live_span()'s bits 0..23 are the grain's start (gstart), live_slen()'s bits 0..15 its far loop point from there (gl2, at most 65535), bit 16 the pending flag (a position or
   // length is queued for the grain's next wrap). live_span(): bit 31 the voice is sounding (live_slen() has no bit 31); both words: bits 24..30 the descriptor slot + 1 (the reader checks both: the two words are separate relaxed stores). 0: no live voice of these kinds is sounding (a plain sampler voice
   // publishes no span: its playhead is live_position()'s). The Wave / Params screens draw the LIVE interval from these.
@@ -1540,6 +1548,7 @@ class VoicePool {
   static_assert(kMaxVoices <= 16, "gated_ holds one bit a voice");
   std::uint8_t last_idx_ = 0;                 // the voice the last note_on used (render only)
   std::uint8_t live_idx_ = 0xFF;              // the voice of the last live note (mark_live), 0xFF none
+  std::atomic<std::uint8_t> follow_slot_{0};  // see follow_position()
   std::uint32_t live_age_ = 0;                // its note-on counter
   std::atomic<std::uint32_t> live_pos_{0};    // see live_position()
   std::atomic<std::uint32_t> live_span_{0};   // see live_span()
@@ -1579,6 +1588,10 @@ class VoicePool {
   // OS-PIANOVIB (declared last): the vibrato pad is held, and the tracks whose step_lfo_ row 2 it set. Single writer: the render (live_vib, live_vib_track from Engine::play_live; stop_live_notes with the render parked).
   bool vib_on_ = false;
   std::uint16_t vib_mask_ = 0;
+  // The render's cache of the followed voice (declared last, as the members above): its index (0xFF none) and the pool's note counter (age_) at the
+  // last pool scan, so publish_live_span scans only when the cached voice is gone or a note started since the last block. Render context only.
+  std::uint8_t follow_idx_ = 0xFF;
+  std::uint32_t follow_pool_age_ = 0;
 };
 
 }  // namespace o3os::audio

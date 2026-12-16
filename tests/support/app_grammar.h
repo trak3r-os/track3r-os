@@ -81,7 +81,7 @@ inline Page read_page(app::ModuleUi& ui) {
   }
   static const o3m_draw_api api = {O3M_DRAW_API_VERSION, sizeof(o3m_draw_api), rec_rect, rec_outline, rec_text, rec_width, rec_polyline, rec_curve};
   Log log;
-  RecCanvas rc = {{sizeof(o3m_canvas), 0, 800, 360, 0, nullptr, &api}, &log};
+  RecCanvas rc = {{sizeof(o3m_canvas), 0, 800, 360, 0, nullptr, &api, 0}, &log};
   m->ui->view_draw(const_cast<void*>(ui.app_state()), 0, &rc.c);
   // The rows are a column: its selection bar is at (x + 4, y, width) and a value ends 4 px inside the bar's right edge less 4 (o3edit::draw_rows); with no bar (no row selected) the middle of the page is taken.
   int middle = rc.c.width / 2 - 4;

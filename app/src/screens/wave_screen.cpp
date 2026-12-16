@@ -443,7 +443,7 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
       (void)ui::plot::draw_wave(r, wave, *model.peaks, 0, ui::plot::WaveWindow{w.first, w.span}, ui::plot::WaveMode::Vector, nullptr, 0, 0, marks,
                                 ui::plot::WaveStyle{});
       draw_kit_ruler(r, wave, w.first, w.span, rate);
-      if (src && range.valid) {  // the window's start / the grain's centre as a line in the playing colour, wider while the position is the row being edited
+      if (src && range.valid && !live) {  // the window's start / the grain's centre as a line in the playing colour, wider while the position is the row being edited
         const std::uint32_t at = wv == WaveView::Wavetable ? range.begin : range.begin + (range.end - range.begin) / 2u;
         const int x = lane_x(w, at);
         if (x >= 0) {
@@ -466,7 +466,9 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
         if (edge) {
           const int lw = sel ? 4 : 2;
           r.panel({x - lw / 2, wave.y, lw, wave.h}, sel ? Color::Play : Color::Accent);
-          r.text(x - 3, mark_y, kPointFlags[i], sel ? Color::Play : Color::Accent, Face::Micro);
+          if (!chop) {  // in CHOP the start / end flags would sit on the plot's frame and on slice 01's chip; the edge line stays, the slice numbers name the cuts
+            r.text(x - 3, mark_y, kPointFlags[i], sel ? Color::Play : Color::Accent, Face::Micro);
+          }
         } else {
           draw_marker(r, x, mark_y, kPointFlags[i], sel ? Color::Accent : Color::Fx, sel ? Color::AccentText : Color::Pane);
           if (sel) {
@@ -499,7 +501,7 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
         core::FixedString<24> lb;
         lb.assign("LIVE ");
         if (wv == WaveView::Wavetable) {
-          const unsigned wsize = wt_play_size(s.inst->sampler.wavetable_window_size, frames);
+          const unsigned wsize = model.head.span_end - model.head.span_begin;
           append_uint(lb, wsize != 0u ? model.head.span_begin / wsize : 0u);
         } else {
           core::FixedString<16> sec;
@@ -654,7 +656,7 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
     vals[1].assign(value);
     if (live) {
       if (wv == WaveView::Wavetable) {
-        const unsigned wsize = wt_play_size(s.inst->sampler.wavetable_window_size, frames);
+        const unsigned wsize = model.head.span_end - model.head.span_begin;
         append_uint(vals[2], wsize != 0u ? model.head.span_begin / wsize : 0u);
       } else {
         append_seconds(vals[2], model.head.span_begin, rate);

@@ -1533,7 +1533,7 @@ TEST_CASE("sid: the packed .tmod passes the loader's checks, relocates, reads ba
   CHECK(t.h.view_count == SID_VIEW_COUNT);
   CHECK(t.h.state_bytes <= SID_STATE_BYTES);
   CHECK(t.h.hot_size <= 4500u);  // the hot-part budget: the SRAM_L slab (14 KiB) is shared by every loaded module; the loops and the 1 KiB of combined-wave tables are the whole of it
-  CHECK(t.h.image_size - t.h.hot_size <= 12288u);
+  CHECK(t.h.image_size - t.h.hot_size <= 16640u);  // (PARAMSUI-6: the packer reports the cold section as 16,128 B with the three redrawn views (12,288 before); cold code is on the card and in SDRAM only, the hot part is what the slab limits; 16,640 is 3 % above)
   MESSAGE("sid.tmod: " << t.file_bytes << " B file, hot " << t.h.hot_size << " B, cold " << (t.h.image_size - t.h.hot_size) << " B, state " << t.h.state_bytes << " B");
 }
 
@@ -1553,9 +1553,17 @@ struct Views {
         p[i] = sid_params[i].def;
       }
     }
+    ViewHost::Metrics m;  // the real theme's faces: Display 16x32, Data 10x20, Label 8x16, Micro 6x12 (the views lay themselves out from their heights)
+    const std::int16_t cw[O3M_FACE_COUNT] = {16, 10, 8, 6}, ch[O3M_FACE_COUNT] = {32, 20, 16, 12};
+    for (unsigned f = 0; f < O3M_FACE_COUNT; ++f) {
+      m.cell_w[f] = cw[f];
+      m.cell_h[f] = ch[f];
+    }
+    host.set_metrics(m);
   }
-  ViewStatus draw(std::uint32_t view, int w = 380, int h = 100, std::uint32_t max_words = kViewMaxWords) {
-    return host.draw(*lib.entry, nullptr, 1, view, w, h, p, SID_PARAM_COUNT, max_words);
+  // `focus`: what the params page hands over, 1 + the index of the parameter under its cursor (0 none)
+  ViewStatus draw(std::uint32_t view, int w = 380, int h = 100, std::uint32_t max_words = kViewMaxWords, std::uint32_t focus = 0) {
+    return host.draw(*lib.entry, nullptr, 1, view, w, h, p, SID_PARAM_COUNT, max_words, focus);
   }
 };
 
@@ -1611,7 +1619,7 @@ TEST_CASE("sid views: both draw inside the draw API's budgets for every wave, mo
     }
   }
   MESSAGE("sid views: the wave view at most " << worst_wave << " estimated words, wave + envelope at most " << worst_both);
-  CHECK(worst_both <= 480u);  // (with the filter view's 215 that is under the 700)
+  CHECK(worst_both <= 330u);  // measured max 310 (with the filter view's 327 that is under the 700)
   // out-of-range values (a stored blob can hold anything finite) are held to the module's ranges; NaN too; too few values: it draws nothing; the smallest canvas
   v.p[SID_PARAM_ATTACK] = -5.0f;
   v.p[SID_PARAM_SUSTAIN] = 1e9f;
@@ -1627,11 +1635,69 @@ TEST_CASE("sid views: both draw inside the draw API's budgets for every wave, mo
   CHECK((none.polys.empty() && none.curves.empty() && none.texts.empty()));
 }
 
+TEST_CASE("sid views: the envelope plot keeps the breakpoints of the ADSR") {
+  Views v;
+  NEED(v.ok);
+  for (float a : {0.0f, 7.0f, 15.0f}) {
+    for (float d : {0.0f, 8.0f, 15.0f}) {
+      for (float sus : {0.0f, 7.0f, 15.0f}) {
+        for (float r : {0.0f, 8.0f, 15.0f}) {
+          v.p[SID_PARAM_ATTACK] = a;
+          v.p[SID_PARAM_DECAY] = d;
+          v.p[SID_PARAM_SUSTAIN] = sus;
+          v.p[SID_PARAM_RELEASE] = r;
+          CAPTURE(a);
+          CAPTURE(d);
+          CAPTURE(sus);
+          CAPTURE(r);
+          NEED(v.draw(SID_VIEW_ENVELOPE) == ViewStatus::Ok);
+          Drawing dr;
+          v.host.replay(dr);
+          NEED(dr.curves.size() == 1u);
+          const std::vector<float>& x = dr.curve_x.at(0);
+          const std::vector<float>& y = dr.curve_y.at(0);
+          // the five exact corners (the segments are linear), x in ms
+          CHECK(x.size() == 5u);
+          CHECK(y.size() == 5u);
+          if (x.size() != 5u || y.size() != 5u) {
+            continue;
+          }
+          CHECK(x.front() == 0.0f);
+          bool ascending = true;
+          for (std::size_t i = 1; i < x.size(); ++i) {
+            ascending = ascending && x[i] >= x[i - 1];
+          }
+          CHECK(ascending);
+          for (float yi : y) {
+            CHECK(yi >= 0.0f);
+            CHECK(yi <= 1.0f);
+          }
+          // the attack's end is sampled, at the peak: a 2 ms attack (index 0) in a 24 s note (decay index 15) is not stepped over
+          const double ta = kAttackTable[static_cast<std::size_t>(a)];
+          bool peak = false;
+          for (std::size_t i = 0; i < x.size(); ++i) {
+            if (std::fabs(x[i] - ta) <= 1e-3 && std::fabs(y[i] - 1.0f) <= 1e-4f) {
+              peak = true;
+            }
+          }
+          CHECK(peak);
+          float top = 0.0f;
+          for (float yi : y) {
+            top = std::max(top, yi);
+          }
+          CHECK(std::fabs(top - 1.0f) <= 1e-4f);
+          CHECK(std::fabs(y.back() - 0.0f) <= 1e-3f);  // the release ends at zero
+        }
+      }
+    }
+  }
+}
+
 TEST_CASE("sid views: the wave view draws the saw, the triangle, the pulse at its width, the noise and the combined tables as they are, and names them") {
   Views v;
   NEED(v.ok);
   const int w = 380, h = 100;
-  const int left = 6, right = w - 6, top = 26, bottom = h - 6;
+  const int left = 9, right = w - 10, top = 28, bottom = h - 9;  // the trace area inside the frame (o3p_wave_frame: outline from row 20, trace from row 28)
   const double period = (right - left) / 2;
   const char* names[8] = {"SAW", "TRIANGLE", "PULSE", "NOISE", "SAW+TRI", "PULSE+SAW", "PULSE+TRI", "P+SAW+TRI"};
   for (std::uint32_t wave = 0; wave < 8; ++wave) {
@@ -1640,12 +1706,22 @@ TEST_CASE("sid views: the wave view draws the saw, the triangle, the pulse at it
     NEED(v.draw(SID_VIEW_WAVE, w, h) == ViewStatus::Ok);
     Drawing dr;
     v.host.replay(dr);
-    NEED(dr.texts.size() == 1u);
-    CHECK(dr.texts[0].s == names[wave]);
+    NEED(!dr.texts.empty());
+    CHECK(dr.texts[0].s == names[wave]);  // the name first, at the left; the waves with a pulse add its width on the right
+    CHECK(dr.texts[0].face == O3M_FACE_LABEL);
+    CHECK((dr.texts[0].x == 4 && dr.texts[0].y == 0));
+    CHECK(dr.texts.size() == (wave == kPulse || wave >= kPulseSaw ? 2u : 1u));
     NEED(dr.polys.size() == 1u);
     CHECK(dr.polys[0].color == O3M_COLOR_INSTR);
-    NEED(dr.rects.size() == 1u);  // the zero line across the middle
-    CHECK(dr.rects[0].y == (top + bottom) / 2);
+    // the rects: the frame's four edges, the zero line across the middle (one pixel, inset 2 from each side), and the pulse's two tinted stretches
+    const Drawing::Rect* zero = nullptr;
+    for (const Drawing::Rect& r : dr.rects) {
+      if (r.h == 1 && r.w == w - 4 && r.x == 2) {
+        zero = &r;
+      }
+    }
+    NEED(zero != nullptr);
+    CHECK(zero->y == (top + bottom) / 2);
     CHECK(dr.polys[0].xy.size() <= 2u * 97u);
   }
   // the pulse at 10, 50 and 90 %: the first high stretch is the width x one period wide, at the top
@@ -1724,7 +1800,7 @@ TEST_CASE("sid views: the wave view draws the saw, the triangle, the pulse at it
   CHECK(at_bottom > 97u / 2u);  // three quarters of each period is the pulse's low
 }
 
-TEST_CASE("sid views: OS-BUG-SIDWAVELABEL the wave's name sits above the trace, in the real Data face (10 x 20), for every wave and the pulse widths") {
+TEST_CASE("sid views: OS-BUG-SIDWAVELABEL the wave's name sits above the trace and its frame, in the Label face (8 x 16), for every wave and the pulse widths") {
   Views v;
   NEED(v.ok);
   o3os::module::ViewHost::Metrics m;  // the theme's faces: Display 16 x 32, Data 10 x 20, Label 8 x 16, Micro 6 x 12
@@ -1742,16 +1818,24 @@ TEST_CASE("sid views: OS-BUG-SIDWAVELABEL the wave's name sits above the trace, 
       NEED(v.draw(SID_VIEW_WAVE, 380, 100) == ViewStatus::Ok);
       Drawing dr;
       v.host.replay(dr);
-      NEED(dr.texts.size() == 1u);
+      NEED(!dr.texts.empty());
       NEED(dr.polys.size() == 1u);
-      NEED(dr.rects.size() == 1u);
+      const Drawing::Rect* zero = nullptr;
+      for (const Drawing::Rect& r : dr.rects) {
+        if (r.h == 1 && r.w == 380 - 4 && r.x == 2) {
+          zero = &r;
+        }
+      }
+      NEED(zero != nullptr);
+      CHECK(dr.texts[0].face == O3M_FACE_LABEL);
       const int text_bottom = dr.texts[0].y + ch[dr.texts[0].face];
       int trace_top = 1 << 20;
       for (std::size_t k = 1; k < dr.polys[0].xy.size(); k += 2) {
         trace_top = std::min<int>(trace_top, dr.polys[0].xy[k]);
       }
       CHECK(text_bottom < trace_top);  // no row of the name lies on the trace's rows
-      CHECK(text_bottom < dr.rects[0].y);
+      CHECK(text_bottom <= 20);  // above the frame, which starts at row 20
+      CHECK(text_bottom < zero->y);
     }
   }
 }
@@ -1768,25 +1852,29 @@ TEST_CASE("sid views: the envelope curve is the C64 table's times in order, the 
   v.host.replay(dr);
   NEED(dr.curves.size() == 1u);
   const CurveCall& c = dr.curves[0];
+  const std::vector<float>& x = dr.curve_x[0];
   const std::vector<float>& y = dr.curve_y[0];
-  NEED(y.size() == 64u);
+  NEED(y.size() == 5u);  // the five exact corners
+  NEED(x.size() == 5u);  // x in ms
   const double sus = 8.0 / 15.0;
   const double ta = 250.0, td = 750.0 * (1.0 - sus), tr = 1500.0 * sus;
   const double hold = std::min(1000.0, std::max(50.0, 0.25 * (ta + td + tr)));
   const double total = ta + td + hold + tr;
-  CHECK(c.x_hi == doctest::Approx(static_cast<float>(total * 0.001)).epsilon(1e-4));
-  CHECK((c.x_lo == 0.0f && c.y_lo == 0.0f && c.y_hi == 1.0f));
-  CHECK((c.flags & O3M_CURVE_AXES) != 0u);
+  CHECK(x.back() == doctest::Approx(static_cast<float>(total)).epsilon(1e-4));
+  CHECK((c.x_lo <= 0.0f && c.y_lo <= 0.0f && c.y_hi >= 1.0f));  // the plot's ranges, extended over the canvas so that a plot pixel is exact
+  CHECK((c.flags & O3M_CURVE_AXES) == 0u);                        // the OS draws the grid and the axes: the kit does
+  CHECK((c.flags & O3M_CURVE_FILL) != 0u);
   CHECK(y.front() == 0.0f);
   CHECK(y.back() == doctest::Approx(0.0f).epsilon(1e-4).scale(1.0));
   for (std::size_t i = 0; i < y.size(); ++i) {
-    const double t = total * static_cast<double>(i) / 63.0;
+    // the sample's time: the curve's own x when it has one, evenly spaced over x_lo..x_hi otherwise
+    const double t = static_cast<double>(x[i]);
     double want;
-    if (t < ta) {
+    if (t < ta - 1e-3) {
       want = t / ta;
-    } else if (t < ta + td) {
+    } else if (t < ta + td - 1e-3) {
       want = 1.0 - (1.0 - sus) * (t - ta) / td;
-    } else if (t < ta + td + hold) {
+    } else if (t < ta + td + hold - 1e-3) {
       want = sus;
     } else {
       want = sus * (1.0 - (t - ta - td - hold) / tr);
@@ -1829,18 +1917,25 @@ TEST_CASE("sid views: the filter view draws the response of the mix at the cutof
           worst = std::max(worst, v.host.words());
           Drawing dr;
           v.host.replay(dr);
+          if (mode == 0.0f) {  // OFF: no response, a dim bypass line and its word
+            CHECK(dr.curves.empty());
+            bool word = false;
+            for (const Drawing::Text& t : dr.texts) {
+              word = word || t.s == "FILTER OFF: BYPASS";
+            }
+            CHECK(word);
+            continue;
+          }
           NEED(dr.curves.size() == 1u);
           const CurveCall& c = dr.curves[0];
           const std::vector<float>& y = dr.curve_y[0];
           NEED(y.size() == 97u);
-          CHECK((c.x_lo == 20.0f && c.x_hi == 20000.0f && c.y_lo == -48.0f && c.y_hi == 24.0f));
+          CHECK((c.x_lo <= 20.01f && c.x_hi >= 19990.0f && c.y_lo <= -48.0f && c.y_hi >= 24.0f));  // the plot's ranges, extended over the canvas (the plot starts at its left edge: equal up to the float round-off)
+          CHECK((c.flags & O3M_CURVE_AXES) == 0u);
           for (float d : y) {
             CHECK(std::isfinite(d));
             CHECK(d >= -48.0001f);
             CHECK(d <= 24.0001f);
-            if (mode == 0.0f) {
-              CHECK(d == 0.0f);
-            }
           }
           // the middle point is at the cutoff: the low pass at Resonance 0 is -3 dB there, resonance 15 peaks (clipped at the plot's top), the notch is at the floor
           if (mode == 1.0f && res == 0.0f) {
@@ -1852,14 +1947,14 @@ TEST_CASE("sid views: the filter view draws the response of the mix at the cutof
           if (mode == 4.0f) {
             CHECK(y[48] < -40.0f);
           }
-          CHECK(dr.texts.size() == 1u);
+          CHECK(!dr.texts.empty());
         }
       }
     }
   }
   MESSAGE("sid views: the filter view at most " << worst << " estimated words");
-  CHECK(worst <= 230u);
-  CHECK(worst_wave_env + worst <= 690u);  // the three views of the page share 700 words (the TB-303's two use 688)
+  CHECK(worst <= 340u);                    // measured max 327: two fills of 97 points, the grid, the axis, the marker and its labels
+  CHECK(worst_wave_env + worst <= 660u);  // the three views of the page share 700 words with the page's own
   // at the smallest canvas, and with hostile values
   v.p[SID_PARAM_MODE] = 7.0f;
   v.p[SID_PARAM_CUTOFF] = std::numeric_limits<float>::quiet_NaN();
@@ -1944,4 +2039,182 @@ TEST_CASE("sid: a note with LEGATO | RAMP over a sounding one keeps the envelope
   const std::vector<float> t = h.inst.render(22050);
   CHECK(frequency(t.data(), t.size()) == doctest::Approx(hz_of_note(60)).epsilon(5e-4));
   CHECK(peak(t, 0, t.size()) > 0.1f);
+}
+
+namespace {
+
+// The filter view's curve with its x series (Drawing drops the x pointer).
+struct CurveGrab final : ViewSink {
+  std::vector<float> x, y;
+  std::uint8_t flags = 0;
+  float x_lo = 0.0f, x_hi = 0.0f, y_lo = 0.0f, y_hi = 0.0f;
+  void fill(int, int, int, int, std::uint8_t) noexcept override {}
+  void text(int, int, const char*, std::uint8_t, std::uint8_t) noexcept override {}
+  void polyline(const std::int16_t*, std::uint32_t, std::uint8_t) noexcept override {}
+  void curve(const CurveCall& c) noexcept override {
+    if (c.x != nullptr) {
+      x.assign(c.x, c.x + c.n);
+    }
+    y.assign(c.y, c.y + c.n);
+    flags = c.flags;
+    x_lo = c.x_lo;
+    x_hi = c.x_hi;
+    y_lo = c.y_lo;
+    y_hi = c.y_hi;
+  }
+};
+
+}  // namespace
+
+TEST_CASE("sid views: the filter curve covers the plot's whole frequency range and holds the model's cutoff, for the extremes of the knobs") {
+  Views v;
+  NEED(v.ok);
+  for (float model : {0.0f, 1.0f}) {
+    for (float mode : {1.0f, 2.0f, 3.0f, 4.0f}) {  // LP, BP, HP, notch
+      for (float cut : {0.0f, 50.0f, 100.0f}) {
+        for (float res : {0.0f, 7.0f, 15.0f}) {
+          v.p[SID_PARAM_MODEL] = model;
+          v.p[SID_PARAM_MODE] = mode;
+          v.p[SID_PARAM_CUTOFF] = cut;
+          v.p[SID_PARAM_RESONANCE] = res;
+          CAPTURE(model);
+          CAPTURE(mode);
+          CAPTURE(cut);
+          CAPTURE(res);
+          NEED(v.draw(SID_VIEW_FILTER) == ViewStatus::Ok);
+          CurveGrab g;
+          v.host.replay(g);
+          NEED(g.x.size() == 97u);
+          NEED(g.y.size() == g.x.size());
+          CHECK(g.x.front() == 20.0f);     // the curve starts at the plot's left edge
+          CHECK(g.x.back() == 20000.0f);    // and ends at its right edge
+          for (std::size_t i = 1; i < g.x.size(); ++i) {
+            CHECK(g.x[i] >= g.x[i - 1]);    // non-decreasing
+          }
+          const double fc = curve_hz(static_cast<std::uint32_t>(model), static_cast<double>(cut));
+          if (fc >= 20.0 && fc <= 20000.0) {
+            bool at_cutoff = false;
+            for (float x : g.x) {
+              if (std::fabs(static_cast<double>(x) - fc) <= 0.01) {
+                at_cutoff = true;
+              }
+            }
+            CHECK(at_cutoff);
+          }
+          for (float d : g.y) {
+            CHECK(std::isfinite(d));
+            CHECK(d >= -48.0f);
+            CHECK(d <= 24.0f);
+          }
+        }
+      }
+    }
+  }
+  // Mode OFF still draws its flat line over the whole range
+  v.p[SID_PARAM_MODE] = 0.0f;
+  v.p[SID_PARAM_MODEL] = 1.0f;
+  v.p[SID_PARAM_CUTOFF] = 50.0f;
+  v.p[SID_PARAM_RESONANCE] = 7.0f;
+  NEED(v.draw(SID_VIEW_FILTER) == ViewStatus::Ok);
+  CurveGrab off;
+  v.host.replay(off);
+  CHECK(off.x.empty());  // a bypass line, not a response
+  CHECK(off.y.empty());
+}
+
+// Review finding: with Sustain 15 the decay segment has no length; lighting it must light nothing, not the whole curve.
+TEST_CASE("sid views: a decay with no length lights nothing") {
+  Views v;
+  NEED(v.ok);
+  for (float sus : {0.0f, 15.0f}) {
+    v.p[SID_PARAM_SUSTAIN] = sus;
+    NEED(v.draw(SID_VIEW_ENVELOPE, 380, 100, kViewMaxWords, 1u + SID_PARAM_DECAY) == ViewStatus::Ok);
+    Drawing dr;
+    v.host.replay(dr);
+    unsigned bright = 0;
+    for (const Drawing::Poly& poly : dr.polys) {
+      bright += poly.color == O3M_COLOR_TEXT ? 1u : 0u;
+    }
+    CAPTURE(sus);
+    if (sus == 15.0f) {
+      CHECK(bright == 0u);
+    } else {
+      CHECK(bright == 2u);  // the thick highlight: two polylines
+    }
+  }
+}
+
+TEST_CASE("sid views: the cursor's parameter lights its own mark: the pulse width's edges, the filter's cutoff and resonance, the envelope's segment") {
+  Views v;
+  NEED(v.ok);
+  const auto accent_rects = [](const Drawing& d) {
+    std::size_t n = 0;
+    for (const Drawing::Rect& r : d.rects) {
+      n += r.color == O3M_COLOR_ACCENT ? 1u : 0u;
+    }
+    return n;
+  };
+  // the pulse width: no cursor, nothing accent; on it, the PW text and both falling edges
+  v.p[SID_PARAM_WAVE] = static_cast<float>(kPulse);
+  v.p[SID_PARAM_PULSE_WIDTH] = 30.0f;
+  NEED(v.draw(SID_VIEW_WAVE) == ViewStatus::Ok);
+  Drawing plain;
+  v.host.replay(plain);
+  CHECK(accent_rects(plain) == 0u);
+  NEED(plain.texts.size() == 2u);
+  CHECK(plain.texts[1].s == "PW 30%");
+  CHECK(plain.texts[1].color == O3M_COLOR_TEXT_DIM);
+  NEED(v.draw(SID_VIEW_WAVE, 380, 100, kViewMaxWords, 1u + SID_PARAM_PULSE_WIDTH) == ViewStatus::Ok);
+  Drawing hot;
+  v.host.replay(hot);
+  CHECK(accent_rects(hot) == 2u);
+  NEED(hot.texts.size() == 2u);
+  CHECK(hot.texts[1].color == O3M_COLOR_ACCENT);
+  // the filter: the cutoff's marker is 7 px (lit) instead of 5, the resonance label is in the text colour
+  v.p[SID_PARAM_MODE] = 1.0f;
+  v.p[SID_PARAM_CUTOFF] = 50.0f;
+  v.p[SID_PARAM_RESONANCE] = 8.0f;
+  const auto marker_w = [](const Drawing& d) {
+    int w = 0;
+    for (const Drawing::Rect& r : d.rects) {
+      if (r.color == O3M_COLOR_INSTR && r.w == r.h && (r.w == 5 || r.w == 7)) {
+        w = r.w;
+      }
+    }
+    return w;
+  };
+  NEED(v.draw(SID_VIEW_FILTER) == ViewStatus::Ok);
+  Drawing f0;
+  v.host.replay(f0);
+  CHECK(marker_w(f0) == 5);
+  NEED(v.draw(SID_VIEW_FILTER, 380, 100, kViewMaxWords, 1u + SID_PARAM_CUTOFF) == ViewStatus::Ok);
+  Drawing f1;
+  v.host.replay(f1);
+  CHECK(marker_w(f1) == 7);
+  NEED(v.draw(SID_VIEW_FILTER, 380, 100, kViewMaxWords, 1u + SID_PARAM_RESONANCE) == ViewStatus::Ok);
+  Drawing f2;
+  v.host.replay(f2);
+  CHECK(marker_w(f2) == 5);
+  bool q_lit = false;
+  for (const Drawing::Text& t : f2.texts) {
+    q_lit = q_lit || (t.s.rfind("Q +", 0) == 0 && t.color == O3M_COLOR_TEXT);
+  }
+  CHECK(q_lit);
+  // the envelope: the segment under the cursor is drawn again in the text colour (a polyline of its own)
+  NEED(v.draw(SID_VIEW_ENVELOPE) == ViewStatus::Ok);
+  Drawing e0;
+  v.host.replay(e0);
+  std::size_t text_lines = 0;
+  for (const Drawing::Poly& p : e0.polys) {
+    text_lines += p.color == O3M_COLOR_TEXT ? 1u : 0u;
+  }
+  CHECK(text_lines == 0u);
+  NEED(v.draw(SID_VIEW_ENVELOPE, 380, 100, kViewMaxWords, 1u + SID_PARAM_DECAY) == ViewStatus::Ok);
+  Drawing e1;
+  v.host.replay(e1);
+  text_lines = 0;
+  for (const Drawing::Poly& p : e1.polys) {
+    text_lines += p.color == O3M_COLOR_TEXT ? 1u : 0u;
+  }
+  CHECK(text_lines >= 1u);
 }

@@ -3,6 +3,7 @@
 // The SID module (OS-SID): the descriptor and the glue around sid_dsp.h (the voice), and the two views. Written from scratch against the SDK (module/sdk/o3module.h); the descriptor, the
 // parameter table and the view ids come from module.json through sid_gen.h (tools/o3m_gen.py). One mono voice an instance.
 #include <o3module.h>
+#include <o3m_plot.h>
 
 #include "sid_dsp.h"
 #include "sid_gen.h"
@@ -63,14 +64,24 @@ void draw_wave(o3m_canvas* c, const float* p) {
   const uint32_t wave = whole(p[SID_PARAM_WAVE], 7.0f);
   const uint32_t model = whole(p[SID_PARAM_MODEL], 1.0f);
   const float pw = clampf(p[SID_PARAM_PULSE_WIDTH], 1.0f, 99.0f) * 0.01f;
-  // The name takes the rows 3..22 (the Data face is 20 pixels high); the trace starts below it, so that the first edge never runs through the letters.
-  const int32_t left = 6, right = c->width - 6, top = 26, bottom = c->height - 6;
-  if (right - left < 16 || bottom - top < 8) {
+  const bool has_pulse = wave == sid::kPulse || wave >= sid::kPulseSaw;
+  const bool width_edit = has_pulse && o3p_focus(c) == static_cast<int32_t>(SID_PARAM_PULSE_WIDTH);  // the cursor is on the width: its edges are marked
+  // the name on the left, the pulse width on the right when the wave has one, the oscillator frame under them: the trace is inset so that its first and last edges never sit on the frame
+  api->text(c, 4, 0, sid_labels_wave[wave], O3M_FACE_LABEL, O3M_COLOR_TEXT);
+  if (has_pulse) {
+    char txt[12];
+    uint32_t n = o3p_strcpy(txt, "PW ");
+    n += o3p_utoa(txt + n, whole(p[SID_PARAM_PULSE_WIDTH], 99.0f));
+    txt[n++] = '%';
+    txt[n] = '\0';
+    api->text(c, c->width - 4 - api->text_width(c, txt, O3M_FACE_LABEL), 0, txt, O3M_FACE_LABEL, width_edit ? O3M_COLOR_ACCENT : O3M_COLOR_TEXT_DIM);
+  }
+  o3p_frame f;
+  if (!o3p_wave_frame(c, &f, o3p_face_h(c, O3M_FACE_LABEL) + 4)) {
     return;
   }
+  const int32_t left = f.x0, right = f.x1, top = f.y0, bottom = f.y1;
   const int32_t mid = (top + bottom) / 2;
-  api->rect(c, left, mid, right - left, 1, O3M_COLOR_EMPTY);
-  api->text(c, left, 3, sid_labels_wave[wave], O3M_FACE_DATA, O3M_COLOR_TEXT);
   int16_t xy[2u * (2u * kNoiseSteps + 1u)];
   uint32_t n = 0;
   const auto pt = [&](int32_t x, int32_t y) {
@@ -79,6 +90,7 @@ void draw_wave(o3m_canvas* c, const float* p) {
   };
   const int32_t span = right - left;
   const int32_t period = span / 2;  // two periods
+  int32_t edge[2] = {-1, -1};       // the pulse's falling edges
   if (wave == sid::kSaw) {
     pt(left, bottom);
     pt(left + period, top);
@@ -92,12 +104,16 @@ void draw_wave(o3m_canvas* c, const float* p) {
     pt(right, top);
   } else if (wave == sid::kPulse) {
     const int32_t dw = static_cast<int32_t>(static_cast<float>(period) * pw);
+    for (int32_t k = 0; k < 2; ++k) {  // the high part of each period is tinted: the width is an area as well as an edge
+      api->rect(c, left + k * period + 1, top + 1, dw > 1 ? dw - 1 : 1, mid - top - 1, O3M_COLOR_EMPTY);
+    }
     pt(left, bottom);
     for (int32_t k = 0; k < 2; ++k) {
       const int32_t x0 = left + k * period;
       pt(x0, top);
       pt(x0 + dw, top);
       pt(x0 + dw, bottom);
+      edge[k] = x0 + dw;
       if (k == 0) {
         pt(x0 + period, bottom);
       }
@@ -123,8 +139,21 @@ void draw_wave(o3m_canvas* c, const float* p) {
     }
   }
   api->polyline(c, xy, n / 2u, O3M_COLOR_INSTR);
+  if (width_edit) {
+    if (edge[0] >= 0) {  // the pulse: both falling edges thick in the accent colour
+      for (int32_t k = 0; k < 2; ++k) {
+        api->rect(c, edge[k] - 1, top, 3, bottom - top + 1, O3M_COLOR_ACCENT);
+      }
+    } else {  // a combined wave: the gate's edge, at the width of each period
+      for (int32_t k = 0; k < 2; ++k) {
+        api->rect(c, left + k * period + static_cast<int32_t>(static_cast<float>(period) * pw) - 1, top, 3, bottom - top + 1, O3M_COLOR_ACCENT);
+      }
+    }
+  }
 }
 
+// The envelope the voice runs, in the family's language (o3m_plot.h): the C64 table's times for the A, D and R values, so the axis says what the 4-bit values mean; a frame with a time axis (ms, s from
+// five seconds), the key-up line, the curve thick, the points A, D, S, R and the segment the cursor edits in the text colour. The segments are linear: five exact corners.
 void draw_envelope(o3m_canvas* c, const float* p) {
   const uint32_t a = whole(p[SID_PARAM_ATTACK], 15.0f);
   const uint32_t d = whole(p[SID_PARAM_DECAY], 15.0f);
@@ -139,24 +168,28 @@ void draw_envelope(o3m_canvas* c, const float* p) {
   hold = hold < 50.0f ? 50.0f : (hold > 1000.0f ? 1000.0f : hold);
   const float t_off = ta + td + hold;  // the note ends here (ms)
   const float total = t_off + (tr > 1.0f ? tr : 1.0f);
-  float y[kEnvPoints];
-  for (uint32_t i = 0; i < kEnvPoints; ++i) {
-    const float t = total * static_cast<float>(i) / static_cast<float>(kEnvPoints - 1u);
-    float level;
-    if (t < ta) {
-      level = t / ta;
-    } else if (t < ta + td) {
-      level = 1.0f - (1.0f - sus) * (t - ta) / td;  // (td > 0 here)
-    } else if (t < t_off) {
-      level = sus;
-    } else {
-      level = sus * (1.0f - (t - t_off) / (total - t_off));
-    }
-    y[i] = clampf(level, 0.0f, 1.0f);
+  const int32_t focus = o3p_focus(c);
+  o3p_frame f;
+  if (!o3p_time_plot(c, &f, o3p_face_h(c, O3M_FACE_LABEL) + 6, total)) {
+    return;
   }
-  o3m_curve curve;
-  o3m_curve_set(&curve, nullptr, y, kEnvPoints, O3M_AXIS_LINEAR, O3M_AXIS_LINEAR, 0.0f, total * 0.001f, 0.0f, 1.0f, O3M_CURVE_AXES | O3M_CURVE_FILL, O3M_COLOR_VOL);
-  c->draw->curve(c, &curve);
+  o3p_time_grid(c, &f, total);
+  const float t[5] = {0.0f, ta, ta + td, t_off, total};
+  const float y[5] = {0.0f, 1.0f, sus, sus, 0.0f};
+  o3p_fill(c, &f, total, t, y, 5, O3M_COLOR_VOL);
+  o3p_time_axis(c, &f, total, t_off, 4, 1);
+  const int32_t hot = focus == static_cast<int32_t>(SID_PARAM_ATTACK) ? 0 : (focus == static_cast<int32_t>(SID_PARAM_DECAY) ? 1 : (focus == static_cast<int32_t>(SID_PARAM_SUSTAIN) ? 2 : (focus == static_cast<int32_t>(SID_PARAM_RELEASE) ? 3 : -1)));
+  o3p_series(c, &f, total, t, y, 5, O3M_COLOR_VOL, 1, 0.0f, 0.0f);
+  if (hot >= 0 && t[hot + 1] > t[hot]) {  // the segment the cursor edits, over the curve in the text colour (none when it has no length)
+    o3p_series(c, &f, total, t, y, 5, O3M_COLOR_TEXT, 1, t[hot], t[hot + 1]);
+  }
+  static const char* const kPhase[4] = {"A", "D", "S", "R"};
+  for (uint32_t k = 0; k < 4u; ++k) {
+    if (k == 1u && td < 0.02f * total) {
+      continue;  // no decay to speak of: D falls on A
+    }
+    o3p_phase_mark(c, &f, total, t[k + 1u], y[k + 1u], O3M_COLOR_VOL, kPhase[k], hot == static_cast<int32_t>(k), k == 0u ? O3P_BELOW_RIGHT : (k == 2u ? O3P_ABOVE_LEFT : O3P_ABOVE_RIGHT));
+  }
 }
 
 // 2^x and log2(x) for the filter view (a canvas carries no host table): the Taylor series of 2^f on 0..1 (error below 2e-6), and log2 by the exponent and the series of atanh on the mantissa (error below 3e-6).
@@ -177,6 +210,28 @@ float flog2(float x) {  // x > 0
   return static_cast<float>(static_cast<int32_t>(b >> 23) - 127) + 2.8853901f * t * (1.0f + t2 * (0.33333333f + t2 * (0.2f + t2 * 0.14285714f)));
 }
 
+// Ascending frequencies f[0..n-1] spanning the plot's whole range with the cutoff at the middle: f[0] == lo, f[n-1] == hi, f[m] == fc exactly (m = n/2), crowded round fc
+// (a resonant peak is a few percent wide): left of it fc * 2^(log2(lo/fc) * a^1.6), right of it fc * 2^(log2(hi/fc) * a^1.6), a running 1 -> 0 on the left and 0 -> 1 on the
+// right. A half is empty when fc sits on an edge (lo or hi): the repeated points are fine, the series stays non-decreasing.
+void response_grid(float* f, uint32_t n, float fc, float lo, float hi) {
+  fc = clampf(fc, lo, hi);
+  const uint32_t m = n / 2u;
+  const float l2 = flog2(lo / fc);  // <= 0
+  const float h2 = flog2(hi / fc);  // >= 0
+  for (uint32_t i = 0; i < n; ++i) {
+    if (i <= m) {
+      const float a = static_cast<float>(m - i) / static_cast<float>(m);  // 1 .. 0
+      f[i] = fc * fexp2(l2 * (a == 0.0f ? 0.0f : fexp2(1.6f * flog2(a))));
+    } else {
+      const float a = static_cast<float>(i - m) / static_cast<float>(n - 1u - m);  // 0 .. 1
+      f[i] = fc * fexp2(h2 * (a == 0.0f ? 0.0f : fexp2(1.6f * flog2(a))));
+    }
+  }
+  f[0] = lo;
+  f[n - 1u] = hi;
+  f[m] = fc;
+}
+
 // FILTER: the magnitude of the mix of low, band and high pass at the cutoff the knob says (the key's and the envelope's shifts are not drawn), 20 Hz to 20 kHz, -48 to +24 dB, 97 points
 // crowded round the cutoff (a resonant peak is a few percent wide). The page's three views share 700 estimated display-list words (wave 122, envelope 339, this one 217: 678), so the curve has
 // no axes (they cost 200 words) and only 97 points. With w = f / fc and the damping k the three responses share the denominator (1 - w^2) + j k w; the numerator is
@@ -184,6 +239,7 @@ float flog2(float x) {  // x > 0
 constexpr uint32_t kFilterPoints = 97;  // odd: the middle point is exactly the cutoff
 
 void draw_filter(o3m_canvas* c, const float* p) {
+  const o3m_draw_api* api = c->draw;
   const uint32_t mode = whole(p[SID_PARAM_MODE], 7.0f);
   const uint32_t model = whole(p[SID_PARAM_MODEL], 1.0f);
   const float cut = clampf(p[SID_PARAM_CUTOFF], 0.0f, 100.0f) * 0.01f;
@@ -193,28 +249,53 @@ void draw_filter(o3m_canvas* c, const float* p) {
   const float k = 1.41421356f * fexp2(-res * 0.28814f);
   const uint32_t bits = sid::kModeBits[mode];
   const float lp = static_cast<float>(bits & 1u), bp = static_cast<float>((bits >> 1) & 1u), hp = static_cast<float>((bits >> 2) & 1u);
-  const float lo = 20.0f, hi = 20000.0f;
+  const float lo = 20.0f, hi = 20000.0f, db_lo = -48.0f, db_hi = 24.0f;
+  const int32_t focus = o3p_focus(c);
+  const bool off = mode == 0u;
+  // the header: the mode on the left (dim when the filter is off), the resonance on the right
+  api->text(c, 4, 0, sid_labels_mode[mode], O3M_FACE_LABEL, off ? O3M_COLOR_TEXT_DIM : O3M_COLOR_TEXT);
+  o3p_frame f;
+  if (!o3p_freq_plot(c, &f, o3p_face_h(c, O3M_FACE_LABEL) + 4)) {
+    return;
+  }
+  o3p_freq_grid(c, &f, lo, hi, db_lo, db_hi);
+  if (off) {  // bypass: the flat 0 dB pass in the dim colour, no fill, no cutoff to mark
+    const int32_t y0 = o3p_db_y(&f, db_lo, db_hi, 0.0f);
+    api->rect(c, f.x0, y0 - 1, f.x1 - f.x0 + 1, 3, O3M_COLOR_TEXT_DIM);
+    o3p_freq_axis(c, &f, lo, hi, 0);
+    api->text(c, (f.x0 + f.x1 - api->text_width(c, "FILTER OFF: BYPASS", O3M_FACE_LABEL)) / 2, y0 + 8, "FILTER OFF: BYPASS", O3M_FACE_LABEL, O3M_COLOR_TEXT_DIM);
+    return;
+  }
   float fx[kFilterPoints];
   float db[kFilterPoints];
+  // The frequencies span the plot's whole range for every cutoff, crowded round the cutoff (a resonant peak is a few percent wide): response_grid puts lo, hi and fc on the grid.
+  response_grid(fx, kFilterPoints, fc, lo, hi);
+  float peak = -48.0f;
   for (uint32_t i = 0; i < kFilterPoints; ++i) {
-    const float t = 2.0f * static_cast<float>(i) / static_cast<float>(kFilterPoints - 1u) - 1.0f;  // -1 .. 1
-    const float f = clampf(fc * fexp2(5.5f * t * (t < 0.0f ? -t : t)), lo, hi);
-    fx[i] = f;
-    if (mode == 0u) {
-      db[i] = 0.0f;
-      continue;
-    }
-    const float w = f / fc;
+    const float w = fx[i] / fc;
     const float w2 = w * w;
     const float re = lp - hp * w2, im = bp * k * w;
     const float den = (1.0f - w2) * (1.0f - w2) + k * k * w2;
     const float m2 = (re * re + im * im) / den;
-    db[i] = clampf(3.0103f * flog2(m2 > 1e-12f ? m2 : 1e-12f), -48.0f, 24.0f);
+    db[i] = clampf(3.0103f * flog2(m2 > 1e-12f ? m2 : 1e-12f), db_lo, db_hi);
+    peak = db[i] > peak ? db[i] : peak;
   }
-  o3m_curve curve;
-  o3m_curve_set(&curve, fx, db, kFilterPoints, O3M_AXIS_LOG_FREQ, O3M_AXIS_DB, lo, hi, -48.0f, 24.0f, O3M_CURVE_FILL, O3M_COLOR_INSTR);
-  c->draw->curve(c, &curve);
-  c->draw->text(c, 6, 3, sid_labels_mode[mode], O3M_FACE_DATA, O3M_COLOR_TEXT);
+  o3p_curve(c, &f, O3M_AXIS_LOG_FREQ, O3M_AXIS_DB, lo, hi, db_lo, db_hi, fx, db, kFilterPoints, O3M_COLOR_INSTR, 1);
+  o3p_freq_axis(c, &f, lo, hi, 1);
+  // the thick line over the fill, then the cutoff (a marked point with its value) and, when the cursor is on the resonance or the peak is clear of the pass, the peak's height
+  char txt[16];
+  txt[o3p_hz_text(txt, fc)] = '\0';
+  const int32_t cx = o3p_hz_x(&f, lo, hi, fc), cy = o3p_db_y(&f, db_lo, db_hi, db[kFilterPoints / 2u]);
+  o3p_marker(c, &f, cx, cy, O3M_COLOR_INSTR, focus == static_cast<int32_t>(SID_PARAM_CUTOFF), txt, peak < 6.0f || bp + hp + lp == 0.0f ? 1 : 0);
+  const bool res_hot = focus == static_cast<int32_t>(SID_PARAM_RESONANCE);
+  if (peak >= 3.0f || res_hot) {
+    char rt[12];
+    uint32_t n = o3p_strcpy(rt, "Q +");
+    n += o3p_utoa(rt + n, static_cast<uint32_t>(peak > 0.0f ? peak + 0.5f : 0.0f));
+    n += o3p_strcpy(rt + n, " DB");
+    rt[n] = '\0';
+    api->text(c, f.x1 - api->text_width(c, rt, O3M_FACE_MICRO) - 4, f.y0 + 2, rt, O3M_FACE_MICRO, res_hot ? O3M_COLOR_TEXT : O3M_COLOR_TEXT_DIM);
+  }
 }
 
 void view_draw(void*, uint32_t view, o3m_canvas* c) {

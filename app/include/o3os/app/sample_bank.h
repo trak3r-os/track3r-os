@@ -259,6 +259,12 @@ class SampleBank {
   bool amiga_by_rate() const noexcept { return amiga_by_rate_; }
   // The engine rebind_now() gives `in`'s slot.
   std::uint8_t engine_for(unsigned slot, const model::Instrument& in) const noexcept;
+  void follow_position(unsigned slot, bool span) noexcept {
+    if (voices_ != nullptr) {
+      voices_->follow_position(slot, span);
+    }
+  }
+
   bool ready() const noexcept { return voices_ != nullptr && arena_ != nullptr && mem_ != nullptr; }
 
   // ---- What the loaders placed ----

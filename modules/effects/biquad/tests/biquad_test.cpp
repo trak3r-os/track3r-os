@@ -25,6 +25,17 @@ constexpr double kFs = kRate;
 // Resonance in percent for a Q (the module's law: Q = 0.5 * 2^(r / 20)).
 double res_of_q(double q) { return 20.0 * std::log2(q / 0.5); }
 
+// The theme's faces for a ViewHost (Display 16 x 32, Data 10 x 20, Label 8 x 16, Micro 6 x 12): the view lays itself out from the face heights.
+void set_real_faces(ViewHost& views) {
+  ViewHost::Metrics m;
+  const std::int16_t cw[O3M_FACE_COUNT] = {16, 10, 8, 6}, ch[O3M_FACE_COUNT] = {32, 20, 16, 12};
+  for (unsigned f = 0; f < O3M_FACE_COUNT; ++f) {
+    m.cell_w[f] = cw[f];
+    m.cell_h[f] = ch[f];
+  }
+  views.set_metrics(m);
+}
+
 struct Coef {
   double b0, b1, b2, a1, a2;
 };
@@ -522,6 +533,7 @@ TEST_CASE("biquad: the view draws one response curve and the mode's name, under 
   Instance inst;
   NEED(inst.start(*lib.entry));
   ViewHost views;
+  set_real_faces(views);
   const char* const names[4] = {"LOW-PASS", "HIGH-PASS", "BAND-PASS", "NOTCH"};
   for (int mode = 0; mode < 4; ++mode) {
     float p[BIQUAD_PARAM_COUNT];
@@ -535,8 +547,9 @@ TEST_CASE("biquad: the view draws one response curve and the mode's name, under 
     views.replay(d);
     NEED(d.curves.size() == 1u);
     NEED(d.curves[0].n == 40u);
-    NEED(d.texts.size() == 1u);
-    CHECK(d.texts[0].s == names[mode]);
+    NEED(!d.texts.empty());
+    CHECK(d.texts[0].s == names[mode]);  // the mode's name is drawn first
+    CHECK(d.texts[0].face == O3M_FACE_LABEL);
     const std::vector<float>& y = d.curve_y[0];
     for (float v : y) {
       CHECK(std::isfinite(v));
@@ -556,19 +569,154 @@ TEST_CASE("biquad: the view draws one response curve and the mode's name, under 
       CHECK(lo < y.front() - 10.0f);
     }
   }
-  // the drawn curve agrees with the reference at the points it has
+  // the drawn curve agrees with the reference at the points it has (the x the curve really carries, not a uniform grid)
   float p[BIQUAD_PARAM_COUNT] = {1.0f, 2000.0f, static_cast<float>(res_of_q(4.0)), 100.0f};
   NEED(views.draw(*lib.entry, inst.state, 1, 0, 380, 140, p, BIQUAD_PARAM_COUNT) == ViewStatus::Ok);
   Drawing d;
   views.replay(d);
+  NEED(d.curve_x.size() == 1u);
+  NEED(d.curve_x[0].size() == 40u);
   const Coef ref = reference(1, 2000.0, 4.0, 1.0);
-  const double step = std::log2(1000.0) / 39.0;
-  for (int i = 0; i < 40; ++i) {
-    const double f = 20.0 * std::exp2(step * i);
+  for (std::size_t i = 0; i < d.curve_x[0].size(); ++i) {
+    const double f = d.curve_x[0][i];
     const double want = std::max(-48.0, std::min(24.0, db(ref_gain(ref, f))));
     CAPTURE(i);
-    CHECK(std::fabs(d.curve_y[0][static_cast<std::size_t>(i)] - want) < 0.05);
+    CHECK(std::fabs(d.curve_y[0][i] - want) < 0.05);
   }
+}
+
+TEST_CASE("biquad: the response curve puts a point exactly on the cutoff and crowds points around it") {
+  Lib lib;
+  NEED(lib.open(O3M_BIQUAD_HOST_SO));
+  Instance inst;
+  NEED(inst.start(*lib.entry));
+  ViewHost views;
+  for (int mode = 0; mode < 4; ++mode) {
+    for (float fc : {20.0f, 1000.0f, 20000.0f}) {
+      for (float res : {0.0f, 50.0f, 100.0f}) {
+        float p[BIQUAD_PARAM_COUNT];
+        for (std::uint32_t i = 0; i < BIQUAD_PARAM_COUNT; ++i) {
+          p[i] = biquad_params[i].def;
+        }
+        p[BIQUAD_PARAM_MODE] = static_cast<float>(mode);
+        p[BIQUAD_PARAM_CUTOFF] = fc;
+        p[BIQUAD_PARAM_RESONANCE] = res;
+        CAPTURE(mode);
+        CAPTURE(fc);
+        CAPTURE(res);
+        NEED(views.draw(*lib.entry, inst.state, 1, 0, 380, 140, p, BIQUAD_PARAM_COUNT) == ViewStatus::Ok);
+        Drawing d;
+        views.replay(d);
+        NEED(d.curves.size() == 1u);
+        NEED(d.curve_x.size() == 1u);
+        const std::vector<float>& x = d.curve_x[0];
+        const std::vector<float>& y = d.curve_y[0];
+        NEED(x.size() == 40u);
+        CHECK(x.front() == 20.0f);
+        CHECK(x.back() == 20000.0f);
+        for (std::size_t i = 1; i < x.size(); ++i) {
+          CHECK(x[i] >= x[i - 1]);
+        }
+        bool on = false;
+        for (float v : x) {
+          if (std::fabs(v - fc) <= 0.01f) {
+            on = true;
+            break;
+          }
+        }
+        CHECK(on);
+        for (float v : y) {
+          CHECK(std::isfinite(v));
+          CHECK(v >= -48.0f);
+          CHECK(v <= 24.0f);
+        }
+      }
+    }
+  }
+  // a 100 % resonance low-pass at 1000 Hz (Q = 16, a -3 dB width of about 0.09 octave) is not stepped over: the drawn maximum is the reference gain at the cutoff
+  float p[BIQUAD_PARAM_COUNT] = {0.0f, 1000.0f, 100.0f, 100.0f};
+  NEED(views.draw(*lib.entry, inst.state, 1, 0, 380, 140, p, BIQUAD_PARAM_COUNT) == ViewStatus::Ok);
+  Drawing d;
+  views.replay(d);
+  NEED(d.curves.size() == 1u);
+  NEED(d.curve_y[0].size() == 40u);
+  const Coef ref = reference(0, 1000.0, 16.0, 1.0);
+  const double want = std::max(-48.0, std::min(24.0, db(ref_gain(ref, 1000.0))));  // clamped like the view clamps the y axis
+  float top = -1e30f;
+  for (float v : d.curve_y[0]) {
+    top = std::max(top, v);
+  }
+  CAPTURE(want);
+  CAPTURE(top);
+  CHECK(top >= want - 0.05);
+}
+
+TEST_CASE("biquad: the view marks the cutoff with a point on the response and the cursor lights it, and the resonance label follows the cursor") {
+  Lib lib;
+  NEED(lib.open(O3M_BIQUAD_HOST_SO));
+  Instance inst;
+  NEED(inst.start(*lib.entry));
+  ViewHost views;
+  set_real_faces(views);
+  float p[BIQUAD_PARAM_COUNT];
+  for (std::uint32_t i = 0; i < BIQUAD_PARAM_COUNT; ++i) {
+    p[i] = biquad_params[i].def;
+  }
+  p[BIQUAD_PARAM_CUTOFF] = 1000.0f;
+  p[BIQUAD_PARAM_RESONANCE] = 40.0f;
+  constexpr int kW = 380, kH = 140;
+  // the kit's mapping (o3p_hz_x): the plot spans the whole canvas width, the x axis log from 20 Hz to 20000 Hz (the module's kMinHz..kMaxHz)
+  constexpr float kLo = 20.0f, kHi = 20000.0f;
+  const auto freq_x = [](float f) {
+    float t = std::log2(f / kLo) / std::log2(kHi / kLo);
+    t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+    return static_cast<int>(t * static_cast<float>(kW - 1) + 0.5f);
+  };
+  // a marker is two squares: the frame (TEXT when lit, PANE otherwise) and the body in the curve's colour, 5 px (7 when lit)
+  const auto body = [](const Drawing& d) {
+    std::vector<Drawing::Rect> m;
+    for (const Drawing::Rect& r : d.rects) {
+      if (r.color == O3M_COLOR_FX && r.w == r.h && (r.w == 5 || r.w == 7)) {
+        m.push_back(r);
+      }
+    }
+    return m;
+  };
+  const auto q_text = [](const Drawing& d) -> const Drawing::Text* {
+    for (const Drawing::Text& t : d.texts) {
+      if (t.s.rfind("Q ", 0) == 0) {
+        return &t;
+      }
+    }
+    return nullptr;
+  };
+  NEED(views.draw(*lib.entry, inst.state, 1, 0, kW, kH, p, BIQUAD_PARAM_COUNT) == ViewStatus::Ok);
+  Drawing d;
+  views.replay(d);
+  std::vector<Drawing::Rect> m = body(d);
+  NEED(m.size() == 1u);
+  CHECK(m[0].w == 5);                                    // no cursor: not lit
+  CHECK(std::abs(m[0].x + m[0].w / 2 - freq_x(1000.0f)) <= 1);  // centred on the cutoff
+  NEED(q_text(d) != nullptr);
+  CHECK(q_text(d)->s == "Q 40%");
+  CHECK(q_text(d)->color == O3M_COLOR_TEXT_DIM);
+  // the cursor on CUTOFF (focus = 1 + the parameter's index) lights the marker; on RESONANCE it lights the label
+  NEED(views.draw(*lib.entry, inst.state, 1, 0, kW, kH, p, BIQUAD_PARAM_COUNT, kViewMaxWords, 1u + BIQUAD_PARAM_CUTOFF) == ViewStatus::Ok);
+  Drawing on_cutoff;
+  views.replay(on_cutoff);
+  m = body(on_cutoff);
+  NEED(m.size() == 1u);
+  CHECK(m[0].w == 7);
+  NEED(q_text(on_cutoff) != nullptr);
+  CHECK(q_text(on_cutoff)->color == O3M_COLOR_TEXT_DIM);
+  NEED(views.draw(*lib.entry, inst.state, 1, 0, kW, kH, p, BIQUAD_PARAM_COUNT, kViewMaxWords, 1u + BIQUAD_PARAM_RESONANCE) == ViewStatus::Ok);
+  Drawing on_res;
+  views.replay(on_res);
+  m = body(on_res);
+  NEED(m.size() == 1u);
+  CHECK(m[0].w == 5);
+  NEED(q_text(on_res) != nullptr);
+  CHECK(q_text(on_res)->color == O3M_COLOR_TEXT);
 }
 
 TEST_CASE("biquad: the packed .tmod passes the loader's checks, relocates, reads back as module.json says, and its hot part is small") {

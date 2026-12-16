@@ -110,6 +110,11 @@ inline constexpr ContrastPair kContrastPairs[] = {
     {Color::Fx, Color::Pane, PairRole::Text},
     // The inverse chips on the pane: Pane letters knocked out of a Text fill (the Shift tags MUTE and SOLO over a track's dimmed rows, the Navigator's key-cap of a cell that is not chosen).
     {Color::Pane, Color::Text, PairRole::Text},
+    // The Wave / Playback screens' tags (OS-SAMPLEUI): the loop-point badges (LS, LE: Pane letters on an Fx fill) and the Sample Edit plug page's selected
+    // parameter letter (Pane on an Instr fill), and the slice numbers of the CHOP strip (Text on an Empty chip). Every theme holds 4.5:1 on each.
+    {Color::Pane, Color::Fx, PairRole::Text},
+    {Color::Pane, Color::Instr, PairRole::Text},
+    {Color::Text, Color::Empty, PairRole::Text},
     // Empty fields and the track separators.
     {Color::Empty, Color::Pane, PairRole::Dim},
     // A meter's level against its slot (the slot is Pane; the peak tick is Text on Pane, above).

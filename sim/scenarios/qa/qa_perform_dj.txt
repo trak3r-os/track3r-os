@@ -1,7 +1,7 @@
 # OS-DJ A1 (docs/specs/OS-DJ.md): the DJ page of Perform, docs/qa/catalogue/perform.md rows QA-PRF-100.. . One `snap qa_prf_NNN` per row with a visible result; the goldens are keyed qa_perform_dj/qa_prf_NNN.
 # The simulator has no performance engine and no audio here: the page, its keys and its pad lights are drawn from the view state; what the engine hears is tests/dj_test.cpp and audio_perform_test.cpp.
 
-# QA-PRF-100: the Performance button again turns to the DJ page: twelve tracks THRU, the fader centred (SMOOTH), the key row CURVE and RESET.
+# QA-PRF-100: the Performance button again turns to the DJ page: twelve tracks THRU, the fader centred (FULL), the key row CURVE and RESET.
 tap performance
 tap performance
 snap qa_prf_100
@@ -66,11 +66,11 @@ wait 3000
 snap qa_prf_112
 tap f6
 
-# QA-PRF-113: the FILT pad (row 3, pad 4) held gives the encoder to the filter: LP 60 while it is down, the pad lit brighter.
-pad 27 down
-encoder -6
+# QA-PRF-113 (OS-DJ A3b): ISOLATE LOW held (row 3, pad 10): LOW kept, MID + HIGH killed, the ISOLATE LOW pad lit and the two KILL pads lit too.
+pad 33 down
+wait 200
 snap qa_prf_113
-pad 27 up
+pad 33 up
 
 # QA-PRF-114: leaving the page ends the filter: with LATCH on and LP 40 held, another screen and back finds the DJ page at rest (OFF, no LATCH).
 tap f6
@@ -177,9 +177,9 @@ tap performance
 wait 3000
 snap qa_prf_127
 
-# OS-DJ B2: the TRANS pads (row 3, pads 29-31). The simulator has no sequencer here: the transport is stopped, so a TRANS pad says it needs play and starts nothing; the timer, the sweep, the wait for a loop and the echo are tests/dj_test.cpp (over a real sequencer) and the unit.
-# QA-PRF-129: stopped, TRANS HP (pad 29) starts nothing (the strip says TRANS NEEDS PLAY, a toast the picture does not hold): the page is as it was, the NEXT line has no TRANS text.
-pad 28
+# OS-DJ B2: the TRANS pads (row 3, pads 28-30). The simulator has no sequencer here: the transport is stopped, so a TRANS pad says it needs play and starts nothing; the timer, the sweep, the wait for a loop and the echo are tests/dj_test.cpp (over a real sequencer) and the unit.
+# QA-PRF-129: stopped, TRANS HP (pad 28) starts nothing (the strip says TRANS NEEDS PLAY, a toast the picture does not hold): the page is as it was, the NEXT line has no TRANS text.
+pad 27
 snap qa_prf_129
 
 # OS-DJ C1: F5 SCR. The simulator has no card here, so no arena tail and no encoder counter: the tap says NO ENGINE FOR THE SCRATCH (a toast the picture does not hold) and the key stays unmarked. Taking the ring, the

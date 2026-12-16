@@ -1858,27 +1858,43 @@ void VoicePool::end_block() noexcept {
     pub_peak_.store(in_use, std::memory_order_relaxed);
   }
   pub_steals_.store(stats_.steals, std::memory_order_relaxed);
-  std::uint32_t live = 0;  // the live voice's position (voices.h, live_position)
-  if (live_idx_ < kMaxVoices && v_[live_idx_].playing && v_[live_idx_].age == live_age_) {
-    const std::uint64_t pos = v_[live_idx_].phase >> 32;
-    live = kLivePlaying | ((static_cast<std::uint32_t>(v_[live_idx_].slot) + 1u) << 24) | (pos > 0xFFFFFFu ? 0xFFFFFFu : static_cast<std::uint32_t>(pos));
-  }
-  live_pos_.store(live, std::memory_order_relaxed);
-  publish_live_span();  // flash (O3OS_AUDIO_COLD): the sounding window / grain, once a block, kept out of .ramfunc_l
+  publish_live_span();
 }
 
-// The live voice's sounding span (voices.h, live_span / live_slen): the window a wavetable voice reads, the grain a granular one sounds, published once a block from end_block(). Flash
-// (O3OS_AUDIO_COLD), so the span's arithmetic stays out of .ramfunc_l; the two stores are the only hot-path cost (the call's).
+// Publish the phase and span of the selected voice: the last live note wins; otherwise, while a position screen follows a wavetable / granular slot
+// (follow_position), the newest playing voice of that slot. A slot's descriptor is read only once one of its voices is known to play: a rebind of a
+// slot waits for its silence (voices.h, Staged descriptor), so a playing voice on the slot means the main loop is not writing it. The pool scan runs
+// only when the cached voice is gone or a note started since the last block; otherwise one voice test (follow_idx_ / follow_pool_age_).
 O3OS_AUDIO_COLD void VoicePool::publish_live_span() noexcept {
-  std::uint32_t span = 0, slen = 0;
-  if (live_idx_ < kMaxVoices && v_[live_idx_].playing && v_[live_idx_].age == live_age_) {
-    const Voice& lv = v_[live_idx_];
+  const Voice* selected = live_idx_ < kMaxVoices && v_[live_idx_].playing && v_[live_idx_].age == live_age_ ? &v_[live_idx_] : nullptr;
+  const std::uint8_t f = follow_slot_.load(std::memory_order_relaxed);
+  const unsigned fslot = f != 0u ? static_cast<unsigned>(f & 0x7Fu) - 1u : kSampleSlots;
+  if (fslot < kSampleSlots && (f & 0x80u) != 0u && (selected == nullptr || selected->slot != fslot)) {
+    const std::uint8_t c = follow_idx_;
+    if (c < kMaxVoices && v_[c].playing && v_[c].slot == fslot && follow_pool_age_ == age_) {
+      selected = &v_[c];  // no note since the last block and the cached voice still plays: it is still the slot's newest
+    } else {
+      selected = nullptr;
+      for (const Voice& v : v_) {
+        if (v.playing && v.slot == fslot && (selected == nullptr || static_cast<std::int32_t>(v.age - selected->age) > 0)) {
+          selected = &v;
+        }
+      }
+      follow_idx_ = selected != nullptr ? static_cast<std::uint8_t>(selected - v_) : static_cast<std::uint8_t>(0xFF);
+      follow_pool_age_ = age_;
+    }
+  }
+  std::uint32_t live = 0, span = 0, slen = 0;
+  if (selected != nullptr) {
+    const Voice& lv = *selected;
     const std::uint32_t slot1 = (static_cast<std::uint32_t>(lv.slot) + 1u) << 24;
+    const std::uint64_t pos = lv.phase >> 32;
+    live = kLivePlaying | slot1 | (pos > 0xFFFFFFu ? 0xFFFFFFu : static_cast<std::uint32_t>(pos));
     const SampleDesc& ls = samples_[lv.slot];
     if (lv.mode == kModeGranular) {
       span = kLivePlaying | slot1 | (lv.gstart > 0xFFFFFFu ? 0xFFFFFFu : lv.gstart);
       slen = slot1 | (lv.gl2 > 65535u ? 65535u : lv.gl2) | (lv.gpend ? 1u << 16 : 0u);
-    } else if (ls.wt_size != 0u && ls.wt_windows > 1u) {
+    } else if (ls.wt_size != 0u) {
       // the window's first frame in the instrument's sample: the descriptor's offset (its data's start in the PCM) plus how far the voice's window sits from the descriptor's
       const std::int64_t begin = static_cast<std::int64_t>(ls.offset) + (lv.data - ls.data);
       const std::uint32_t b = begin < 0 ? 0u : (begin > 0xFFFFFF ? 0xFFFFFFu : static_cast<std::uint32_t>(begin));
@@ -1886,6 +1902,8 @@ O3OS_AUDIO_COLD void VoicePool::publish_live_span() noexcept {
       slen = slot1 | ls.wt_size;  // wt_size is a u16: it fits the length's 16 bits
     }
   }
+  // Three separate relaxed stores, single writer (the render): a poll between them reads block N's position with block N+1's span of the same slot (cosmetic: one wrong frame or one invalid span, for one poll).
+  live_pos_.store(live, std::memory_order_relaxed);
   live_span_.store(span, std::memory_order_relaxed);
   live_slen_.store(slen, std::memory_order_relaxed);
 }

@@ -39,6 +39,9 @@ inline constexpr Tb303Step kTb303Line[] = {{0, 36, 96}, {2, 36, 96}, {3, 48, 127
 inline constexpr float kTb303Params[9] = {0.0f, 600.0f, 70.0f, 60.0f, 400.0f, 80.0f, 60.0f, -18.0f, 1.0f};  // waveform, cutoff Hz, resonance %, env mod %, decay ms, accent %, slide ms, volume dB, legato slide
 void fill_tb303_project(model::Project& project) noexcept;
 
+// `document synths` (scenario params_synths.txt): the document of the CHIP/SID/FM Params pictures. project.reset(), a pattern 1 of 16 steps in a one-position song at 150 BPM, the modules "chip", "sid" and "fm" (indices 0, 1, 2) and three Module instruments in slots 0..2 named CHIP, SID and FM with param_len 0 (the module's own defaults), so the Params screen builds each page from the module's descriptor. No steps.
+void fill_synths_project(model::Project& project) noexcept;
+
 // OS-INSFX S4 (`document inserts`): the demo project with three insert records for the Mixer's INSERTS page: T1 INS A "biquad", T1 INS B "reverb" (bypassed; the card of `apps on` has no such file, so the picker greys it), T3 INS A "biquad".
 void fill_insert_project(model::Project& project) noexcept;
 

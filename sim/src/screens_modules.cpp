@@ -16,6 +16,7 @@
 #include <o3os/platform/host/fake_storage.h>
 #include <o3os/sim/demo_project.h>
 
+#include <cmath>
 #include <cstring>
 
 namespace o3os::sim {
@@ -69,9 +70,22 @@ void demo_view(void*, std::uint32_t view, o3m_canvas* c) {
     const float ys[5] = {0.0f, 1.0f, s, s, 0.0f};
     const o3m_curve cv = {xs, ys, 5, O3M_AXIS_LINEAR, O3M_AXIS_LINEAR, 0.0f, total * 0.001f, 0.0f, 1.0f, O3M_CURVE_AXES | O3M_CURVE_FILL, O3M_COLOR_INSTR};
     api->curve(c, &cv);
+    // A D S R under their segments (the sustain's length is the sketch's fixed 200 ms): the data area is the canvas inset by the curve margins
+    const int32_t dx = O3M_CURVE_MARGIN_LEFT;
+    const int32_t dw = c->width - O3M_CURVE_MARGIN_LEFT - O3M_CURVE_MARGIN_RIGHT;
+    const int32_t ly = c->height - O3M_CURVE_MARGIN_BOTTOM - 14;
+    static const char* const kStage[4] = {"A", "D", "S", "R"};
+    for (int i = 0; i < 4; ++i) {
+      const float mid = 0.5f * (xs[i] + xs[i + 1]) / (total * 0.001f);
+      const int32_t lx = dx + static_cast<int32_t>(mid * static_cast<float>(dw - 1)) - 4;
+      api->rect(c, lx - 1, ly, 10, 16, O3M_COLOR_PANE);  // (the label sits on the page, not on the curve's fill: a legible pair in every theme)
+      api->text(c, lx, ly, kStage[i], O3M_FACE_LABEL, O3M_COLOR_TEXT_DIM);
+    }
   } else {
     static const char* const kNames[4] = {"LEVEL", "CUT", "RES", "DRIVE"};
-    const float norm[4] = {(c->params[0] + 48.0f) / 54.0f, c->params[1] / 20000.0f, c->params[2] * 0.01f, c->params[3] * 0.01f};
+    // the cutoff bar on the log axis the table's bar uses (20..20000 Hz), not on a linear one
+    const float cut_norm = c->params[1] > 20.0f ? std::log(c->params[1] / 20.0f) / std::log(1000.0f) : 0.0f;
+    const float norm[4] = {(c->params[0] + 48.0f) / 54.0f, cut_norm, c->params[2] * 0.01f, c->params[3] * 0.01f};
     const int bar_w = c->width / 4 - 8;
     for (int i = 0; i < 4; ++i) {
       const int x = i * (c->width / 4) + 4;

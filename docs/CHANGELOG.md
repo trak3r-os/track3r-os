@@ -2,6 +2,27 @@
 
 User-visible changes of the Community OS, newest first, one entry per change, in English. The next release notes link here. A change that touches a saved file or the level of what you hear says so in plain words.
 
+## v1.5.0 (2026-12-16)
+
+New graphs for Instrument Params, a live position for wavetable and granular voices on the Wave and Params screens, a new Perform DJ page, and module ABI 1.14. Project, settings and instrument files do not change.
+
+### Added
+
+- **Graphs that say what the parameters do** on the Params page of FM (algorithm and four operator envelopes), Chip and SID (wave, envelope, filter), TB-303 (filter base and ENV MOD peak, cutoff envelope) and the Biquad and Env Filter effects: captions, one plot language (A, D, S, R points; a mark on the cutoff), a larger share for the graph that the cursor's parameter shapes, and the edited point lit.
+- **Two- and three-way settings are drawn as a switch, four to sixteen options as segments**; the sampler's filter graph has a point on the cutoff.
+- **LIVE position of a wavetable or granular voice** from the engine's published span: a band on the Wave screen, `LIVE` on the Params position row.
+- **Module ABI 1.14:** `o3m_canvas.focus` (the parameter under the Params cursor) and the header-only plotting kit `module/sdk/o3m_plot.h`. Modules of 1.0 to 1.13 load unchanged.
+
+### Changed
+
+- **Perform, DJ page:** groups A and B with repeat, echo and cut pads, KILL / TRANSITION / TAPE STOP / ISOLATE rows, the crossfader as arrows, the filter on `F4` + encoder, `F3` cycles the curve.
+- **Sample Edit plug-in page:** the author and scratch line in the Micro face; the author clip is 24 characters.
+
+### Fixed
+
+- **Module graphs:** overlaid curves share one data area; the TB-303 and SID filter curves cover the whole plot; the Biquad and Env Filter curves have points round the cutoff; the Chip, SID and FM envelope graphs keep the attack peak and the key-off point; no clipped legends.
+- **A discrete OFF setting no longer looks like a bar at mid-travel.**
+
 ## v1.4.6 (2026-12-16)
 
 New look for four screens, a live view of wavetable and granular position, and a key, scale and octave row on the Pattern screen. The module ABI is 1.13, as in v1.4.0, and the modules zip is v1.4.4's. Project files, settings files and the OG project format do not change; a v1.4.5 project opens as it is.

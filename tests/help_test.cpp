@@ -264,8 +264,8 @@ TEST_CASE("help: on the DJ page of Perform it opens the DJ page, and Left is the
   CHECK(rig.page() == 9);
   // the keys and pads the page names (bindings.cpp perform.dj; docs/specs/OS-DJ.md section 2)
   const app::HelpPage& page = app::help_page(10);
-  for (const char* key : {"ENCODER", "F1 BANK -, F2 BANK +", "F3 CURVE", "F4 FILTER", "F5 SCR", "F6 LATCH", "F8 RESET", "LEFT / RIGHT", "ROW 1", "SHIFT, HELD, ROW 1", "ROW 2", "ROW 3, KILL", "ROW 3, FILT",
-                          "ROW 3, TRANS", "ROW 3, TAPE STOP", "ROW 4"}) {
+  for (const char* key : {"ENCODER", "F1 BANK -, F2 BANK +", "F3 CURVE", "F4 FILTER", "F5 SCR", "F6 LATCH", "F8 RESET", "LEFT / RIGHT", "ROW 1", "SHIFT, HELD, ROW 1", "ROW 2", "ROW 3, KILL",
+                          "ROW 3, TRANS", "ROW 3, TAPE STOP", "ROW 3, ISOLATE", "ROW 4"}) {
     bool found = false;
     for (unsigned n = 0; n < page.count; ++n) {
       found = found || (page.lines[n].key != nullptr && std::strcmp(page.lines[n].key, key) == 0);

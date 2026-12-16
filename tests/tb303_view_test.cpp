@@ -29,8 +29,13 @@ struct Curves final : ViewSink {
     std::uint8_t x_axis, y_axis, flags, color;
     float x_lo, x_hi, y_lo, y_hi;
   };
+  struct R {
+    int x, y, w, h;
+    std::uint8_t color;
+  };
   std::vector<One> curves;
-  void fill(int, int, int, int, std::uint8_t) noexcept override {}
+  std::vector<R> rects;
+  void fill(int x, int y, int w, int h, std::uint8_t color) noexcept override { rects.push_back({x, y, w, h, color}); }
   void text(int, int, const char*, std::uint8_t, std::uint8_t) noexcept override {}
   void polyline(const std::int16_t*, std::uint32_t, std::uint8_t) noexcept override {}
   void curve(const CurveCall& c) noexcept override {
@@ -207,9 +212,11 @@ TEST_CASE("tb303 views: the filter's curves are the ladder's response at the cut
   NEED(sink.curves.size() == 2u);
   const Curves::One& peak = sink.curves[0];  // drawn first, under the other
   const Curves::One& base = sink.curves[1];
-  CHECK((base.x_axis == O3M_AXIS_LOG_FREQ && base.y_axis == O3M_AXIS_DB && (base.flags & O3M_CURVE_AXES) != 0u && (base.flags & O3M_CURVE_FILL) != 0u));
-  CHECK((peak.color == O3M_COLOR_FX && base.color == O3M_COLOR_INSTR));
-  CHECK((base.x_lo == 20.0f && base.x_hi == 16000.0f && base.y_lo == -48.0f && base.y_hi == 24.0f));
+  // the OS draws the grid and the axes (the o3m_plot.h kit), so the curves carry no AXES; their ranges are the plot's extended to the whole canvas so that a plot pixel is exact
+  CHECK((base.x_axis == O3M_AXIS_LOG_FREQ && base.y_axis == O3M_AXIS_DB && (base.flags & O3M_CURVE_AXES) == 0u && (base.flags & O3M_CURVE_FILL) != 0u));
+  CHECK((peak.color == O3M_COLOR_FX && base.color == O3M_COLOR_INSTR && (peak.flags & O3M_CURVE_FILL) == 0u));
+  CHECK((base.x_lo <= 20.01f && base.x_hi >= 15990.0f && base.y_lo <= -48.0f && base.y_hi >= 24.0f));  // (the plot starts at its left edge: equal up to the float round-off)
+  CHECK((base.x_lo > 10.0f && base.x_hi < 20000.0f));
   NEED(base.x.size() == base.y.size());
   // every point against the formula in double precision (the polynomial logarithm is good to a hundredth of a dB)
   float worst = 0.0f;
@@ -279,9 +286,9 @@ TEST_CASE("tb303 views: resonance makes the peak, and the envelope view falls fr
   host.replay(env);
   NEED(env.curves.size() == 1u);
   const Curves::One& c = env.curves[0];
-  CHECK((c.x_axis == O3M_AXIS_LINEAR && c.y_axis == O3M_AXIS_LOG_FREQ && c.x.empty()));
-  CHECK((c.x_lo == 0.0f && std::fabs(c.x_hi - 1.0f) < 1e-6f));  // two decays: 1 s
-  CHECK((c.y_lo == 100.0f && c.y_hi == 12000.0f));
+  CHECK((c.x_axis == O3M_AXIS_LINEAR && c.y_axis == O3M_AXIS_LOG_FREQ && c.x.empty() && (c.flags & O3M_CURVE_AXES) == 0u));
+  CHECK((c.x_lo <= 0.0f && c.x_hi >= 1000.0f && c.x_hi < 1200.0f));  // two decays: 1000 ms, the range extended by the plot's margins
+  CHECK((c.y_lo <= 100.0f && c.y_hi >= 12000.0f));
   CHECK(c.y.front() > c.y.back());
   CHECK(c.y.front() > 1000.0f);  // opened above the knob
   for (std::size_t i = 1; i < c.y.size(); ++i) {
@@ -293,7 +300,7 @@ TEST_CASE("tb303 views: resonance makes the peak, and the envelope view falls fr
   Curves slow;
   host.replay(slow);
   NEED(slow.curves.size() == 1u);
-  CHECK(std::fabs(slow.curves[0].x_hi - 4.0f) < 1e-5f);
+  CHECK(std::fabs(slow.curves[0].x_hi / c.x_hi - 4.0f) < 1e-3f);  // the plot's pixels stay put, so the range scales with the window
   // no envelope modulation still falls a little (the measured mapping's offset), and ends at the knob's side of the start
   p.v[3] = 0.0f;
   NEED(host.draw(*tb.entry, nullptr, 1, 1, 380, 140, p.v, 9) == ViewStatus::Ok);
@@ -301,4 +308,128 @@ TEST_CASE("tb303 views: resonance makes the peak, and the envelope view falls fr
   host.replay(flat);
   NEED(flat.curves.size() == 1u);
   CHECK(flat.curves[0].y.front() - flat.curves[0].y.back() < c.y.front() - c.y.back());
+}
+
+TEST_CASE("tb303 views: the filter curves cover the plot's whole frequency range and hold the cutoff, for the extremes of the knobs") {
+  Loaded tb;
+  NEED(open_tb303(tb));
+  ViewHost host;
+  Params p;
+  for (float cutoff : {314.0f, 600.0f, 2394.0f}) {
+    for (float res : {0.0f, 50.0f, 100.0f}) {
+      for (float env : {0.0f, 60.0f, 100.0f}) {
+        p.v[1] = cutoff;
+        p.v[2] = res;
+        p.v[3] = env;
+        CAPTURE(cutoff);
+        CAPTURE(res);
+        CAPTURE(env);
+        NEED(host.draw(*tb.entry, nullptr, 1, 0, 380, 140, p.v, 9) == ViewStatus::Ok);
+        Curves sink;
+        host.replay(sink);
+        NEED(sink.curves.size() == 2u);
+        for (const Curves::One& c : sink.curves) {
+          NEED(c.x.size() == c.y.size());
+          NEED(!c.x.empty());
+          CHECK(c.x.front() == 20.0f);    // the curve starts at the plot's left edge
+          CHECK(c.x.back() == 16000.0f);   // and ends at its right edge
+          for (std::size_t i = 1; i < c.x.size(); ++i) {
+            CHECK(c.x[i] >= c.x[i - 1]);  // non-decreasing
+          }
+          for (float y : c.y) {
+            CHECK(std::isfinite(y));
+            CHECK(y >= -48.0f);
+            CHECK(y <= 24.0f);
+          }
+        }
+        // the base curve (the filled one) has a point exactly at the cutoff, and its top is the ladder's response there
+        const Curves::One* base = nullptr;
+        for (const Curves::One& c : sink.curves) {
+          if ((c.flags & O3M_CURVE_FILL) != 0u) {
+            base = &c;
+          }
+        }
+        NEED(base != nullptr);
+        bool at_cutoff = false;
+        for (float x : base->x) {
+          if (std::fabs(x - cutoff) <= 0.01f) {
+            at_cutoff = true;
+          }
+        }
+        CHECK(at_cutoff);
+        const float want = std::clamp(ref_ladder_db(cutoff, cutoff, ref_k(res)), -48.0f, 24.0f);
+        const float got = *std::max_element(base->y.begin(), base->y.end());
+        CHECK(got >= want - 0.01f);
+      }
+    }
+  }
+}
+
+TEST_CASE("tb303 views: markers sit on the base and the envelope-peak cutoff, and the cursor's parameter lights its marker") {
+  Loaded tb;
+  NEED(open_tb303(tb));
+  ViewHost host;
+  Params p;
+  p.v[1] = 1000.0f;  // cutoff
+  p.v[2] = 0.0f;     // resonance
+  p.v[3] = 60.0f;    // env mod
+  p.v[4] = 1000.0f;  // decay
+  constexpr int kW = 380, kH = 140;
+  constexpr float kLo = 20.0f, kHi = 16000.0f;
+  // the kit's mapping (o3p_hz_x): the plot spans the whole canvas width, the x axis log from kLo to kHi
+  const auto freq_x = [](float f) {
+    const float t = std::clamp(std::log2(f / kLo) / std::log2(kHi / kLo), 0.0f, 1.0f);
+    return static_cast<int>(t * static_cast<float>(kW - 1) + 0.5f);
+  };
+  // a marker is two squares: the frame (TEXT when the cursor is on its parameter, PANE otherwise) and the body in the curve's colour, 5 px (7 when lit)
+  struct Marker {
+    int cx;
+    bool hot;
+  };
+  const auto markers = [](const Curves& s, std::uint8_t color) {
+    std::vector<Marker> m;
+    for (const Curves::R& r : s.rects) {
+      if (r.color == color && r.w == r.h && (r.w == 5 || r.w == 7)) {
+        m.push_back({r.x + r.w / 2, r.w == 7});
+      }
+    }
+    return m;
+  };
+  // env mod 60: the envelope opens the cutoff, both markers are on the axis
+  NEED(host.draw(*tb.entry, nullptr, 1, 0, kW, kH, p.v, 9) == ViewStatus::Ok);
+  Curves sink;
+  host.replay(sink);
+  const std::vector<Marker> base = markers(sink, O3M_COLOR_INSTR);
+  const std::vector<Marker> peak = markers(sink, O3M_COLOR_FX);
+  NEED(base.size() == 1u);
+  NEED(peak.size() == 1u);
+  CHECK(std::abs(base[0].cx - freq_x(1000.0f)) <= 1);  // the base marker is centred on the cutoff
+  CHECK(peak[0].cx > base[0].cx);                       // the peak marker lies right of it
+  CHECK((!base[0].hot && !peak[0].hot));                 // no cursor: none lit
+  // the cursor on CUTOFF lights the base marker only; on ENV MOD the peak's only (focus = 1 + the parameter's index)
+  NEED(host.draw(*tb.entry, nullptr, 1, 0, kW, kH, p.v, 9, kViewMaxWords, 2u) == ViewStatus::Ok);
+  Curves on_cutoff;
+  host.replay(on_cutoff);
+  NEED(markers(on_cutoff, O3M_COLOR_INSTR).size() == 1u);
+  NEED(markers(on_cutoff, O3M_COLOR_FX).size() == 1u);
+  CHECK(markers(on_cutoff, O3M_COLOR_INSTR)[0].hot);
+  CHECK(!markers(on_cutoff, O3M_COLOR_FX)[0].hot);
+  NEED(host.draw(*tb.entry, nullptr, 1, 0, kW, kH, p.v, 9, kViewMaxWords, 4u) == ViewStatus::Ok);
+  Curves on_env;
+  host.replay(on_env);
+  NEED(markers(on_env, O3M_COLOR_INSTR).size() == 1u);
+  NEED(markers(on_env, O3M_COLOR_FX).size() == 1u);
+  CHECK(!markers(on_env, O3M_COLOR_INSTR)[0].hot);
+  CHECK(markers(on_env, O3M_COLOR_FX)[0].hot);
+  // env mod 0: the measured mapping still opens the cutoff a little (the peak is ~1.46x the knob), so at 380 px the two cutoffs are ~20 px apart and both are drawn
+  p.v[3] = 0.0f;
+  NEED(host.draw(*tb.entry, nullptr, 1, 0, kW, kH, p.v, 9) == ViewStatus::Ok);
+  Curves flat;
+  host.replay(flat);
+  const std::vector<Marker> base0 = markers(flat, O3M_COLOR_INSTR);
+  const std::vector<Marker> peak0 = markers(flat, O3M_COLOR_FX);
+  NEED(base0.size() == 1u);
+  NEED(peak0.size() == 1u);
+  CHECK(std::abs(base0[0].cx - freq_x(1000.0f)) <= 1);
+  CHECK(peak0[0].cx > base0[0].cx);
 }

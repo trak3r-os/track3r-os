@@ -213,12 +213,14 @@ class ModuleUi {
   bool describe(const model::Project& project, ParamTarget target, unsigned index, ParamScratch& out) const noexcept;
   // Views the page may draw for the target: 0 for a module without views, one whose views are blocked, or one that is not bound (an insert without a host instance has none).
   unsigned view_count(const model::Project& project, ParamTarget target) const noexcept;
+  // The file stem the target's module loaded under ("tb303"), the key of view_captions.h's table; nullptr when no module is bound.
+  const char* view_stem(const model::Project& project, ParamTarget target) const noexcept;
   // A new page is being drawn: the words of the module views drawn so far in the frame are forgotten. The views of one page share module::kViewMaxWords (the frame buffer is one
   // and the page's own words are in it too); the page calls this once before its first view.
   void begin_view_frame() noexcept { view_words_ = 0; }
   // Draws view `view` of the target's module in `area` of the frame in progress (the canvas is `area`, clamped to the legal sizes). False: nothing drawn (blanked, blocked, no
   // module, area too small). A budget overrun blocks and quarantines the module.
-  bool draw_slot_view(ui::Renderer& r, const model::Project& project, ParamTarget target, unsigned view, const ui::Rect& area) noexcept;
+  bool draw_slot_view(ui::Renderer& r, const model::Project& project, ParamTarget target, unsigned view, const ui::Rect& area, unsigned focus = 0) noexcept;
   // A parameter value to the target's instance (the render applies it at its next block start; an insert: ParamChange{Insert} through the host). False when there is no instance or the ring is full.
   bool send_param(ParamTarget target, unsigned index, float value) noexcept;
   // OS-INSFX-ABI2 A8 (docs/specs/OS-INSFX-ABI2.md section 3.6), factory presets: the named parameter sets the target's module declares (ABI 1.12 o3m_preset; an older module, an app and a module that

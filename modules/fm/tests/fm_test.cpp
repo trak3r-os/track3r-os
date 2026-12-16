@@ -10,6 +10,7 @@
 #include "../fm_dsp.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numeric>
 
@@ -616,7 +617,7 @@ TEST_CASE("fm: the packed .tmod passes the loader's checks, relocates, reads bac
   CHECK(t.h.view_count == 2u);
   CHECK(t.h.state_bytes <= FM_STATE_BYTES);
   CHECK(t.h.hot_size <= 3072u);  // the SRAM_L slab (14 KiB) is shared by every loaded module: the operator loop is the whole of it
-  CHECK(t.h.image_size - t.h.hot_size <= 8192u);
+  CHECK(t.h.image_size - t.h.hot_size <= 11648u);  // (PARAMSUI-6: the packer reports the cold section as 11,280 B with the algorithm diagram and the operator envelopes drawn from the plot kit (8,192 before); cold code is on the card and in SDRAM only; 11,648 is 3 % above)
   MESSAGE("fm.tmod: " << t.file_bytes << " B file, hot " << t.h.hot_size << " B, cold " << (t.h.image_size - t.h.hot_size) << " B, state " << t.h.state_bytes << " B");
 }
 
@@ -630,6 +631,13 @@ struct Views {
   bool ok = false;
   float p[FM_PARAM_COUNT];
   Views() {
+    ViewHost::Metrics m;  // the real theme's faces: Display 16x32, Data 10x20, Label 8x16, Micro 6x12
+    const std::int16_t cw[O3M_FACE_COUNT] = {16, 10, 8, 6}, ch[O3M_FACE_COUNT] = {32, 20, 16, 12};
+    for (unsigned f = 0; f < O3M_FACE_COUNT; ++f) {
+      m.cell_w[f] = cw[f];
+      m.cell_h[f] = ch[f];
+    }
+    host.set_metrics(m);
     ok = lib.open(O3M_FM_HOST_SO);
     if (ok) {
       for (std::uint32_t i = 0; i < FM_PARAM_COUNT; ++i) {
@@ -637,8 +645,8 @@ struct Views {
       }
     }
   }
-  ViewStatus draw(std::uint32_t view, int w = 380, int h = 130, std::uint32_t max_words = kViewMaxWords) {
-    return host.draw(*lib.entry, nullptr, 1, view, w, h, p, FM_PARAM_COUNT, max_words);
+  ViewStatus draw(std::uint32_t view, int w = 380, int h = 130, std::uint32_t max_words = kViewMaxWords, std::uint32_t focus = 0) {
+    return host.draw(*lib.entry, nullptr, 1, view, w, h, p, FM_PARAM_COUNT, max_words, focus);
   }
 };
 
@@ -667,12 +675,12 @@ TEST_CASE("fm views: both draw inside the draw API's budgets for every algorithm
           CAPTURE(fb);
           for (std::uint32_t view = 0; view < 2; ++view) {
             NEED(v.draw(view) == ViewStatus::Ok);
-            CHECK(v.host.words() <= 350u);
+            CHECK(v.host.words() <= 400u);
           }
           NEED(v.draw(FM_VIEW_ALGORITHM) == ViewStatus::Ok);
           const std::uint32_t w0 = v.host.words();
           NEED(v.draw(FM_VIEW_ENVELOPES) == ViewStatus::Ok);
-          CHECK(w0 + v.host.words() <= 500u);  // the page's own words come out of the 700 too
+          CHECK(w0 + v.host.words() <= 660u);  // both views of the page share the 700 words of module::kViewMaxWords
         }
       }
     }
@@ -693,10 +701,35 @@ TEST_CASE("fm views: both draw inside the draw API's budgets for every algorithm
   }
 }
 
+// The view tests below read the picture the module records: rectangles, texts and polylines. The real theme's face sizes (Display 16x32, Data 10x20, Label 8x16, Micro 6x12) are
+// set on the host because the module lays its boxes out from them.
+namespace {
+
+constexpr std::uint8_t kOpColors[4] = {O3M_COLOR_INSTR, O3M_COLOR_FX, O3M_COLOR_VOL, O3M_COLOR_ACCENT};
+
+struct Box {
+  int x = -1, y = -1, w = 0, h = 0;
+};
+
+// The operator boxes of a recorded algorithm view: the first rectangle of an operator's colour that is as large as a box.
+std::array<Box, 4> boxes_of(const Drawing& d) {
+  std::array<Box, 4> b{};
+  for (const Drawing::Rect& r : d.rects) {
+    for (int i = 0; i < 4; ++i) {
+      if (r.color == kOpColors[i] && r.w >= 40 && r.h >= 18 && b[static_cast<std::size_t>(i)].x < 0) {
+        b[static_cast<std::size_t>(i)] = {r.x, r.y, r.w, r.h};
+      }
+    }
+  }
+  return b;
+}
+
+}  // namespace
+
 TEST_CASE("fm views: the algorithm diagram has a line for every modulation and a stub for every carrier, modulators above their targets, and labels the operators") {
   Views v;
   NEED(v.ok);
-  const int W = 380, H = 130;
+  const int W = 310, H = 146;
   for (int alg = 1; alg <= 16; ++alg) {
     const Route& r = routes()[static_cast<std::size_t>(alg - 1)];
     CAPTURE(alg);
@@ -705,46 +738,67 @@ TEST_CASE("fm views: the algorithm diagram has a line for every modulation and a
     NEED(v.draw(FM_VIEW_ALGORITHM, W, H) == ViewStatus::Ok);
     Drawing d;
     v.host.replay(d);
-    // polylines: the links (FX colour), the carriers' stubs (INSTR), operator 4's feedback loop (4 points)
-    std::size_t links = 0, stubs = 0, loops = 0;
-    for (const Drawing::Poly& p : d.polys) {
-      if (p.xy.size() == 8u) {
-        ++loops;
-        CHECK(p.color == O3M_COLOR_EMPTY);  // feedback 0: unlit
-      } else {
-        NEED(p.xy.size() == 4u);
-        if (p.color == O3M_COLOR_FX) {
-          ++links;
-          CHECK(p.xy[1] < p.xy[3]);  // from a modulator's bottom down to its target's top
-          CHECK(p.xy[3] > 0);
-        } else {
+    const std::array<Box, 4> box = boxes_of(d);
+    for (const Box& b : box) {
+      NEED(b.x >= 0);
+      CHECK(b.x + b.w <= W);
+      CHECK(b.y >= 0);
+      CHECK(b.y + b.h <= H);
+    }
+    // the output bus: a two pixel rule in the text colour; a stub of one pixel reaches it from each carrier
+    int bus_y = -1, bus_lo = W, bus_hi = 0;
+    for (const Drawing::Rect& q : d.rects) {
+      if (q.h == 2 && q.color == O3M_COLOR_TEXT && q.w >= 29) {
+        bus_y = q.y;
+        bus_lo = q.x;
+        bus_hi = q.x + q.w - 1;
+      }
+    }
+    NEED(bus_y >= 0);
+    std::size_t stubs = 0, straight = 0;
+    for (const Drawing::Rect& q : d.rects) {
+      const bool op_color = q.color == O3M_COLOR_INSTR || q.color == O3M_COLOR_FX || q.color == O3M_COLOR_VOL || q.color == O3M_COLOR_ACCENT;
+      if (q.w == 1 && q.h > 1 && op_color) {
+        if (q.y + q.h == bus_y) {
           ++stubs;
-          CHECK(p.color == O3M_COLOR_INSTR);
-          CHECK(p.xy[0] == p.xy[2]);
-          CHECK(p.xy[3] == H - 6);
+          CHECK((q.x >= bus_lo && q.x <= bus_hi));
+        } else {
+          ++straight;  // a modulator straight above its target
         }
       }
     }
-    CHECK(links == r.links.size());
     CHECK(stubs == r.carriers.size());
-    CHECK(loops == 1u);
-    // texts: the title with the algorithm's number, the four digits, the four ratios
-    NEED(!d.texts.empty());
-    CHECK(d.texts[0].s.rfind("ALG " + std::to_string(alg), 0) == 0u);
-    // OS-SNDMOD S1 (F1): the title spells the algorithm as the parameter's own label does (one table feeds the field and the view)
-    CHECK(d.texts[0].s == "ALG " + std::to_string(alg) + "  " + fm_labels_algorithm[alg - 1]);
-    std::string digits;
-    int ratio_texts = 0;
-    for (const Drawing::Text& t : d.texts) {
-      if (t.s.size() == 1u && t.s[0] >= '1' && t.s[0] <= '4') {
-        digits += t.s;
+    // the links: the ones with a turn are polylines (unlit feedback loop excluded: it is drawn in the empty colour), the others straight lines
+    std::size_t turns = 0;
+    for (const Drawing::Poly& p : d.polys) {
+      if (p.color != O3M_COLOR_EMPTY) {
+        NEED(p.xy.size() == 8u);
+        CHECK(p.xy[1] < p.xy[7]);  // from a modulator's bottom down to its target's top
+        ++turns;
       }
-      ratio_texts += t.s[0] == 'x' ? 1 : 0;
     }
-    CHECK(digits == "1234");
+    CHECK(turns + straight == r.links.size());
+    // modulators above their targets
+    for (const auto& l : r.links) {
+      CHECK(box[static_cast<std::size_t>(l.first - 1)].y < box[static_cast<std::size_t>(l.second - 1)].y);
+    }
+    // texts: the title with the algorithm's number and the diagram as the parameter's own label spells it (OS-SNDMOD S1 F1), then the four operators and four ratios
+    NEED(d.texts.size() >= 2u);
+    CHECK(d.texts[0].s == "ALG " + std::to_string(alg));
+    CHECK(d.texts[1].s == fm_labels_algorithm[alg - 1]);
+    int names = 0, ratio_texts = 0, out = 0, fb = 0;
+    for (const Drawing::Text& t : d.texts) {
+      names += (t.s.size() == 3u && t.s.rfind("OP", 0) == 0u) ? 1 : 0;
+      ratio_texts += t.s[0] == 'x' ? 1 : 0;
+      out += t.s == "OUT" ? 1 : 0;
+      fb += t.s == "FB 0" ? 1 : 0;
+    }
+    CHECK(names == 4);
     CHECK(ratio_texts == 4);
+    CHECK(out == 1);
+    CHECK(fb == 1);
   }
-  // the loop lights up with feedback; the ratio text says 0.5 for ratio 0; no box is drawn outside the canvas
+  // the loop lights up with feedback; the ratio text says 0.5 for ratio 0; every box is inside the canvas
   v.p[FM_PARAM_ALGORITHM] = 1.0f;
   v.p[FM_PARAM_FEEDBACK] = 5.0f;
   v.p[FM_PARAM_OP1_RATIO] = 0.0f;
@@ -752,30 +806,143 @@ TEST_CASE("fm views: the algorithm diagram has a line for every modulation and a
   NEED(v.draw(FM_VIEW_ALGORITHM, W, H) == ViewStatus::Ok);
   Drawing d;
   v.host.replay(d);
-  bool lit = false, half = false, fourteen = false;
+  const std::array<Box, 4> box = boxes_of(d);
+  bool lit = false, half = false, fourteen = false, fb5 = false;
   for (const Drawing::Poly& p : d.polys) {
-    lit = lit || (p.xy.size() == 8u && p.color == O3M_COLOR_ACCENT);
+    lit = lit || (p.xy.size() == 8u && p.color == O3M_COLOR_ACCENT && p.xy[0] == box[3].x + box[3].w);  // out of operator 4's right side
   }
   for (const Drawing::Text& t : d.texts) {
     half = half || t.s == "x0.5";
     fourteen = fourteen || t.s == "x14";
+    fb5 = fb5 || t.s == "FB 5";
   }
   CHECK(lit);
   CHECK(half);
   CHECK(fourteen);
-  for (const Drawing::Rect& r : d.rects) {
-    CHECK(r.x >= 0);
-    CHECK(r.y >= 0);
-    CHECK(r.x + r.w <= W);
-    CHECK(r.y + r.h <= H);
+  CHECK(fb5);
+  for (const Drawing::Rect& q : d.rects) {
+    CHECK(q.x >= 0);
+    CHECK(q.y >= 0);
+    CHECK(q.x + q.w <= W);
+    CHECK(q.y + q.h <= H);
+  }
+  // the canvas is the page's: a narrow one still lays the four columns of algorithm 8 out inside itself
+  v.p[FM_PARAM_ALGORITHM] = 8.0f;
+  for (int w : {120, 200, 310, 480}) {
+    NEED(v.draw(FM_VIEW_ALGORITHM, w, 120) == ViewStatus::Ok);
+    Drawing n;
+    v.host.replay(n);
+    for (const Box& b : boxes_of(n)) {
+      CHECK(b.x >= 0);
+      CHECK(b.x + b.w <= w);
+    }
   }
 }
 
-TEST_CASE("fm views: the envelope plot draws each operator's envelope scaled by its level, the release marked, silent operators flat") {
+TEST_CASE("fm views: the operator the page edits is the filled box, and the legend of the envelopes lights the same operator") {
   Views v;
   NEED(v.ok);
-  const int W = 380, H = 130;
-  const int x0 = 4, y0 = 16, x1 = W - 5, y1 = H - 14;
+  v.p[FM_PARAM_ALGORITHM] = 5.0f;
+  const auto panes = [](const Drawing& d) {  // the dark insets of the boxes that are not filled
+    int n = 0;
+    for (const Drawing::Rect& q : d.rects) {
+      n += (q.color == O3M_COLOR_PANE && q.w >= 40 && q.h >= 14) ? 1 : 0;
+    }
+    return n;
+  };
+  NEED(v.draw(FM_VIEW_ALGORITHM, 310, 146) == ViewStatus::Ok);  // no focus: every box outlined
+  Drawing none;
+  v.host.replay(none);
+  CHECK(panes(none) == 4);
+  for (std::uint32_t op = 0; op < 4; ++op) {
+    CAPTURE(op);
+    NEED(v.draw(FM_VIEW_ALGORITHM, 310, 146, kViewMaxWords, 8u * op + 3u) == ViewStatus::Ok);  // the cursor on the operator's ATTACK
+    Drawing d;
+    v.host.replay(d);
+    CHECK(panes(d) == 3);
+    // the filled box is the edited operator's: its colour has no pane inside
+    const std::array<Box, 4> box = boxes_of(d);
+    int inside = 0;
+    for (const Drawing::Rect& q : d.rects) {
+      inside += (q.color == O3M_COLOR_PANE && q.x > box[op].x && q.x < box[op].x + box[op].w && q.y > box[op].y && q.y < box[op].y + box[op].h && q.w >= box[op].w - 4) ? 1 : 0;
+    }
+    CHECK(inside == 0);
+    NEED(v.draw(FM_VIEW_ENVELOPES, 470, 146, kViewMaxWords, 8u * op + 3u) == ViewStatus::Ok);
+    Drawing e;
+    v.host.replay(e);
+    // the legend: the lit operator's name is in the text colour, the others dim
+    for (const Drawing::Text& t : e.texts) {
+      if (t.s.size() == 3u && t.s.rfind("OP", 0) == 0u) {
+        CHECK(t.color == (t.s[2] == static_cast<char>('1' + op) ? O3M_COLOR_TEXT : O3M_COLOR_TEXT_DIM));
+      }
+    }
+  }
+}
+
+namespace {
+
+// The envelope view's frame for a canvas of w x h with the real faces (Label 16 high, Micro 12 high): the plot's inclusive pixels.
+struct Frame {
+  int x0, y0, x1, y1;
+  explicit Frame(int w, int h) : x0(6), y0(16 + 6), x1(w - 6), y1(h - 12 - 5) {}
+};
+
+// The envelope's sample times: 28 or 48 of them, `n - 4` uniform ones over 0..total plus the attack end, the decay end clamped to the key-down window, the key-up and total, sorted.
+std::vector<double> sample_times(int n, double total, double on_ms, double attack, double decay) {
+  std::vector<double> ts;
+  for (int k = 0; k < n - 4; ++k) {
+    ts.push_back(total * k / (n - 4));
+  }
+  ts.push_back(total);
+  const double am = std::max(attack, 1.0);
+  const double amc = std::min(std::max(am, 0.0), total);
+  const double lo = std::min(amc, on_ms), hi = std::max(amc, on_ms);
+  ts.push_back(amc);
+  ts.push_back(std::min(std::max(am + decay, lo), hi));
+  ts.push_back(std::min(std::max(on_ms, 0.0), total));
+  std::sort(ts.begin(), ts.end());
+  return ts;
+}
+
+// A recorded envelope view: the polylines in drawing order (the three thin ones, then the edited operator's twice) and the key-up line.
+struct EnvDrawing {
+  Drawing d;
+  const Drawing::Poly* thin[3] = {nullptr, nullptr, nullptr};  // operators 2, 3, 4 (the edited one is operator 1: no focus)
+  const Drawing::Poly* edited = nullptr;
+  const Drawing::Poly* edited_up = nullptr;  // the same line one pixel higher: the thick stroke
+  int x_off = -1;
+};
+
+bool record_env(Views& v, int w, int h, EnvDrawing& out) {
+  if (v.draw(FM_VIEW_ENVELOPES, w, h) != ViewStatus::Ok) {
+    return false;
+  }
+  v.host.replay(out.d);
+  if (out.d.polys.size() != 5u) {
+    return false;
+  }
+  for (std::size_t i = 0; i < 3u; ++i) {
+    out.thin[i] = &out.d.polys[i];
+  }
+  out.edited = &out.d.polys[3];
+  out.edited_up = &out.d.polys[4];
+  const Frame f(w, h);
+  for (const Drawing::Rect& r : out.d.rects) {
+    if (r.w == 1 && r.color == O3M_COLOR_TEXT && r.h == f.y1 - f.y0 + 1 + 3) {
+      out.x_off = r.x;  // the key goes up here
+    }
+  }
+  return true;
+}
+
+}  // namespace
+
+TEST_CASE("fm views: the envelope plot draws each operator's envelope scaled by its level, the edited one thick, the key-up marked, silent operators flat") {
+  Views v;
+  NEED(v.ok);
+  const int W = 470, H = 146;
+  const Frame f(W, H);
+  const int pw = f.x1 - f.x0, ph = f.y1 - f.y0;
   // operator 1: attack 100 ms, decay 400 ms, sustain 40 %, level 100; operator 2: level 50; operator 3 and 4: level 0
   v.p[FM_PARAM_OP1_ATTACK] = 100.0f;
   v.p[FM_PARAM_OP1_DECAY] = 400.0f;
@@ -789,62 +956,189 @@ TEST_CASE("fm views: the envelope plot draws each operator's envelope scaled by 
   v.p[FM_PARAM_OP2_RELEASE] = 300.0f;
   v.p[FM_PARAM_OP3_LEVEL] = 0.0f;
   v.p[FM_PARAM_OP4_LEVEL] = 0.0f;
-  NEED(v.draw(FM_VIEW_ENVELOPES, W, H) == ViewStatus::Ok);
-  Drawing d;
-  v.host.replay(d);
-  std::vector<const Drawing::Poly*> curves;
-  for (const Drawing::Poly& p : d.polys) {
-    curves.push_back(&p);
-  }
-  NEED(curves.size() == 4u);
-  for (const Drawing::Poly* p : curves) {
-    CHECK(p->xy.size() == 96u);
+  EnvDrawing e;
+  NEED(record_env(v, W, H, e));
+  CHECK(e.edited->xy.size() == 96u);
+  CHECK(e.edited_up->xy.size() == 96u);
+  for (const Drawing::Poly* p : e.thin) {
+    CHECK(p->xy.size() == 56u);
   }
   // the window: the key is down for max(attack + 0.7 decay) = 380 ms, then 0.8 x 300 = 240 ms of release: 620 ms
   const double on_ms = 380.0, total = 620.0;
   const auto want = [&](double t, double lvl) {
-    double e;
+    double x;
     if (t <= on_ms) {
-      e = t < 100.0 ? t / 100.0 : 0.4 + 0.6 * std::pow(2.0, -std::log2(1000.0) * (t - 100.0) / 400.0);
+      x = t < 100.0 ? t / 100.0 : 0.4 + 0.6 * std::pow(2.0, -std::log2(1000.0) * (t - 100.0) / 400.0);
     } else {
       const double held = 0.4 + 0.6 * std::pow(2.0, -std::log2(1000.0) * (on_ms - 100.0) / 400.0);
-      e = held * std::pow(2.0, -std::log2(1000.0) * (t - on_ms) / 300.0);
+      x = held * std::pow(2.0, -std::log2(1000.0) * (t - on_ms) / 300.0);
     }
-    return e * lvl;
+    return x * lvl;
   };
-  const double lvl[2] = {1.0, 0.5};
-  for (int op = 0; op < 2; ++op) {
+  struct Op {
+    const Drawing::Poly* line;
+    int n;
+    double lvl;
+    std::uint8_t color;
+  };
+  const Op ops[2] = {{e.edited, 48, 1.0, O3M_COLOR_INSTR}, {e.thin[0], 28, 0.5, O3M_COLOR_FX}};  // (operators 3 and 4 are silent: their times are their own, the line is flat)
+  for (const Op& op : ops) {
+    const std::vector<double> ts = sample_times(op.n, total, on_ms, 100.0, 400.0);
     double worst = 0.0;
-    for (int k = 0; k < 48; ++k) {
-      const double t = total * k / 47.0;
-      const double y_px = y1 - want(t, lvl[op]) * (y1 - y0);
-      CHECK(curves[static_cast<std::size_t>(op)]->xy[2u * static_cast<std::size_t>(k)] == x0 + static_cast<int>((x1 - x0) * k / 47.0));
-      worst = std::max(worst, std::fabs(static_cast<double>(curves[static_cast<std::size_t>(op)]->xy[2u * static_cast<std::size_t>(k) + 1u]) - y_px));
+    for (int k = 0; k < op.n; ++k) {
+      const double t = ts[static_cast<std::size_t>(k)];
+      CHECK(op.line->xy[2u * static_cast<std::size_t>(k)] == f.x0 + static_cast<int>(pw * t / total));
+      worst = std::max(worst, std::fabs(static_cast<double>(op.line->xy[2u * static_cast<std::size_t>(k) + 1u]) - (f.y1 - want(t, op.lvl) * ph)));
     }
-    CAPTURE(op);
     CHECK(worst <= 1.5);  // a pixel (truncation) and a hair
+    CHECK(op.line->color == op.color);
   }
-  for (int op = 2; op < 4; ++op) {
-    for (int k = 0; k < 48; ++k) {
-      CHECK(curves[static_cast<std::size_t>(op)]->xy[2u * static_cast<std::size_t>(k) + 1u] == y1);
+  for (std::size_t k = 0; k < 28u; ++k) {  // operator 3 and 4: flat at the floor
+    CHECK(e.thin[1]->xy[2u * k + 1u] == f.y1);
+    CHECK(e.thin[2]->xy[2u * k + 1u] == f.y1);
+  }
+  CHECK(e.thin[1]->color == O3M_COLOR_VOL);
+  CHECK(e.thin[2]->color == O3M_COLOR_ACCENT);
+  for (std::size_t k = 0; k < 48u; ++k) {  // the thick stroke is the line and the line one pixel higher
+    CHECK(e.edited_up->xy[2u * k] == e.edited->xy[2u * k]);
+    CHECK(e.edited_up->xy[2u * k + 1u] == e.edited->xy[2u * k + 1u] - 1);
+  }
+  // the key-up line and its label, the time axis
+  CHECK(e.x_off == f.x0 + static_cast<int>(pw * on_ms / total));
+  bool key_up = false, zero = false, ms = false, g100 = false, g500 = false;
+  for (const Drawing::Text& t : e.d.texts) {
+    key_up = key_up || t.s == "KEY UP";
+    zero = zero || t.s == "0";
+    ms = ms || t.s == "ms";
+    g100 = g100 || t.s == "100";
+    g500 = g500 || t.s == "500";
+  }
+  CHECK(key_up);
+  CHECK(zero);
+  CHECK(ms);
+  CHECK(g100);  // a line every 100 ms for a 620 ms window
+  CHECK(g500);
+  // the four points of the edited operator, A S R (D falls on the key-up here and is left out), each a letter beside a square
+  int a = 0, d_ = 0, s_ = 0, r_ = 0;
+  for (const Drawing::Text& t : e.d.texts) {
+    a += t.s == "A" ? 1 : 0;
+    d_ += t.s == "D" ? 1 : 0;
+    s_ += t.s == "S" ? 1 : 0;
+    r_ += t.s == "R" ? 1 : 0;
+  }
+  CHECK(a == 1);
+  CHECK(d_ == 0);
+  CHECK(s_ == 1);
+  CHECK(r_ == 1);
+  // every point is inside the frame (the thick stroke may sit one pixel above it)
+  for (const Drawing::Poly& p : e.d.polys) {
+    for (std::size_t i = 0; i < p.xy.size(); i += 2) {
+      CHECK(p.xy[i] >= f.x0);
+      CHECK(p.xy[i] <= f.x1);
+      CHECK(p.xy[i + 1] >= f.y0 - 1);
+      CHECK(p.xy[i + 1] <= f.y1);
     }
   }
-  CHECK(curves[0]->color == O3M_COLOR_INSTR);
-  CHECK(curves[1]->color == O3M_COLOR_FX);
-  // the time label says the window's length
-  bool label = false;
-  for (const Drawing::Text& t : d.texts) {
-    label = label || t.s == "620 ms";
-  }
-  CHECK(label);
-  // every point is inside the frame
-  for (const Drawing::Poly* p : curves) {
-    for (std::size_t i = 0; i < p->xy.size(); i += 2) {
-      CHECK(p->xy[i] >= x0);
-      CHECK(p->xy[i] <= x1);
-      CHECK(p->xy[i + 1] >= y0);
-      CHECK(p->xy[i + 1] <= y1);
+}
+
+TEST_CASE("fm views: the cursor's phase has the filled point, the others the outlined ones") {
+  Views v;
+  NEED(v.ok);
+  const int W = 470, H = 146;
+  v.p[FM_PARAM_OP1_ATTACK] = 120.0f;
+  v.p[FM_PARAM_OP1_DECAY] = 300.0f;
+  v.p[FM_PARAM_OP1_SUSTAIN] = 50.0f;
+  v.p[FM_PARAM_OP1_RELEASE] = 400.0f;
+  for (std::uint32_t field = 3; field <= 6; ++field) {
+    CAPTURE(field);
+    NEED(v.draw(FM_VIEW_ENVELOPES, W, H, kViewMaxWords, field + 1u) == ViewStatus::Ok);  // operator 1, the field's parameter
+    Drawing d;
+    v.host.replay(d);
+    // the phase letters are in the text colour for the edited phase and in the operator's colour for the rest
+    int hot = 0, quiet = 0;
+    for (const Drawing::Text& t : d.texts) {
+      if (t.s == "A" || t.s == "D" || t.s == "S" || t.s == "R") {
+        (t.color == O3M_COLOR_TEXT ? hot : quiet) += 1;
+      }
     }
+    CHECK(hot == 1);
+    CHECK(quiet >= 2);
+    const char want = "ADSR"[field - 3u];
+    for (const Drawing::Text& t : d.texts) {
+      if (t.s.size() == 1u && t.s[0] == want) {
+        CHECK(t.color == O3M_COLOR_TEXT);
+      }
+    }
+  }
+  // the cursor on a global row (the algorithm): no phase is hot
+  NEED(v.draw(FM_VIEW_ENVELOPES, W, H, kViewMaxWords, FM_PARAM_ALGORITHM + 1u) == ViewStatus::Ok);
+  Drawing g;
+  v.host.replay(g);
+  for (const Drawing::Text& t : g.texts) {
+    if (t.s == "A" || t.s == "D" || t.s == "S" || t.s == "R") {
+      CHECK(t.color == O3M_COLOR_INSTR);
+    }
+  }
+}
+
+TEST_CASE("fm views: the envelope plot keeps the attack peak and the key-off point, for the extremes of the times") {
+  Views v;
+  NEED(v.ok);
+  const int W = 470, H = 146;
+  const Frame f(W, H);
+  // operator 1: level 100, attack 1 ms, decay 8000 ms, sustain 0, release 8000 ms; operator 2: level 50, attack 4000 ms, decay 5, sustain 100, release 5;
+  // operator 3: level 100, attack 1 ms, decay 5, sustain 100, release 5; operator 4: silent
+  v.p[FM_PARAM_OP1_LEVEL] = 100.0f;
+  v.p[FM_PARAM_OP1_ATTACK] = 1.0f;
+  v.p[FM_PARAM_OP1_DECAY] = 8000.0f;
+  v.p[FM_PARAM_OP1_SUSTAIN] = 0.0f;
+  v.p[FM_PARAM_OP1_RELEASE] = 8000.0f;
+  v.p[FM_PARAM_OP2_LEVEL] = 50.0f;
+  v.p[FM_PARAM_OP2_ATTACK] = 4000.0f;
+  v.p[FM_PARAM_OP2_DECAY] = 5.0f;
+  v.p[FM_PARAM_OP2_SUSTAIN] = 100.0f;
+  v.p[FM_PARAM_OP2_RELEASE] = 5.0f;
+  v.p[FM_PARAM_OP3_LEVEL] = 100.0f;
+  v.p[FM_PARAM_OP3_ATTACK] = 1.0f;
+  v.p[FM_PARAM_OP3_DECAY] = 5.0f;
+  v.p[FM_PARAM_OP3_SUSTAIN] = 100.0f;
+  v.p[FM_PARAM_OP3_RELEASE] = 5.0f;
+  v.p[FM_PARAM_OP4_LEVEL] = 0.0f;
+  EnvDrawing e;
+  NEED(record_env(v, W, H, e));
+  // the window: the key is down for max over the heard operators of clamp(attack + 0.7 decay, 100, 2000) = 2000 ms, then clamp(0.8 x 8000, 100, 2000) = 2000 ms of release
+  const double on_ms = 2000.0, total = 4000.0;
+  NEED(e.x_off >= 0);
+  CHECK(e.x_off == f.x0 + static_cast<int>((f.x1 - f.x0) * on_ms / total));
+  const int y_apex = f.y0;  // level 100 %: the peak is the top of the frame
+  struct Line {
+    const Drawing::Poly* p;
+    int n;
+  };
+  for (const Line& l : {Line{e.edited, 48}, Line{e.thin[1], 28}}) {  // operator 1 and operator 3 (level 100)
+    bool non_decreasing = true, apex = false, at_key_off = false;
+    for (int k = 0; k < l.n; ++k) {
+      const int x = l.p->xy[2u * static_cast<std::size_t>(k)];
+      const int y = l.p->xy[2u * static_cast<std::size_t>(k) + 1u];
+      if (k > 0 && x < l.p->xy[2u * static_cast<std::size_t>(k) - 2u]) {
+        non_decreasing = false;
+      }
+      if (y >= y_apex - 1 && y <= y_apex + 1 && x - f.x0 <= 3) {  // the apex at the attack end: 1 ms is far below one pixel
+        apex = true;
+      }
+      if (x >= e.x_off - 1 && x <= e.x_off + 1) {
+        at_key_off = true;
+      }
+    }
+    CHECK(non_decreasing);
+    CHECK(l.p->xy[0] == f.x0);
+    CHECK(l.p->xy[2u * static_cast<std::size_t>(l.n - 1)] == f.x1);
+    CHECK(apex);
+    CHECK(at_key_off);
+  }
+  // operator 4 is silent: its polyline is flat at the bottom of the frame
+  for (std::size_t k = 0; k < 28u; ++k) {
+    CHECK(e.thin[2]->xy[2u * k + 1u] == f.y1);
   }
 }
 

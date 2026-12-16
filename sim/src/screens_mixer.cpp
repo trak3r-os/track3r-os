@@ -336,6 +336,15 @@ void draw_perform_none(ui::Renderer& r, unsigned) {
   draw(r, m, perform_view());
 }
 
+// The DJ page while a TAPE STOP pad (1 beat, the middle one) is held: the header names the length once, centred over the group (the simulator has no scratch engine, so the state is set directly).
+void draw_perform_dj_tape(ui::Renderer& r, unsigned) {
+  ViewState v = perform_view();
+  v.page[app::screen_index(ScreenId::Perform)] = static_cast<std::uint8_t>(app::kDjPageIndex);
+  v.dj.scr = app::DjScr::Tape;
+  v.dj.tape_down(1);
+  draw(r, perform_world().model(), v);
+}
+
 // The engine is wired and no track is on: the info line says so (OS-BUG-PERFINFO: it ran into the hint on its right).
 void draw_perform_off(ui::Renderer& r, unsigned) {
   static PerformWorld w;
@@ -395,12 +404,13 @@ const ScreenState kMixerStates[20] = {
 };
 
 
-const ScreenState kPerformStates[5] = {
+const ScreenState kPerformStates[6] = {
     {"typical", true, 1, kBudgetWords, draw_perform_typical},
     {"edit", true, 1, kBudgetWords, draw_perform_edit},
     {"none", true, 1, kBudgetWords, draw_perform_none},
     {"off", true, 1, kBudgetWords, draw_perform_off},
     {"worst", true, seq::kPerfSlots, kBudgetWords, draw_perform_worst},
+    {"dj_tape", true, 1, kBudgetWords, draw_perform_dj_tape},
 };
 
 }  // namespace o3os::sim

@@ -45,6 +45,7 @@ using app::Button;
 using app::DjCurve;
 using app::DjFx;
 using app::DjGroup;
+using app::DjScr;
 using app::DjState;
 using app::DjTrans;
 using app::PadRole;
@@ -272,10 +273,99 @@ TEST_CASE("dj maths: CUT is full level until the last position of each end, THRU
   for (unsigned p = 0; p <= 96; ++p) {
     CHECK(dj_level(DjGroup::A, p, DjCurve::Cut) == (p < 96 ? 255 : 0));
     CHECK(dj_level(DjGroup::B, p, DjCurve::Cut) == (p > 0 ? 255 : 0));
-    for (const DjCurve c : {DjCurve::Smooth, DjCurve::Cut}) {
+    for (const DjCurve c : {DjCurve::Smooth, DjCurve::Cut, DjCurve::Full}) {
       CHECK(dj_level(DjGroup::Thru, p, c) == 255);
     }
   }
+}
+
+TEST_CASE("dj maths: FULL keeps each group at unity over its own half and fades it linearly over the other, never boosting") {
+  using app::dj_level;
+  // the approved table: 0 % A100/B0, 25 % A100/B50, 50 % A100/B100, 75 % A50/B100, 100 % A0/B100 (positions 0, 24, 48, 72, 96)
+  CHECK(dj_level(DjGroup::A, 0, DjCurve::Full) == 255);
+  CHECK(dj_level(DjGroup::B, 0, DjCurve::Full) == 0);
+  CHECK(dj_level(DjGroup::A, 24, DjCurve::Full) == 255);
+  CHECK(dj_level(DjGroup::B, 24, DjCurve::Full) == 128);  // 50 %
+  CHECK(dj_level(DjGroup::A, 48, DjCurve::Full) == 255);
+  CHECK(dj_level(DjGroup::B, 48, DjCurve::Full) == 255);
+  CHECK(dj_level(DjGroup::A, 72, DjCurve::Full) == 128);  // 50 %
+  CHECK(dj_level(DjGroup::B, 72, DjCurve::Full) == 255);
+  CHECK(dj_level(DjGroup::A, 96, DjCurve::Full) == 0);
+  CHECK(dj_level(DjGroup::B, 96, DjCurve::Full) == 255);
+  int prev_a = 256;
+  int prev_b = -1;
+  for (unsigned p = 0; p <= 96; ++p) {
+    const int a = dj_level(DjGroup::A, p, DjCurve::Full);
+    const int b = dj_level(DjGroup::B, p, DjCurve::Full);
+    CHECK(a <= 255);
+    CHECK(b <= 255);
+    CHECK_MESSAGE(a <= prev_a, "A falls at " << p);
+    CHECK_MESSAGE(b >= prev_b, "B rises at " << p);
+    prev_a = a;
+    prev_b = b;
+    CHECK(dj_level(DjGroup::A, p, DjCurve::Full) == dj_level(DjGroup::B, 96 - p, DjCurve::Full));  // mirror
+  }
+  CHECK(dj_level(DjGroup::A, 500, DjCurve::Full) == 0);  // held to the travel
+  CHECK(dj_level(DjGroup::B, 500, DjCurve::Full) == 255);
+  CHECK(app::DjState{}.curve == DjCurve::Full);  // FULL is the default
+}
+
+TEST_CASE("dj maths: the encoder's magnetic centre - a step that reaches or crosses 48 lands on it, from it the next step moves away") {
+  using app::dj_snap_pos;
+  // the mandatory examples
+  CHECK(dj_snap_pos(46, 1, 4) == 48);
+  CHECK(dj_snap_pos(47, 1, 4) == 48);
+  CHECK(dj_snap_pos(49, -1, 4) == 48);
+  CHECK(dj_snap_pos(50, -1, 4) == 48);
+  CHECK(dj_snap_pos(48, 1, 4) == 52);
+  CHECK(dj_snap_pos(48, -1, 4) == 44);
+  // fine (Shift) is one position a step, with the same centre
+  CHECK(dj_snap_pos(47, 1, 1) == 48);
+  CHECK(dj_snap_pos(49, -1, 1) == 48);
+  CHECK(dj_snap_pos(48, 1, 1) == 49);
+  CHECK(dj_snap_pos(48, -1, 1) == 47);
+  // the centre is reachable exactly from every pad position of row 4: k detents land on it, k-1 do not cross it
+  for (unsigned c = 0; c < 12u; ++c) {
+    const unsigned p = app::dj_pad_position(c);
+    if (p == 48u) {
+      continue;
+    }
+    const int dir = p < 48u ? 1 : -1;
+    const int dist = dir > 0 ? 48 - static_cast<int>(p) : static_cast<int>(p) - 48;
+    const int k = (dist + 3) / 4;
+    CHECK(dj_snap_pos(p, dir * k, 4) == 48u);
+    if (k > 1) {
+      CHECK(dj_snap_pos(p, dir * (k - 1), 4) != 48u);
+    }
+  }
+  CHECK(dj_snap_pos(0, 24, 4) == 96);
+  CHECK(dj_snap_pos(96, -24, 4) == 0);
+  // the ends hold, and nothing overflows
+  CHECK(dj_snap_pos(0, -100, 4) == 0);
+  CHECK(dj_snap_pos(96, 100, 4) == 96);
+  CHECK(dj_snap_pos(48, app::kDjMaxDetents, 4) == 96);
+  CHECK(dj_snap_pos(48, -app::kDjMaxDetents, 4) == 0);
+  CHECK(dj_snap_pos(46, app::kDjMaxDetents, 4) == 96);
+  // an accumulated event is its single detents applied in order
+  CHECK(dj_snap_pos(46, 2, 4) == dj_snap_pos(dj_snap_pos(46, 1, 4), 1, 4));
+  CHECK(dj_snap_pos(46, 2, 4) == 52);
+  CHECK(dj_snap_pos(43, 2, 4) == dj_snap_pos(dj_snap_pos(43, 1, 4), 1, 4));
+  CHECK(dj_snap_pos(43, 2, 4) == 48);
+  CHECK(dj_snap_pos(50, -3, 4) == dj_snap_pos(dj_snap_pos(dj_snap_pos(50, -1, 4), -1, 4), -1, 4));
+  CHECK(dj_snap_pos(50, -3, 4) == 40);
+  // through DjState::turn
+  DjState dj;
+  dj.set_position(46);
+  CHECK(dj.turn(1, false));
+  CHECK(dj.pos == 48);
+  CHECK(dj.turn(1, false));
+  CHECK(dj.pos == 52);  // not stuck at the centre
+  CHECK(dj.turn(-1, false));
+  CHECK(dj.pos == 48);
+  CHECK(dj.turn(-1, true));
+  CHECK(dj.pos == 47);
+  CHECK(dj.turn(1, true));
+  CHECK(dj.pos == 48);
 }
 
 TEST_CASE("dj maths: row 4 is the fader in 12 symmetric steps (A, 10..40 %, centre twice, 60..90 %, B), and the lit pad is the nearest") {
@@ -328,7 +418,7 @@ TEST_CASE("dj state: the encoder is 4 positions a detent (1 with Shift), held to
   dj.toggle_curve();
   dj.leave();
   CHECK(dj.pos == 48);
-  CHECK(dj.curve == DjCurve::Smooth);
+  CHECK(dj.curve == DjCurve::Full);  // leaving restores FULL
   CHECK(dj.group_of(0) == DjGroup::A);  // the groups stay until power off
   // not in view: unity for every track, whatever the fader and the groups were; in view: the groups' cut
   dj.cycle_group(1);
@@ -349,16 +439,15 @@ TEST_CASE("dj publish: only the tracks that changed go out, with the 20 ms glide
   dj.cycle_group(0);                             // A
   dj.cycle_group(5);
   dj.cycle_group(5);  // B
-  CHECK(app::dj_publish(dj, true, &ring) == 2);  // centred: both at -3 dB
+  CHECK(app::dj_publish(dj, true, &ring) == 0);  // centred with FULL: both at unity, nothing to tell
+  dj.set_position(0);                            // all A: B is cut
+  CHECK(app::dj_publish(dj, true, &ring) == 1);
   core::ParamChange c{};
   NEED(ring.pop(c));
-  CHECK(core::param_index(c.id) == 0);
-  CHECK(core::param_field(c.id) == gp::strip::XfGain);
-  CHECK(c.value == 180.0f);
-  CHECK(c.ramp_samples == 882);  // 20 ms
-  NEED(ring.pop(c));
   CHECK(core::param_index(c.id) == 5);
-  CHECK(c.value == 180.0f);
+  CHECK(core::param_field(c.id) == gp::strip::XfGain);
+  CHECK(c.value == 0.0f);
+  CHECK(c.ramp_samples == 882);  // 20 ms
   CHECK(app::dj_publish(dj, true, &ring) == 0);  // told already
   dj.set_position(96);
   CHECK(app::dj_publish(dj, true, &ring) == 2);
@@ -392,7 +481,7 @@ TEST_CASE("dj page: the Performance button again turns to it, the pads and keys 
   // the slots' keys, pads and encoder do nothing here
   const unsigned before = rig.commands.pushed;
   const bool latch = rig.board->bank.latch();
-  rig.pad_down(27);  // slot 4, row 3 of the slots' page: the FILT pad here, the slot is not touched
+  rig.pad_down(27);  // slot 4, row 3 of the slots' page: here TRANS HP, stopped, so it says so and the slot is not touched
   CHECK_FALSE(rig.board->bank.held(3));
   rig.pad_up(27);
   rig.pad_tap(2);
@@ -403,11 +492,12 @@ TEST_CASE("dj page: the Performance button again turns to it, the pads and keys 
   rig.tap(Button::F7);
   CHECK(rig.commands.pushed == before);
   CHECK(rig.board->bank.latch() == latch);
-  // the pads' LEDs: row 4 is the fader with the nearest pad Front; the FILT pad (row 3, pad 4) is Back; the KILL pads, the TRANS pads (B2) and TAPE STOP (C1) are Back and so is row 2 since B1 (REP, ECHO, CUT: its own test); the rest of the rows above is off (row 1 is the pattern row since A4: its own test)
+  // the pads' LEDs: row 4 is the fader with the nearest pad Front; the KILL pads, the TRANS pads (B2), the TAPE STOP pads (C1) and the ISOLATE pads (A3b) are Back, and so is row 2 since B1
+  // (REP, ECHO, CUT: its own test); the rest of the rows above is off (row 1 is the pattern row since A4: its own test)
   PadRole roles[48];
   NEED(rig.app->pad_lights(roles));
   for (unsigned p = app::kDjBankSize; p < 48; ++p) {
-    const PadRole want = p == app::kDjFiltPad || p == app::kDjTapePad || (p >= app::kDjKillPad && p < app::kDjKillPad + app::kDjKills) || (p >= app::kDjTransPad && p < app::kDjTransPad + 3u) || (p >= app::kDjFxPad && p < app::kDjFxPad + app::kDjFxPads) ? PadRole::Back : (p < 36 ? PadRole::Off : (app::dj_pad_lit(p - 36, rig.dj().pos) ? PadRole::Front : PadRole::Back));
+    const PadRole want = (p >= app::kDjKillPad && p < app::kDjKillPad + app::kDjKills) || (p >= app::kDjTransPad && p < app::kDjTransPad + 3u) || (p >= app::kDjTapePad && p < app::kDjTapePad + app::kDjTapePads) || (p >= app::kDjIsoPad && p < app::kDjIsoPad + app::kDjKills) || (p >= app::kDjFxPad && p < app::kDjFxPad + app::kDjFxPads) ? PadRole::Back : (p < 36 ? PadRole::Off : (app::dj_pad_lit(p - 36, rig.dj().pos) ? PadRole::Front : PadRole::Back));
     CHECK_MESSAGE(roles[p] == want, "pad " << p);
   }
   // the key row: CURVE, FILTER, LATCH and RESET are live, the others read "-"
@@ -444,8 +534,8 @@ TEST_CASE("dj page: the encoder, Shift + encoder and the pads of row 4 move the 
     c = 255.0f;
   }
   rig.settle(cut);
-  CHECK(cut[0] == doctest::Approx(180.0f));  // centred: -3 dB each
-  CHECK(cut[4] == doctest::Approx(180.0f));
+  CHECK(cut[0] == 255.0f);  // centred with FULL: unity on both sides
+  CHECK(cut[4] == 255.0f);
   CHECK(cut[1] == 255.0f);  // THRU
   // one turn is the whole travel: 24 detents
   rig.turn(-12);
@@ -482,17 +572,18 @@ TEST_CASE("dj page: the encoder, Shift + encoder and the pads of row 4 move the 
   for (const Rig::Told& t : told) {
     CHECK(t.ramp == 882);
   }
-  // rows 1-3 are the later slices': nothing moves
+  // rows 1-3 are the later slices': nothing moves the fader
   const unsigned pos = rig.dj().pos;
   rig.pad_tap(3);
   rig.pad_tap(20);
-  rig.pad_tap(30);
+  rig.pad_tap(35);  // ISOLATE HIGH: an effect, not the fader
   CHECK(rig.dj().pos == pos);
 }
 
-TEST_CASE("dj page: CURVE toggles SMOOTH and CUT, RESET centres the fader and keeps the groups") {
+TEST_CASE("dj page: CURVE walks FULL -> SMOOTH -> CUT -> FULL, RESET centres the fader, keeps the curve and the groups") {
   Rig rig;
   rig.to_dj();
+  CHECK(rig.dj().curve == DjCurve::Full);  // the default
   rig.group_tap(0);
   rig.pad_tap(36);  // all A
   float cut[app::kDjTracks];
@@ -500,22 +591,31 @@ TEST_CASE("dj page: CURVE toggles SMOOTH and CUT, RESET centres the fader and ke
     c = 255.0f;
   }
   rig.settle(cut);
-  rig.tap(Button::F3);
-  CHECK(rig.dj().curve == DjCurve::Cut);
-  rig.turn(+12);  // the centre: CUT is full level on both sides
-  CHECK(rig.dj().pos == 48);
+  CHECK(cut[0] == 255.0f);  // all A with FULL: A is at unity
+  rig.tap(Button::F3);        // SMOOTH
+  CHECK(rig.dj().curve == DjCurve::Smooth);
+  CHECK(rig.app->state().notify.last_text() == std::string("CURVE: SMOOTH"));
+  rig.pad_tap(36 + 5);  // the centre
   rig.settle(cut);
-  CHECK(cut[0] == 255.0f);
-  rig.turn(+12);  // the last position: the cut
+  CHECK(cut[0] == doctest::Approx(180.0f));  // -3 dB
+  rig.tap(Button::F3);  // CUT
+  CHECK(rig.dj().curve == DjCurve::Cut);
+  CHECK(rig.app->state().notify.last_text() == std::string("CURVE: CUT"));
+  rig.settle(cut);
+  CHECK(cut[0] == 255.0f);  // CUT is full level until the last position
+  rig.turn(+12);
+  CHECK(rig.dj().pos == 96);
   rig.settle(cut);
   CHECK(cut[0] == 0.0f);
-  rig.tap(Button::F3);
-  CHECK(rig.dj().curve == DjCurve::Smooth);
-  rig.tap(Button::F8);  // RESET
+  rig.tap(Button::F3);  // FULL again
+  CHECK(rig.dj().curve == DjCurve::Full);
+  CHECK(rig.app->state().notify.last_text() == std::string("CURVE: FULL"));
+  rig.tap(Button::F8);  // RESET: the fader centred, the curve and the groups stay
   CHECK(rig.dj().pos == 48);
+  CHECK(rig.dj().curve == DjCurve::Full);
   CHECK(rig.dj().group_of(0) == DjGroup::A);
   rig.settle(cut);
-  CHECK(cut[0] == doctest::Approx(180.0f));
+  CHECK(cut[0] == 255.0f);  // FULL at the centre: unity
 }
 
 TEST_CASE("dj page: leaving it ends every DJ effect - the fader, the curve, the cut at the engine - and keeps the groups; coming back finds it at rest") {
@@ -546,7 +646,7 @@ TEST_CASE("dj page: leaving it ends every DJ effect - the fader, the curve, the 
       CHECK_MESSAGE(cut[t] == 255.0f, "track " << t + 1);
     }
     CHECK(rig.dj().pos == 48);
-    CHECK(rig.dj().curve == DjCurve::Smooth);
+    CHECK(rig.dj().curve == DjCurve::Full);  // back to FULL
     CHECK(rig.dj().group_of(0) == DjGroup::A);
     CHECK(rig.dj().group_of(7) == DjGroup::B);
     // the slots page does not hear the DJ at all: a pad is the slot's
@@ -641,11 +741,9 @@ TEST_CASE("dj state: the filter is 10 a detent held to the ends, springs back at
   CHECK(dj.latch);
   CHECK_FALSE(dj.reset());  // already at rest
   dj.turn_filter(+2);
-  dj.filt_pad = true;
   dj.leave();
   CHECK(dj.filt == 0);
   CHECK_FALSE(dj.latch);
-  CHECK_FALSE(dj.filt_pad);
   CHECK(dj.at_rest());
 }
 
@@ -787,104 +885,59 @@ TEST_CASE("dj page: LATCH keeps the filter at the release, unlatching springs it
   CHECK(told[0].value == 0.0f);
 }
 
-TEST_CASE("dj page: the FILT pad held gives the encoder to the filter, the release springs it back, and F4 still works beside it") {
+TEST_CASE("dj page: no pad of row 3 owns the encoder - only F4 held (and TAPE STOP for its length); a TRANS pad while stopped says so and the fader still turns") {
   Rig rig;
   rig.to_dj();
   const unsigned pos = rig.dj().pos;
   (void)rig.filters();
-  rig.pad_down(app::kDjFiltPad);
-  CHECK(rig.dj().filt_pad);
-  PadRole roles[48];
-  NEED(rig.app->pad_lights(roles));
-  CHECK(roles[app::kDjFiltPad] == PadRole::Front);
-  rig.turn(+6);
-  CHECK(rig.dj().filt == 60);
-  CHECK(rig.dj().pos == pos);
-  rig.turn(-2);
-  CHECK(rig.dj().filt == 40);
-  rig.pad_up(app::kDjFiltPad);
-  CHECK_FALSE(rig.dj().filt_pad);
-  CHECK(rig.dj().filt == 0);
-  const std::vector<Rig::Told> told = rig.filters();
-  NEED(told.size() == 3);
-  CHECK(told[0].value == 60.0f);
-  CHECK(told[1].value == 40.0f);
-  CHECK(told[2].value == 0.0f);
-  CHECK(told[2].ramp == 5292);
-  NEED(rig.app->pad_lights(roles));
-  CHECK(roles[app::kDjFiltPad] == PadRole::Back);
-  // the encoder is the fader again
-  rig.turn(+1);
-  CHECK(rig.dj().pos == pos + 4);
-  // with LATCH on the pad's release leaves the filter, which then lights the pad
-  rig.tap(Button::F6);
-  rig.pad_down(app::kDjFiltPad);
-  rig.turn(-3);
-  rig.pad_up(app::kDjFiltPad);
-  CHECK(rig.dj().filt == -30);
-  NEED(rig.app->pad_lights(roles));
-  CHECK(roles[app::kDjFiltPad] == PadRole::Front);
-  // F4 let go while the FILT pad still holds the filter does not spring it back; the pad's release does
-  rig.tap(Button::F6);  // unlatch: 0
-  rig.pad_down(app::kDjFiltPad);
-  rig.press(Button::F4);
+  rig.pad_down(app::kDjTransPad);  // TRANS HP, stopped: TRANS NEEDS PLAY, nothing starts
   rig.pass(1);
-  rig.turn(+2);  // the pad owns the encoder
-  CHECK(rig.dj().filt == 20);
-  rig.release(Button::F4);
-  rig.pass();
-  CHECK(rig.dj().filt == 20);
-  rig.pad_up(app::kDjFiltPad);
+  rig.turn(+6);
+  CHECK(rig.dj().filt == 0);   // the encoder did not go to the filter
+  CHECK(rig.dj().pos != pos);  // it is the fader
+  rig.pad_up(app::kDjTransPad);
   CHECK(rig.dj().filt == 0);
-  // another pad of the page is not the filter's
-  rig.pad_down(30);
-  CHECK_FALSE(rig.dj().filt_pad);
-  rig.pad_up(30);
+  CHECK(rig.filters().empty());
+  // a KILL pad held does not take the encoder either
+  rig.pad_down(app::kDjKillPad);
+  const unsigned pos2 = rig.dj().pos;
+  rig.turn(-1);
+  CHECK(rig.dj().pos != pos2);
+  CHECK(rig.dj().filt == 0);
+  rig.pad_up(app::kDjKillPad);
 }
 
-TEST_CASE("dj page: leaving the page ends the filter - 0 and LATCH off at the engine, a pad held or not - and the slots page is untouched") {
+TEST_CASE("dj page: leaving the page ends the filter - 0 and LATCH off at the engine - and the slots page is untouched") {
   const Button leaves[] = {Button::Performance, Button::Pattern, Button::Master, Button::Song};
-  for (const bool by_pad : {false, true}) {
-    for (const Button leave : leaves) {
-      Rig rig;
-      rig.to_dj();
-      rig.tap(Button::F6);  // LATCH: the filter would stay
-      if (by_pad) {
-        rig.pad_down(app::kDjFiltPad);
-        rig.turn(+5);
-      } else {
-        rig.press(Button::F4);
-        rig.pass(1);
-        rig.turn(-5);
-        rig.release(Button::F4);
-        rig.pass();
-      }
-      CHECK(rig.dj().filt == (by_pad ? 50 : -50));
-      (void)rig.filters();
-      rig.tap(leave);
-      CHECK_FALSE(rig.on_dj());
-      rig.pass();
+  for (const Button leave : leaves) {
+    Rig rig;
+    rig.to_dj();
+    rig.tap(Button::F6);  // LATCH: the filter would stay
+    rig.press(Button::F4);
+    rig.pass(1);
+    rig.turn(-5);
+    rig.release(Button::F4);
+    rig.pass();
+    CHECK(rig.dj().filt == -50);
+    (void)rig.filters();
+    rig.tap(leave);
+    CHECK_FALSE(rig.on_dj());
+    rig.pass();
+    CHECK(rig.dj().filt == 0);
+    CHECK_FALSE(rig.dj().latch);
+    const std::vector<Rig::Told> told = rig.filters();
+    NEED(!told.empty());
+    CHECK(told.back().value == 0.0f);
+    CHECK(told.back().ramp == 5292);
+    CHECK(rig.dj().filt == 0);
+    if (leave == Button::Performance) {  // the slots page: the pad is the slot's, the encoder is not the filter's
+      rig.pad_down(27);
+      CHECK(rig.board->bank.held(3));
+      rig.turn(+2);
       CHECK(rig.dj().filt == 0);
-      CHECK_FALSE(rig.dj().latch);
-      CHECK_FALSE(rig.dj().filt_pad);
-      const std::vector<Rig::Told> told = rig.filters();
-      NEED(!told.empty());
-      CHECK(told.back().value == 0.0f);
-      CHECK(told.back().ramp == 5292);
-      // a pad let go after the page changed does no harm; coming back finds the filter at rest
-      if (by_pad) {
-        rig.pad_up(app::kDjFiltPad);
-      }
-      CHECK(rig.dj().filt == 0);
-      if (leave == Button::Performance) {  // the slots page: the pad is the slot's, the encoder is not the filter's
-        rig.pad_down(27);
-        CHECK(rig.board->bank.held(3));
-        rig.turn(+2);
-        CHECK(rig.dj().filt == 0);
-        rig.pad_up(27);
-      }
-      CHECK(rig.filters().empty());
+      rig.pad_up(27);
     }
+    CHECK(rig.filters().empty());
   }
 }
 
@@ -1044,6 +1097,135 @@ TEST_CASE("dj page: the KILL pads kill a band of the master while they are down,
   told = rig.kills();
   NEED(!told.empty());
   CHECK(told.back().value == 0.0f);
+}
+
+TEST_CASE("dj state (A3b): ISOLATE keeps its band and kills the other two, wins over KILL, the last pressed wins, releasing recovers the previous, LATCH, RESET and leaving") {
+  app::DjState dj;
+  CHECK(dj.iso_band() == -1);
+  CHECK(dj.kill() == 0u);
+  CHECK(dj.at_rest());
+  // ISO LOW keeps LOW: MID + HIGH killed
+  CHECK(dj.iso_down(0));
+  CHECK(dj.iso_band() == 0);
+  CHECK(dj.kill() == 0x6u);  // kDjKillAll & ~kLow
+  CHECK_FALSE(dj.at_rest());
+  // a KILL pad while ISOLATE is in force does not change the mask (ISOLATE has priority)
+  CHECK(dj.kill_down(1));
+  CHECK(dj.kill() == 0x6u);
+  // a second ISOLATE: the last pressed wins
+  CHECK(dj.iso_down(2));
+  CHECK(dj.iso_band() == 2);
+  CHECK(dj.kill() == 0x3u);  // LOW + MID killed, HIGH kept
+  // releasing it recovers the previous one still held
+  CHECK(dj.iso_up(2));
+  CHECK(dj.iso_band() == 0);
+  CHECK(dj.kill() == 0x6u);
+  // releasing the last one restores the KILL state (MID still held)
+  CHECK(dj.iso_up(0));
+  CHECK(dj.iso_band() == -1);
+  CHECK(dj.kill() == 0x2u);
+  CHECK(dj.kill_up(1));
+  CHECK(dj.kill() == 0u);
+  CHECK(dj.at_rest());
+  // LATCH: a tap toggles and stays; unlatching ends the latched isolates
+  dj.toggle_latch();
+  CHECK(dj.iso_down(1));
+  CHECK(dj.iso_up(1) == false);
+  CHECK(dj.iso_band() == 1);
+  CHECK(dj.kill() == 0x5u);  // LOW + HIGH killed, MID kept
+  CHECK(dj.iso_down(1));  // a second tap ends it
+  CHECK(dj.iso_band() == -1);
+  CHECK(dj.iso_down(2));
+  dj.toggle_latch();  // unlatch ends it
+  CHECK(dj.iso_band() == -1);
+  CHECK(dj.kill() == 0u);
+  // RESET ends a held isolate and keeps LATCH; leaving ends everything
+  dj.toggle_latch();
+  CHECK(dj.iso_down(0));
+  CHECK(dj.iso_down(2));
+  CHECK(dj.reset());
+  CHECK(dj.iso_band() == -1);
+  CHECK(dj.kill() == 0u);
+  CHECK(dj.latch);
+  CHECK(dj.iso_down(1));
+  dj.leave();
+  CHECK(dj.iso_band() == -1);
+  CHECK(dj.kill() == 0u);
+  CHECK(dj.at_rest());
+}
+
+TEST_CASE("dj page (A3b): the ISOLATE pads kill the two bands but theirs through the engine's KillEq, the LEDs follow, and they end with RESET and leaving") {
+  Rig rig;
+  rig.to_dj();
+  (void)rig.kills();
+  PadRole roles[48];
+  rig.pad_down(app::kDjIsoPad);      // ISO LOW
+  rig.pad_down(app::kDjIsoPad + 2);  // ISO HIGH, pressed last: it wins
+  rig.pass(1);
+  CHECK(rig.dj().iso_band() == 2);
+  CHECK(rig.dj().kill() == 0x3u);
+  std::vector<Rig::Told> told = rig.kills();
+  NEED(!told.empty());
+  CHECK(told.back().value == 3.0f);
+  NEED(rig.app->pad_lights(roles));
+  CHECK(roles[app::kDjIsoPad] == PadRole::Back);
+  CHECK(roles[app::kDjIsoPad + 2] == PadRole::Front);
+  CHECK(roles[app::kDjKillPad] == PadRole::Front);      // LOW killed by the isolate
+  CHECK(roles[app::kDjKillPad + 1] == PadRole::Front);  // MID too
+  CHECK(roles[app::kDjKillPad + 2] == PadRole::Back);   // HIGH is kept
+  rig.pad_up(app::kDjIsoPad + 2);  // the last released: ISO LOW takes over again
+  rig.pass(1);
+  CHECK(rig.dj().iso_band() == 0);
+  CHECK(rig.dj().kill() == 0x6u);
+  told = rig.kills();
+  NEED(!told.empty());
+  CHECK(told.back().value == 6.0f);
+  rig.pad_up(app::kDjIsoPad);
+  rig.pass(1);
+  CHECK(rig.dj().kill() == 0u);
+  told = rig.kills();
+  NEED(!told.empty());
+  CHECK(told.back().value == 0.0f);
+  // with KILL LOW held, ISO MID wins while held and the release restores the KILL
+  rig.pad_down(app::kDjKillPad);
+  rig.pad_down(app::kDjIsoPad + 1);
+  rig.pass(1);
+  CHECK(rig.dj().kill() == 0x5u);  // LOW + HIGH killed (ISO MID keeps MID)
+  rig.pad_up(app::kDjIsoPad + 1);
+  rig.pass(1);
+  CHECK(rig.dj().kill() == 0x1u);  // KILL LOW back
+  rig.pad_up(app::kDjKillPad);
+  // RESET and leaving end a held isolate
+  rig.pad_down(app::kDjIsoPad + 1);
+  rig.tap(Button::F8);
+  CHECK(rig.dj().kill() == 0u);
+  rig.pad_down(app::kDjIsoPad);
+  rig.tap(Button::Performance);
+  rig.pass(2);
+  CHECK(rig.dj().kill() == 0u);
+  CHECK(rig.dj().iso_band() == -1);
+}
+
+TEST_CASE("dj page (C1): a TAPE STOP pad with no engine behind it says so, and its release still clears the held pad") {
+  Rig rig;
+  rig.to_dj();
+  rig.pad_down(app::kDjTapePad + 2);  // 2 beats; no scratch engine attached: nothing starts
+  CHECK(rig.dj().tape_held == 4u);
+  CHECK(rig.dj().scr == DjScr::Off);
+  CHECK(rig.dj().pad_held());
+  rig.pad_up(app::kDjTapePad + 2);  // the release reaches dj.pad_up because the pad is held
+  CHECK(rig.dj().tape_held == 0u);
+  CHECK_FALSE(rig.dj().pad_held());
+}
+
+TEST_CASE("dj page (C1): a TAPE STOP pad that starts nothing leaves the stop length as it was") {
+  Rig rig;
+  rig.to_dj();
+  CHECK(rig.dj().stop_len == app::kDjStopLenDefault);
+  rig.pad_down(app::kDjTapePad);  // 1/2 beat; no engine: refused
+  CHECK(rig.dj().stop_len == app::kDjStopLenDefault);
+  rig.pad_up(app::kDjTapePad);
+  CHECK_FALSE(rig.dj().pad_held());
 }
 
 // ---- A4: the pattern row, the banks, the tempo nudge and the fine tempo -------------------------------------------------------------------------------------------------------------------------
@@ -2549,13 +2731,13 @@ TEST_CASE("dj scratch (C1): F5 takes the tail, tells the engine, and gives the t
 
 TEST_CASE("dj scratch (C1): the TAPE STOP pad is held, its ramp is the beat, SCR on refuses it; RESET and leaving end a scratch") {
   ScratchRig t;
-  t.rig.pad_down(app::kDjTapePad);
+  t.rig.pad_down(app::kDjTapePad + 1);
   CHECK(t.scr() == app::DjScr::Tape);
   t.engine(2);
   CHECK(t.last_mode == 2.0f);
   // 120 BPM: a beat is half a second of the engine's rate, 22,050 samples (22,058 at 44,117.647 Hz): the clock's cycles over a beat, truncated
   CHECK(t.last_ramp == std::uint64_t{o3os::core::kCpuHz / 2u} * o3os::core::kRefCyclesPerSample.den / o3os::core::kRefCyclesPerSample.num);
-  t.rig.pad_up(app::kDjTapePad);
+  t.rig.pad_up(app::kDjTapePad + 1);
   CHECK(t.scr() == app::DjScr::Ending);
   t.rig.pass();
   t.engine(8);
@@ -2565,7 +2747,7 @@ TEST_CASE("dj scratch (C1): the TAPE STOP pad is held, its ramp is the beat, SCR
   CHECK(t.scr() == app::DjScr::On);
   t.engine(2);
   const unsigned posts = t.rig.app->state().notify.posts();
-  t.rig.pad_tap(app::kDjTapePad);
+  t.rig.pad_tap(app::kDjTapePad + 1);
   CHECK(t.rig.app->state().notify.posts() == posts + 1u);  // SCRATCH IS ON
   CHECK(t.scr() == app::DjScr::On);
   t.rig.tap(Button::F8);  // RESET
@@ -2588,11 +2770,11 @@ TEST_CASE("dj scratch (C1): the TAPE STOP pad is held, its ramp is the beat, SCR
   CHECK(t.rig.app->state().dj.at_rest());
 }
 
-TEST_CASE("dj scratch (OS-DJSTOPLEN): the encoder while the TAPE STOP pad is held sets the stop's length, 1/8 to 4 beats, and the next hold starts with it") {
+TEST_CASE("dj scratch (OS-DJSTOPLEN): the encoder while the TAPE STOP pad is held sets the stop's length, 1/8 to 4 beats, and the next hold starts with its pad's own length") {
   ScratchRig t;
   const auto& dj = t.rig.app->state().dj;
   CHECK(dj.stop_len == app::kDjStopLenDefault);
-  t.rig.pad_down(app::kDjTapePad);
+  t.rig.pad_down(app::kDjTapePad + 1);
   t.engine(50);
   const std::uint64_t beat = std::uint64_t{o3os::core::kCpuHz / 2u} * o3os::core::kRefCyclesPerSample.den / o3os::core::kRefCyclesPerSample.num;  // 120 BPM: 22,050 samples (22,058 at 44,117.647 Hz)
   CHECK(t.last_ramp == beat);  // the default is one beat
@@ -2621,7 +2803,7 @@ TEST_CASE("dj scratch (OS-DJSTOPLEN): the encoder while the TAPE STOP pad is hel
   CHECK(t.stage.rate() == doctest::Approx(before).epsilon(0.1f));
   t.engine(60);
   CHECK(t.stage.rate() == 0.0f);  // the short stop is over
-  t.rig.pad_up(app::kDjTapePad);
+  t.rig.pad_up(app::kDjTapePad + 1);
   t.rig.pass();
   t.engine(8);
   t.rig.pass();
@@ -2630,11 +2812,88 @@ TEST_CASE("dj scratch (OS-DJSTOPLEN): the encoder while the TAPE STOP pad is hel
   t.rig.pass();
   CHECK(dj.stop_len == 0u);
   CHECK(dj.pos != fader);
-  t.rig.pad_down(app::kDjTapePad);  // the next hold starts with the length it was left at
+  t.rig.pad_down(app::kDjTapePad + 1);  // the next hold starts with the pad's own length (1 beat), not the length the encoder left
   t.engine(1);
-  CHECK(t.last_mode == 3.0f);
-  CHECK(t.last_ramp == beat / 8u);
+  CHECK(t.last_ramp == beat);
   CHECK(t.stage.phase() == audio::MasterScratch::Phase::Tape);
+}
+
+TEST_CASE("dj scratch (C1): a TAPE STOP pad pressed while the scratch is ending is refused and leaves the stop length; its release still clears the pad") {
+  ScratchRig t;
+  t.rig.tap(Button::F5);
+  t.rig.tap(Button::F5);
+  CHECK(t.scr() == app::DjScr::Ending);
+  const auto& dj = t.rig.app->state().dj;
+  t.rig.pad_down(app::kDjTapePad);  // 1/2 beat
+  CHECK(t.scr() == app::DjScr::Ending);
+  CHECK(dj.stop_len == app::kDjStopLenDefault);
+  CHECK(dj.tape_held == 1u);
+  t.rig.pad_up(app::kDjTapePad);
+  CHECK(dj.tape_held == 0u);
+  CHECK(dj.stop_len == app::kDjStopLenDefault);
+}
+
+TEST_CASE("dj scratch (C1): the three TAPE STOP pads start 1/2, 1 and 2 beats at once; simultaneous holds keep the last pressed length until it is released") {
+  ScratchRig t;
+  const auto& dj = t.rig.app->state().dj;
+  const std::uint64_t beat = std::uint64_t{o3os::core::kCpuHz / 2u} * o3os::core::kRefCyclesPerSample.den / o3os::core::kRefCyclesPerSample.num;  // 120 BPM
+  t.rig.pad_down(app::kDjTapePad);  // 1/2 beat
+  CHECK(t.scr() == app::DjScr::Tape);
+  CHECK(dj.stop_len == 2u);
+  t.engine(2);
+  CHECK(t.last_ramp == beat / 2u);  // the start's beat, then the pad's length right behind it
+  // a second pad while the first is held: 2 beats, told at once; releases in any order keep the last held pad's length
+  t.rig.pad_down(app::kDjTapePad + 2);
+  t.engine(1);
+  CHECK(dj.stop_len == 4u);
+  CHECK(t.last_mode == 3.0f);
+  CHECK(t.last_ramp == 2 * beat);
+  t.rig.pad_up(app::kDjTapePad);  // the 1/2 pad let go first: the 2-beat pad still held takes over (no change)
+  CHECK(t.scr() == app::DjScr::Tape);
+  CHECK(dj.stop_len == 4u);
+  t.rig.pad_down(app::kDjTapePad + 1);  // 1 beat, pressed last: it wins
+  t.engine(1);
+  CHECK(dj.stop_len == 3u);
+  CHECK(t.last_ramp == beat);
+  t.rig.pad_up(app::kDjTapePad + 1);  // back to the 2-beat pad still held
+  t.engine(1);
+  CHECK(dj.stop_len == 4u);
+  CHECK(t.last_ramp == 2 * beat);
+  t.rig.pad_up(app::kDjTapePad + 2);  // the last one let go: the stop ends
+  CHECK(t.scr() == app::DjScr::Ending);
+  t.rig.pass();
+  t.engine(8);
+  t.rig.pass();
+  CHECK(t.scr() == app::DjScr::Off);
+  // each pad starts its own length when it is the first down
+  t.rig.pad_down(app::kDjTapePad + 1);
+  t.engine(1);
+  CHECK(dj.stop_len == 3u);
+  CHECK(t.last_ramp == beat);  // 1 beat: the default, no mode 3 needed
+  t.rig.pad_up(app::kDjTapePad + 1);
+  t.rig.pass();
+  t.engine(8);
+  t.rig.pass();
+  t.rig.pad_down(app::kDjTapePad + 2);
+  t.engine(1);
+  CHECK(dj.stop_len == 4u);
+  CHECK(t.last_ramp == 2 * beat);
+  t.rig.pad_up(app::kDjTapePad + 2);
+  t.rig.pass();
+  t.engine(8);
+  t.rig.pass();
+  CHECK(t.scr() == app::DjScr::Off);
+  // the LEDs: the held tape pads are Front, the others Back
+  t.rig.pad_down(app::kDjTapePad);
+  t.rig.pad_down(app::kDjTapePad + 2);
+  t.rig.pass(1);
+  PadRole roles[48];
+  NEED(t.rig.app->pad_lights(roles));
+  CHECK(roles[app::kDjTapePad] == PadRole::Front);
+  CHECK(roles[app::kDjTapePad + 1] == PadRole::Back);
+  CHECK(roles[app::kDjTapePad + 2] == PadRole::Front);
+  t.rig.pad_up(app::kDjTapePad);
+  t.rig.pad_up(app::kDjTapePad + 2);
 }
 
 TEST_CASE("dj scratch (OS-DJSTOPLEN): the lengths are the beat halved or doubled, and mode 3 is refused outside a TAPE STOP") {

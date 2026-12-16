@@ -549,7 +549,7 @@ TEST_CASE("chip: the packed .tmod passes the loader's checks, relocates, reads b
   CHECK(t.h.view_count == CHIP_VIEW_COUNT);
   CHECK(t.h.state_bytes <= CHIP_STATE_BYTES);
   CHECK(t.h.hot_size <= 3072u);  // the SRAM_L slab (14 KiB) is shared by every loaded module: the oscillator loops are the whole of it
-  CHECK(t.h.image_size - t.h.hot_size <= 15360u);  // OS-CECHIP C7: the packer reports the cold section as 15,056 B (12,160 B at C6, 12,016 B at C5, 8,768 B at C3): the wave view's sampled kernels (policy Fast, built -Os) are +2,896 B, on the card and in SDRAM only; this test checks image minus hot; 15,360 is 2 % above. The spec expected about 12,000 B for the .tmod with all eight waves
+  CHECK(t.h.image_size - t.h.hot_size <= 18560u);  // (PARAMSUI-6: 17,984 B with the redrawn wave and envelope views; cold code is on the card and in SDRAM only; 18,560 is 3 % above)  // OS-CECHIP C7: the packer reports the cold section as 15,056 B (12,160 B at C6, 12,016 B at C5, 8,768 B at C3): the wave view's sampled kernels (policy Fast, built -Os) are +2,896 B, on the card and in SDRAM only; this test checks image minus hot; 15,360 is 2 % above. The spec expected about 12,000 B for the .tmod with all eight waves
   MESSAGE("chip.tmod: " << t.file_bytes << " B file, hot " << t.h.hot_size << " B, cold " << (t.h.image_size - t.h.hot_size) << " B, state " << t.h.state_bytes << " B");
 }
 
@@ -565,15 +565,28 @@ struct Views {
   Views() {
     ok = lib.open(O3M_CHIP_HOST_SO);
     if (ok) {
+      ViewHost::Metrics m;  // the real theme's faces: Display 16x32, Data 10x20, Label 8x16, Micro 6x12
+      const std::int16_t cw[O3M_FACE_COUNT] = {16, 10, 8, 6}, ch[O3M_FACE_COUNT] = {32, 20, 16, 12};
+      for (unsigned f = 0; f < O3M_FACE_COUNT; ++f) {
+        m.cell_w[f] = cw[f];
+        m.cell_h[f] = ch[f];
+      }
+      host.set_metrics(m);
       for (std::uint32_t i = 0; i < CHIP_PARAM_COUNT; ++i) {
         p[i] = chip_params[i].def;
       }
     }
   }
-  ViewStatus draw(std::uint32_t view, int w = 380, int h = 100, std::uint32_t max_words = kViewMaxWords) {
-    return host.draw(*lib.entry, nullptr, 1, view, w, h, p, CHIP_PARAM_COUNT, max_words);
+  ViewStatus draw(std::uint32_t view, int w = 380, int h = 100, std::uint32_t max_words = kViewMaxWords, std::uint32_t focus = 0) {
+    return host.draw(*lib.entry, nullptr, 1, view, w, h, p, CHIP_PARAM_COUNT, max_words, focus);
   }
 };
+
+// The estimated words the two views cost at most (the maxima measured over the budget test's loop below): one limit per view and one for the two together, which share
+// the 700 words of module::kViewMaxWords with the page's own words.
+constexpr std::uint32_t kWaveViewWords = 150u;  // measured max 135: name text + outline (12) + zero line + 96-point polyline
+constexpr std::uint32_t kEnvViewWords = 440u;    // measured max 424: fill curve (144) + thick series (148) + grid + axis + four phase marks
+constexpr std::uint32_t kTwoViewsWords = 570u;   // measured max 559
 
 }  // namespace
 
@@ -605,8 +618,11 @@ TEST_CASE("chip views: both draw inside the draw API's budgets for every wave, d
                 CAPTURE(r);
                 NEED(v.draw(CHIP_VIEW_WAVE) == ViewStatus::Ok);
                 const std::uint32_t w0 = v.host.words();
+                CHECK(w0 <= kWaveViewWords);
                 NEED(v.draw(CHIP_VIEW_ENVELOPE) == ViewStatus::Ok);
-                CHECK(w0 + v.host.words() <= 500u);  // the page's own words come out of the 700 too
+                const std::uint32_t w1 = v.host.words();
+                CHECK(w1 <= kEnvViewWords);
+                CHECK(w0 + w1 <= kTwoViewsWords);  // the page's own words come out of the 700 too
                 Drawing dr;
                 v.host.replay(dr);
                 CHECK(dr.curves.size() == 1u);
@@ -636,11 +652,95 @@ TEST_CASE("chip views: both draw inside the draw API's budgets for every wave, d
   CHECK((none.polys.empty() && none.curves.empty() && none.texts.empty()));
 }
 
+TEST_CASE("chip views: the envelope plot keeps the breakpoints of the ADSR") {
+  Views v;
+  NEED(v.ok);
+  for (float a : {1.0f, 20.0f, 500.0f}) {
+    for (float d : {0.0f, 5.0f, 300.0f, 2000.0f}) {  // decay 0 is in the param's range: the attack's end must still be drawn at the peak
+      for (float sus : {0.0f, 40.0f, 100.0f}) {
+        for (float r : {1.0f, 300.0f, 2000.0f}) {
+          for (float steps : {0.0f, 1.0f}) {
+            v.p[CHIP_PARAM_ATTACK] = a;
+            v.p[CHIP_PARAM_DECAY] = d;
+            v.p[CHIP_PARAM_SUSTAIN] = sus;
+            v.p[CHIP_PARAM_RELEASE] = r;
+            v.p[CHIP_PARAM_VOL_STEPS] = steps;
+            CAPTURE(a);
+            CAPTURE(d);
+            CAPTURE(sus);
+            CAPTURE(r);
+            CAPTURE(steps);
+            NEED(v.draw(CHIP_VIEW_ENVELOPE) == ViewStatus::Ok);
+            Drawing dr;
+            v.host.replay(dr);
+            NEED(dr.curves.size() == 1u);
+            const std::vector<float>& x = dr.curve_x.at(0);
+            const std::vector<float>& y = dr.curve_y.at(0);
+            const std::size_t want_n = steps >= 0.5f ? 64u : 5u;  // Vol Steps off: the five exact corners; on: 64 samples with the corners among them
+            CHECK(x.size() == want_n);
+            CHECK(y.size() == want_n);
+            if (x.size() != want_n || y.size() != want_n) {
+              continue;
+            }
+            CHECK(x.front() == 0.0f);
+            bool ascending = true;
+            for (std::size_t i = 1; i < x.size(); ++i) {
+              ascending = ascending && x[i] >= x[i - 1];
+            }
+            CHECK(ascending);
+            for (float yi : y) {
+              CHECK(yi >= 0.0f);
+              CHECK(yi <= 1.0f);
+            }
+            // the ADSR's times in ms, as the view computes them (the curve's x array is in ms)
+            const float am = std::max(a, chip::kMinRampMs);
+            const float rm = std::max(r, chip::kMinRampMs);
+            float hold = 0.25f * (am + d + rm);
+            hold = hold < 50.0f ? 50.0f : (hold > 600.0f ? 600.0f : hold);
+            const float t_off = am + d + hold;
+            const float total = t_off + rm;
+            CHECK(std::fabs(x.back() - total) <= 0.1f);
+            // the attack's end is sampled, at the peak: a 1 ms attack in a 4.6 s note is not stepped over
+            const float tol_y = steps >= 0.5f ? (1.0f / 15.0f + 1e-4f) : 1e-4f;  // in 4-bit steps when Vol Steps is on
+            bool peak = false;
+            for (std::size_t i = 0; i < x.size(); ++i) {
+              if (std::fabs(x[i] - am) <= 1e-4f && std::fabs(y[i] - 1.0f) <= tol_y) {
+                peak = true;
+              }
+            }
+            CHECK(peak);
+            // the key-off knee is sampled, at the sustain level
+            const float sus_f = sus * 0.01f;
+            bool knee = false;
+            for (std::size_t i = 0; i < x.size(); ++i) {
+              if (std::fabs(x[i] - t_off) <= 1e-4f && std::fabs(y[i] - sus_f) <= tol_y) {
+                knee = true;
+              }
+            }
+            CHECK(knee);
+            CHECK(std::fabs(y.back() - 0.0f) <= 1e-3f);  // the release ends at zero
+            if (steps < 0.5f) {                        // without Vol Steps the curve is exactly the five corners
+              const float cx[5] = {0.0f, am, am + d, t_off, total};
+              const float cy[5] = {0.0f, 1.0f, sus_f, sus_f, 0.0f};
+              for (std::size_t i = 0; i < 5u; ++i) {
+                CAPTURE(i);
+                CHECK(std::fabs(x[i] - cx[i]) <= 1e-3f);
+                CHECK(std::fabs(y[i] - cy[i]) <= 1e-4f);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 TEST_CASE("chip views: the wave view draws the duty, the triangle and the noise as they are, and names them") {
   Views v;
   NEED(v.ok);
   const int w = 380, h = 100;
-  const int left = 6, right = w - 6, top = 26, bottom = h - 6;
+  const int left = 9, right = w - 10, top = 28, bottom = h - 9;  // the trace area inside the frame (o3p_wave_frame: outline from row 20, trace from row 28)
+  const int mid = (top + bottom) / 2;
   const char* names[4] = {"PULSE 12.5%", "PULSE 25%", "PULSE 50%", "PULSE 75%"};
   const double duty[4] = {0.125, 0.25, 0.5, 0.75};
   v.p[CHIP_PARAM_WAVE] = 0.0f;
@@ -652,23 +752,40 @@ TEST_CASE("chip views: the wave view draws the duty, the triangle and the noise 
     v.host.replay(dr);
     NEED(dr.texts.size() == 1u);
     CHECK(dr.texts[0].s == names[d]);
+    CHECK(dr.texts[0].face == O3M_FACE_LABEL);
+    CHECK(dr.texts[0].x == 4);
+    CHECK(dr.texts[0].y == 0);
     NEED(dr.polys.size() == 1u);
     const std::vector<std::int16_t>& xy = dr.polys[0].xy;
     NEED(xy.size() == 18u);  // nine points: two periods
     // the first high stretch is duty x one period wide (a period is half the width), at the top; then the low one to the next rise
-    const double period = (right - left) / 2;
+    const int period = (right - left) / 2;
+    const int dw = static_cast<int>(static_cast<float>(period) * (d == 3u ? 0.75f : 0.125f * static_cast<float>(1u << d)));  // the view's duty width
     CHECK(xy[3] == top);
     CHECK(xy[5] == top);
     CHECK(xy[7] == bottom);
-    CHECK(static_cast<double>(xy[4] - xy[2]) == doctest::Approx(duty[d] * period).epsilon(0.02));
+    CHECK(xy[4] - xy[2] == dw);
+    CHECK(std::fabs(static_cast<double>(dw) - duty[d] * period) <= 1.0);  // within a pixel of duty x period
     CHECK(xy[2] == left);
     CHECK(xy[10] == left + period);
     CHECK(xy[16] == right);
     CHECK(dr.polys[0].color == O3M_COLOR_INSTR);
-    // the zero line is one rectangle across the middle
-    NEED(dr.rects.size() == 1u);
-    CHECK(dr.rects[0].y == (top + bottom) / 2);
-    CHECK(dr.rects[0].h == 1);
+    // the rects: the frame's four edges (the outline replays as four 1-pixel fills), the zero line, and the two tinted high stretches of the pulse
+    NEED(dr.rects.size() == 7u);
+    const Drawing::Rect* zero = nullptr;
+    std::vector<const Drawing::Rect*> tints;
+    for (const auto& r : dr.rects) {
+      if (r.h == 1 && r.w == w - 4 && r.x == 2) {
+        zero = &r;  // the zero line: one pixel across the middle
+      } else if (r.color == O3M_COLOR_EMPTY && r.y == top + 1 && r.h == mid - top - 1 && r.w == dw - 1) {
+        tints.push_back(&r);  // a period's high part, tinted
+      }
+    }
+    NEED(zero != nullptr);
+    CHECK(zero->y == mid);
+    NEED(tints.size() == 2u);
+    CHECK(tints[0]->x == left + 1);
+    CHECK(tints[1]->x == left + period + 1);
   }
   v.p[CHIP_PARAM_WAVE] = 1.0f;
   NEED(v.draw(CHIP_VIEW_WAVE, w, h) == ViewStatus::Ok);
@@ -709,16 +826,51 @@ TEST_CASE("chip views: the wave view draws the duty, the triangle and the noise 
   }
 }
 
-TEST_CASE("chip views: OS-BUG-CHIPWAVELABEL the wave's name sits above the trace, in the real Data face (10 x 20), for every wave and duty, at the view's smallest and preferred sizes") {
+TEST_CASE("chip views: the wave view marks the pulse's falling edges in the accent colour when the cursor is on the Duty row") {
   Views v;
   NEED(v.ok);
-  ViewHost::Metrics m;  // the theme's faces: Display 16 x 32, Data 10 x 20, Label 8 x 16, Micro 6 x 12
-  const std::int16_t cw[O3M_FACE_COUNT] = {16, 10, 8, 6}, ch[O3M_FACE_COUNT] = {32, 20, 16, 12};
-  for (unsigned f = 0; f < O3M_FACE_COUNT; ++f) {
-    m.cell_w[f] = cw[f];
-    m.cell_h[f] = ch[f];
+  v.p[CHIP_PARAM_WAVE] = 0.0f;
+  v.p[CHIP_PARAM_DUTY] = 2.0f;  // 50 %
+  const int w = 380, h = 100;
+  const int left = 9, top = 28, bottom = h - 9;
+  const int period = (w - 10 - left) / 2;
+  const int dw = static_cast<int>(static_cast<float>(period) * 0.5f);
+  // no cursor on the row: the name is in the text colour and nothing is accent
+  NEED(v.draw(CHIP_VIEW_WAVE, w, h, kViewMaxWords, 0u) == ViewStatus::Ok);
+  Drawing plain;
+  v.host.replay(plain);
+  NEED(plain.texts.size() == 1u);
+  CHECK(plain.texts[0].color == O3M_COLOR_TEXT);
+  for (const auto& r : plain.rects) {
+    CHECK(r.color != O3M_COLOR_ACCENT);
   }
-  v.host.set_metrics(m);
+  // the cursor on Duty (the canvas focus is the parameter number + 1): the name turns accent and both falling edges are marked thick
+  NEED(v.draw(CHIP_VIEW_WAVE, w, h, kViewMaxWords, CHIP_PARAM_DUTY + 1u) == ViewStatus::Ok);
+  CHECK(v.host.words() <= kWaveViewWords);
+  Drawing edit;
+  v.host.replay(edit);
+  NEED(edit.texts.size() == 1u);
+  CHECK(edit.texts[0].color == O3M_COLOR_ACCENT);
+  NEED(edit.polys.size() == 1u);
+  std::vector<const Drawing::Rect*> edges;
+  for (const auto& r : edit.rects) {
+    if (r.color == O3M_COLOR_ACCENT) {
+      edges.push_back(&r);
+    }
+  }
+  NEED(edges.size() == 2u);
+  for (std::size_t k = 0; k < edges.size(); ++k) {
+    CHECK(edges[k]->w == 3);
+    CHECK(edges[k]->h == bottom - top + 1);
+    CHECK(edges[k]->y == top);
+    CHECK(edges[k]->x == left + static_cast<int>(k) * period + dw - 1);  // on the falling edge of each period
+  }
+}
+
+TEST_CASE("chip views: OS-BUG-CHIPWAVELABEL the wave's name sits above the trace, in the real Label face (8 x 16), for every wave and duty, at the view's smallest and preferred sizes") {
+  Views v;
+  NEED(v.ok);
+  const std::int16_t ch[O3M_FACE_COUNT] = {32, 20, 16, 12};  // the theme's faces, as the Views host has them
   const int sizes[3][2] = {{160, 64}, {380, 90}, {380, 100}};  // module.json: the Wave view's min_size, preferred_size, and the tests' usual canvas
   for (const auto& sz : sizes) {
     for (std::uint32_t wave = 0; wave < 12; ++wave) {
@@ -734,7 +886,17 @@ TEST_CASE("chip views: OS-BUG-CHIPWAVELABEL the wave's name sits above the trace
         v.host.replay(dr);
         NEED(dr.texts.size() == 1u);
         NEED(dr.polys.size() == 1u);
-        NEED(dr.rects.size() == 1u);
+        CHECK(dr.texts[0].face == O3M_FACE_LABEL);
+        CHECK(dr.texts[0].x == 4);
+        CHECK(dr.texts[0].y == 0);
+        // among the rects (the frame's four edges, the zero line, the pulse's two tinted stretches) find the zero line
+        const Drawing::Rect* zero = nullptr;
+        for (const auto& r : dr.rects) {
+          if (r.h == 1 && r.w == sz[0] - 4 && r.x == 2) {
+            zero = &r;
+          }
+        }
+        NEED(zero != nullptr);
         const int text_bottom = dr.texts[0].y + ch[dr.texts[0].face];
         int trace_top = 1 << 20, trace_bottom = -(1 << 20);
         for (std::size_t k = 1; k < dr.polys[0].xy.size(); k += 2) {
@@ -742,7 +904,8 @@ TEST_CASE("chip views: OS-BUG-CHIPWAVELABEL the wave's name sits above the trace
           trace_bottom = std::max<int>(trace_bottom, dr.polys[0].xy[k]);
         }
         CHECK(text_bottom < trace_top);  // no row of the name lies on the trace's rows
-        CHECK(text_bottom < dr.rects[0].y);
+        CHECK(text_bottom <= 20);        // and the name is above the frame, which starts at row 20
+        CHECK(zero->y > text_bottom);
         CHECK(trace_bottom < sz[1]);  // and the trace, moved down, still fits the view
         CHECK(trace_top < trace_bottom);
       }
@@ -770,11 +933,11 @@ std::vector<std::int16_t> trace_of(Views& v, std::uint32_t wave, bool* ok = null
   return ys;
 }
 
-// side changes of a trace across the zero line (y = 60 at 380 x 100) between samples [from, to)
+// side changes of a trace across the zero line (y = 59 at 380 x 100: (28 + 91) / 2) between samples [from, to)
 unsigned crossings(const std::vector<std::int16_t>& ys, std::size_t from, std::size_t to) {
   unsigned n = 0;
   for (std::size_t k = from + 1; k < to; ++k) {
-    n += ((ys[k - 1] < 60) != (ys[k] < 60)) ? 1u : 0u;
+    n += ((ys[k - 1] < 59) != (ys[k] < 59)) ? 1u : 0u;
   }
   return n;
 }
@@ -797,11 +960,11 @@ TEST_CASE("chip views: OS-CECHIP C7 the wave view names waves 4..11 and draws 96
     CHECK(dr.texts[0].s == names[wave - 4]);
     NEED(dr.polys.size() == 1u);
     CHECK(dr.polys[0].xy.size() == 2u * 96u);
-    CHECK(dr.polys[0].xy[0] == 6);  // from the left edge to the right one
-    CHECK(dr.polys[0].xy[2 * 95] == 380 - 6);
+    CHECK(dr.polys[0].xy[0] == 9);  // from the trace area's left edge to its right one
+    CHECK(dr.polys[0].xy[2 * 95] == 380 - 10);
     for (std::size_t k = 1; k < dr.polys[0].xy.size(); k += 2) {
-      CHECK(dr.polys[0].xy[k] >= 26);  // inside the trace area: below the name, above the bottom margin
-      CHECK(dr.polys[0].xy[k] <= 94);
+      CHECK(dr.polys[0].xy[k] >= 28);  // inside the trace area: below the name, above the bottom margin
+      CHECK(dr.polys[0].xy[k] <= 100 - 9);
     }
     // the same page draws the same trace (the kernel starts from its fixed state every time), a different Shape or Sub Osc another
     bool ok1 = false, ok2 = false, ok3 = false, ok4 = false;
@@ -842,6 +1005,45 @@ TEST_CASE("chip views: OS-CECHIP C7 the wave view names waves 4..11 and draws 96
   CHECK(last.texts.at(0).s == "CHIP DRUM");
 }
 
+// Review finding: the highlight of the segment under the cursor adds points on top of the staircase (64-point fill + line); at Release 2000 with Vol Steps on the sum passed the view's 256 points
+// and the host would quarantine the module. Every focus, every extreme of the times and both Vol Steps settings must draw, inside the words an envelope view is allowed.
+TEST_CASE("chip views: the envelope's highlight stays inside the view's points and words for every focus, time and Vol Steps") {
+  Views v;
+  NEED(v.ok);
+  for (float steps : {0.0f, 1.0f}) {
+    for (float a : {0.0f, 2.0f, 500.0f}) {
+      for (float d : {0.0f, 2.0f, 250.0f, 2000.0f}) {
+        for (float r : {0.0f, 2.0f, 1000.0f, 2000.0f}) {
+          for (std::uint32_t focus = 0; focus <= CHIP_PARAM_COUNT; ++focus) {
+            v.p[CHIP_PARAM_VOL_STEPS] = steps;
+            v.p[CHIP_PARAM_ATTACK] = a;
+            v.p[CHIP_PARAM_DECAY] = d;
+            v.p[CHIP_PARAM_RELEASE] = r;
+            CAPTURE(steps);
+            CAPTURE(a);
+            CAPTURE(d);
+            CAPTURE(r);
+            CAPTURE(focus);
+            NEED(v.draw(CHIP_VIEW_ENVELOPE, 380, 100, kViewMaxWords, focus) == ViewStatus::Ok);
+            CHECK(v.host.words() <= kEnvViewWords);
+            // a decay with no length has nothing to light: no polyline in the text colour (the whole curve must not turn bright)
+            const bool empty = focus == 1u + CHIP_PARAM_DECAY && d == 0.0f;  // (the attack and the release never go below 1 ms: only the decay can have no length)
+            Drawing dr;
+            v.host.replay(dr);
+            unsigned bright = 0;
+            for (const Drawing::Poly& poly : dr.polys) {
+              bright += poly.color == O3M_COLOR_TEXT ? 1u : 0u;
+            }
+            if (empty) {
+              CHECK(bright == 0u);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 TEST_CASE("chip views: OS-CECHIP C7 the envelope view says which way Env Amt moves the filter, and says nothing at 0") {
   Views v;
   NEED(v.ok);
@@ -853,14 +1055,22 @@ TEST_CASE("chip views: OS-CECHIP C7 the envelope view says which way Env Amt mov
     Drawing dr;
     v.host.replay(dr);
     NEED(dr.curves.size() == 1u);
+    // the filter's word is the one text that starts with FILTER (the time axis has its own labels)
+    const Drawing::Text* word = nullptr;
+    for (const Drawing::Text& t : dr.texts) {
+      if (t.s.rfind("FILTER", 0) == 0) {
+        word = &t;
+      }
+    }
     if (amt == 0.0f) {
-      CHECK(dr.texts.empty());
+      CHECK(word == nullptr);
     } else {
-      NEED(dr.texts.size() == 1u);
-      CHECK(dr.texts[0].s == (amt > 0.0f ? "FILTER OPENS" : "FILTER CLOSES"));
-      const int chars = static_cast<int>(dr.texts[0].s.size());
-      CHECK(dr.texts[0].x >= 0);
-      CHECK(dr.texts[0].x + 8 * chars <= 380);  // inside the view, on the right
+      NEED(word != nullptr);
+      CHECK(word->s == (amt > 0.0f ? "FILTER OPENS" : "FILTER CLOSES"));
+      CHECK(word->face == O3M_FACE_LABEL);
+      CHECK(word->x == 4);  // above the plot, at the left
+      const int chars = static_cast<int>(word->s.size());
+      CHECK(word->x + 8 * chars <= 380);  // inside the view
     }
   }
   // too narrow a view (the smallest canvas) leaves it out rather than clipping it
@@ -868,7 +1078,9 @@ TEST_CASE("chip views: OS-CECHIP C7 the envelope view says which way Env Amt mov
   NEED(v.draw(CHIP_VIEW_ENVELOPE, 120, 60) == ViewStatus::Ok);
   Drawing narrow;
   v.host.replay(narrow);
-  CHECK(narrow.texts.empty());
+  for (const Drawing::Text& t : narrow.texts) {
+    CHECK(t.s.rfind("FILTER", 0) != 0);
+  }
 }
 
 TEST_CASE("chip views: the envelope curve is the voice's envelope in time, in 4-bit steps when they are on") {
@@ -883,37 +1095,45 @@ TEST_CASE("chip views: the envelope curve is the voice's envelope in time, in 4-
   v.host.replay(dr);
   NEED(dr.curves.size() == 1u);
   const CurveCall& c = dr.curves[0];
+  const std::vector<float>& x = dr.curve_x[0];
   const std::vector<float>& y = dr.curve_y[0];
-  NEED(y.size() == 64u);
+  // one host curve call, the translucent fill over the plot (the axes are the plot's own, not the curve's); its x array is in ms
+  CHECK((c.flags & O3M_CURVE_FILL) != 0u);
+  CHECK((c.flags & O3M_CURVE_AXES) == 0u);
+  NEED(y.size() == 5u);  // Vol Steps off: the five exact corners
+  NEED(x.size() == y.size());
   // the sustain is held for a quarter of the rest (150 ms of 600): the whole is 100 + 200 + 150 + 300 = 750 ms
   const double total = 750.0;
-  CHECK(c.x_hi == doctest::Approx(0.75f).epsilon(1e-4));
-  CHECK((c.x_lo == 0.0f && c.y_lo == 0.0f && c.y_hi == 1.0f));
-  CHECK((c.flags & O3M_CURVE_AXES) != 0u);
+  CHECK(std::fabs(x.back() - total) <= 0.1f);
   CHECK(y.front() == 0.0f);
-  CHECK(y.back() == doctest::Approx(0.0f).epsilon(1e-4));
-  for (std::size_t i = 0; i < y.size(); ++i) {
-    const double t = total * static_cast<double>(i) / 63.0;
-    double want;
+  CHECK(std::fabs(y.back() - 0.0f) <= 1e-4f);
+  const auto want = [](double t) {  // the envelope's level at t ms
     if (t < 100.0) {
-      want = t / 100.0;
+      return t / 100.0;
     } else if (t < 300.0) {
-      want = 1.0 - 0.5 * (t - 100.0) / 200.0;
+      return 1.0 - 0.5 * (t - 100.0) / 200.0;
     } else if (t < 450.0) {
-      want = 0.5;
+      return 0.5;
     } else {
-      want = 0.5 * (1.0 - (t - 450.0) / 300.0);
+      return 0.5 * (1.0 - (t - 450.0) / 300.0);
     }
+  };
+  for (std::size_t i = 0; i < y.size(); ++i) {
     CAPTURE(i);
-    CHECK(static_cast<double>(y[i]) == doctest::Approx(want).epsilon(1e-4).scale(1.0));
+    CHECK(static_cast<double>(y[i]) == doctest::Approx(want(x[i])).epsilon(1e-4));
   }
   v.p[CHIP_PARAM_VOL_STEPS] = 1.0f;
   NEED(v.draw(CHIP_VIEW_ENVELOPE) == ViewStatus::Ok);
   Drawing st;
   v.host.replay(st);
-  NEED(st.curve_y.size() == 1u);
-  for (float s : st.curve_y[0]) {
-    CHECK(std::fabs(s * 15.0f - std::round(s * 15.0f)) < 1e-4f);
+  NEED(st.curves.size() == 1u);
+  NEED(st.curve_x[0].size() == 64u);
+  NEED(st.curve_y[0].size() == 64u);
+  for (std::size_t i = 0; i < st.curve_y[0].size(); ++i) {
+    const float s = st.curve_y[0][i];
+    CAPTURE(i);
+    CHECK(std::fabs(s * 15.0f - std::round(s * 15.0f)) < 1e-4f);  // the 4-bit staircase
+    CHECK(std::fabs(static_cast<double>(s) - want(st.curve_x[0][i])) <= 1.0 / 15.0 + 1e-3);
   }
 }
 

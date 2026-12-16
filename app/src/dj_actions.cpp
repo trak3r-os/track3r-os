@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The DJ page of Perform (OS-DJ A1, A2, app/dj.h, docs/specs/OS-DJ.md): the crossfader (the encoder and pad row 4), the groups (Shift + row 1), CURVE and RESET, the filter (F4 or the FILT pad held +
-// the encoder) with LATCH, and the cut and the filter told to the engine.
+// The DJ page of Perform (OS-DJ A1, A2, app/dj.h, docs/specs/OS-DJ.md): the crossfader (the encoder and pad row 4), the groups (Shift + row 1), CURVE and RESET, the filter (F4 held + the encoder)
+// with LATCH, the KILL and ISOLATE pads, the TRANSITION pads, TAPE STOP, and the cut and the filter told to the engine.
 // Runtime state only, in ViewState::dj: nothing here is undoable and nothing is stored. The engine hears the levels from App::poll_dj (dj_publish), once a pass.
 #include "action_handlers.h"
 
@@ -368,26 +368,51 @@ bool dj_tempo_publish(DjState& dj, bool active, bool playing, bool slave, unsign
   return told;
 }
 
-// The 48 pads of the page. Row 2 (pads 13..24) is REP / ECHO / CUT of each group (B1); row 3's KILL pads and FILT pad (pad 28) give the master EQ and the encoder to the filter while they are down; row 4 (pads 37..48)
-// is the fader in 12 steps, a tap jumps there with the glide; TRANS HP / LP / ECHO (pads 29-31, B2) start and cancel a transition; the rest of row 3 belongs to C1 and does nothing yet.
+// C1: a TAPE STOP pad went down (pad 0..2 = 1/2, 1, 2 beats): the stop starts at once with that length. While one is held another pad takes the length over (told to the engine as ScratchMode 3);
+// SCR on refuses it. The release of the last held pad ends the stop (dj_pad_up).
+bool dj_tape_down(ActionContext& ctx, unsigned pad) noexcept {
+  DjState& dj = ctx.view.dj;
+  if (dj.scr == DjScr::On) {
+    return dj_say(ctx, "SCRATCH IS ON");
+  }
+  const std::uint8_t len = static_cast<std::uint8_t>(kDjTapeLen[pad < kDjTapePads ? pad : kDjTapePads - 1u]);
+  if (dj.scr == DjScr::Tape) {  // another TAPE STOP pad while one is held: the new one's length, told right away
+    dj.tape_down(pad);
+    if (len != dj.stop_len) {
+      const std::uint8_t before = dj.stop_len;
+      dj.stop_len = len;
+      if (ctx.params == nullptr || !ctx.params->push(core::ParamChange{audio::master_param(audio::graph_param::master::ScratchMode), 3.0f, dj_stop_len_samples(dj.scr_beat, dj.stop_len)})) {
+        dj.stop_len = before;
+      }
+    }
+    return true;
+  }
+  const std::uint8_t before = dj.stop_len;
+  dj.stop_len = len;  // dj_scratch_start reads it to tell the engine a length that is not the default
+  dj.tape_down(pad);  // (held even when nothing starts: the release clears it)
+  if (!dj_scratch_start(ctx, DjScr::Tape)) {
+    dj.stop_len = before;  // a refused start leaves the length as it was
+    return false;
+  }
+  return true;
+}
+
+// The 48 pads of the page. Row 2 (pads 13..24) is REP / ECHO / CUT of each group (B1); row 3 is KILL LOW/MID/HI (pads 25-27), TRANS HP/LP/ECHO (pads 28-30), TAPE STOP 1/2, 1, 2 (pads 31-33) and ISOLATE
+// LOW/MID/HI (pads 34-36); row 4 (pads 37..48) is the fader in 12 steps, a tap jumps there with the glide.
 bool dj_pad(ActionContext& ctx, core::ActionArg arg) noexcept {
   if (!on_dj(ctx)) {
     return false;
   }
-  if (arg == static_cast<core::ActionArg>(kDjFiltPad)) {
-    ctx.view.dj.filt_pad = true;
-    return true;
-  }
   if (arg >= static_cast<core::ActionArg>(kDjKillPad) && arg < static_cast<core::ActionArg>(kDjKillPad + kDjKills)) {
-    return ctx.view.dj.kill_down(static_cast<unsigned>(arg) - kDjKillPad);  // KILL L / M / H (A3)
+    return ctx.view.dj.kill_down(static_cast<unsigned>(arg) - kDjKillPad);  // KILL LOW / MID / HI (A3)
   }
-  if (arg == static_cast<core::ActionArg>(kDjTapePad)) {  // row 3, pad 8: TAPE STOP (C1), held
-    if (ctx.view.dj.scr == DjScr::On) {
-      return dj_say(ctx, "SCRATCH IS ON");
-    }
-    return ctx.view.dj.scr == DjScr::Off && dj_scratch_start(ctx, DjScr::Tape);
+  if (arg >= static_cast<core::ActionArg>(kDjIsoPad) && arg < static_cast<core::ActionArg>(kDjIsoPad + kDjKills)) {
+    return ctx.view.dj.iso_down(static_cast<unsigned>(arg) - kDjIsoPad);  // ISOLATE LOW / MID / HI (A3b)
   }
-  if (arg >= static_cast<core::ActionArg>(kDjTransPad) && arg < static_cast<core::ActionArg>(kDjTransPad + 3u)) {  // row 3, pads 5-7: TRANS HP, LP and ECHO (B2)
+  if (arg >= static_cast<core::ActionArg>(kDjTapePad) && arg < static_cast<core::ActionArg>(kDjTapePad + kDjTapePads)) {  // TAPE STOP (C1), held
+    return dj_tape_down(ctx, static_cast<unsigned>(arg) - kDjTapePad);
+  }
+  if (arg >= static_cast<core::ActionArg>(kDjTransPad) && arg < static_cast<core::ActionArg>(kDjTransPad + 3u)) {  // TRANS HP, LP and ECHO (B2)
     return dj_trans_tap(ctx, static_cast<DjTrans>(1u + static_cast<unsigned>(arg) - kDjTransPad));
   }
   if (arg >= static_cast<core::ActionArg>(kDjFxPad) && arg < static_cast<core::ActionArg>(kDjFxPad + kDjFxPads)) {  // row 2: REP, ECHO and CUT of the group (B1)
@@ -406,28 +431,42 @@ bool dj_pad(ActionContext& ctx, core::ActionArg arg) noexcept {
   return ctx.view.dj.set_position(dj_pad_position(static_cast<unsigned>(arg) - 36u));
 }
 
-// The release of any pad (the App sends it as a raw event, as perform.pad_up: a pad let go after the page changed still ends its job): the FILT pad up lets the filter spring back, a KILL pad up ends its kill
-// unless it is latched, a row 2 pad up ends its REP / ECHO / CUT the same way.
+// The release of any pad (the App sends it as a raw event, as perform.pad_up: a pad let go after the page changed still ends its job): a KILL pad up ends its kill unless it is latched, an ISOLATE pad up
+// ends its isolate (the previous held one takes over), a TAPE STOP pad up ends the stop when it was the last one held, a row 2 pad up ends its REP / ECHO / CUT the same way.
 bool dj_pad_up(ActionContext& ctx, core::ActionArg arg) noexcept {
+  DjState& dj = ctx.view.dj;
   if (arg >= static_cast<core::ActionArg>(kDjKillPad) && arg < static_cast<core::ActionArg>(kDjKillPad + kDjKills)) {
-    return ctx.view.dj.kill_up(static_cast<unsigned>(arg) - kDjKillPad);  // a KILL pad let go (A3): the held kills end, a latched one stays
+    return dj.kill_up(static_cast<unsigned>(arg) - kDjKillPad);  // a KILL pad let go (A3): the held kills end, a latched one stays
+  }
+  if (arg >= static_cast<core::ActionArg>(kDjIsoPad) && arg < static_cast<core::ActionArg>(kDjIsoPad + kDjKills)) {
+    return dj.iso_up(static_cast<unsigned>(arg) - kDjIsoPad);  // an ISOLATE pad let go (A3b)
+  }
+  if (arg >= static_cast<core::ActionArg>(kDjTapePad) && arg < static_cast<core::ActionArg>(kDjTapePad + kDjTapePads)) {
+    const unsigned pad = static_cast<unsigned>(arg) - kDjTapePad;
+    if (!dj.tape_up(pad) || dj.scr != DjScr::Tape) {
+      return false;
+    }
+    if (dj.tape_held != 0u) {  // another TAPE STOP pad is still held: it takes the length over, told to the engine
+      const std::uint8_t len = static_cast<std::uint8_t>(kDjTapeLen[dj.tape_stack[dj.tape_n - 1u]]);
+      if (len != dj.stop_len) {
+        const std::uint8_t before = dj.stop_len;
+        dj.stop_len = len;
+        if (ctx.params == nullptr || !ctx.params->push(core::ParamChange{audio::master_param(audio::graph_param::master::ScratchMode), 3.0f, dj_stop_len_samples(dj.scr_beat, dj.stop_len)})) {
+          dj.stop_len = before;
+        }
+      }
+      return true;
+    }
+    return dj.scr_end();  // the last TAPE STOP pad let go: live again (a pad let go after the page changed is the same)
   }
   if (arg >= static_cast<core::ActionArg>(kDjFxPad) && arg < static_cast<core::ActionArg>(kDjFxPad + kDjFxPads)) {
-    return ctx.view.dj.fx_up(static_cast<unsigned>(arg) - kDjFxPad);  // a row 2 pad let go (B1): the held REP / ECHO / CUT ends, a latched one stays
+    return dj.fx_up(static_cast<unsigned>(arg) - kDjFxPad);  // a row 2 pad let go (B1): the held REP / ECHO / CUT ends, a latched one stays
   }
-  if (arg == static_cast<core::ActionArg>(kDjTapePad)) {
-    return ctx.view.dj.scr == DjScr::Tape && ctx.view.dj.scr_end();  // TAPE STOP let go: live again (a pad let go after the page changed is the same)
-  }
-  if (arg != static_cast<core::ActionArg>(kDjFiltPad) || !ctx.view.dj.filt_pad) {
-    return false;
-  }
-  ctx.view.dj.filt_pad = false;
-  (void)ctx.view.dj.release_filter();
-  return true;
+  return false;
 }
 
-// F4 held + the encoder, and the encoder while the FILT pad is down (the App takes that ahead of the bindings: a pad has no HoldEncoder): 10 a detent.
-// OS-DJSTOPLEN: the encoder while the TAPE STOP pad is held (taken by the App ahead of the bindings, like the FILT pad's): the stop's length, told to the engine as ScratchMode 3 (a refused push leaves the old length).
+// F4 held + the encoder: 10 a detent.
+// OS-DJSTOPLEN: the encoder while a TAPE STOP pad is held (taken by the App ahead of the bindings): the stop's length, told to the engine as ScratchMode 3 (a refused push leaves the old length).
 bool dj_stop_len(ActionContext& ctx, core::ActionArg arg) noexcept {
   DjState& dj = ctx.view.dj;
   if (!on_dj(ctx) || dj.scr != DjScr::Tape || dj.scr_beat == 0u || ctx.params == nullptr) {
@@ -445,10 +484,9 @@ bool dj_stop_len(ActionContext& ctx, core::ActionArg arg) noexcept {
 }
 bool dj_filter(ActionContext& ctx, core::ActionArg arg) noexcept { return on_dj(ctx) && ctx.view.dj.turn_filter(static_cast<int>(arg)); }
 
-// The release of F4 (the App sends every function key's release as a raw event: the gesture layer keeps a release silent after a turn): the filter springs back, unless LATCH is on or the FILT pad
-// still holds it.
+// The release of F4 (the App sends every function key's release as a raw event: the gesture layer keeps a release silent after a turn): the filter springs back, unless LATCH is on.
 bool dj_key_up(ActionContext& ctx, core::ActionArg arg) noexcept {
-  return arg == static_cast<core::ActionArg>(kKeyFilter) && !ctx.view.dj.filt_pad && ctx.view.dj.release_filter();
+  return arg == static_cast<core::ActionArg>(kKeyFilter) && ctx.view.dj.release_filter();
 }
 
 // The encoder: one turn is the whole travel; Shift + encoder is the fine one (the app sees detents, not the 96 counts: one position a detent).
@@ -531,7 +569,8 @@ bool dj_key(ActionContext& ctx, core::ActionArg arg) noexcept {
   }
   if (arg == static_cast<core::ActionArg>(kKeyCurve)) {
     ctx.view.dj.toggle_curve();
-    (void)ctx.view.notify.post(core::Severity::Info, ctx.view.dj.curve == DjCurve::Cut ? "CURVE: CUT" : "CURVE: SMOOTH", "dj", ViewState::kMessageMs);
+    static constexpr const char* kCurveName[3] = {"CURVE: FULL", "CURVE: SMOOTH", "CURVE: CUT"};
+    (void)ctx.view.notify.post(core::Severity::Info, kCurveName[static_cast<unsigned>(ctx.view.dj.curve)], "dj", ViewState::kMessageMs);
     return true;
   }
   if (arg == static_cast<core::ActionArg>(kKeyFilter)) {  // OS-QAFIX-14: F4 is the filter's hold (dj_filter); a tap says how

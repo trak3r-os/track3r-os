@@ -15,17 +15,17 @@ The release file is an Intel HEX image under a `.ptf` name, which is what the Tr
 
 > **Unofficial, at your own risk.** track3r-os is community firmware. It is not affiliated with or endorsed by Polyend. Installing it replaces the firmware in your unit. The bootloader that flashes it is separate from the firmware and is not touched by an update (`docs/hw/tracker-hardware-notes.md`, section 3), but nothing here is a guarantee. Read the whole page first.
 
-**Current release: v1.4.6** ([release notes](../release/v1.4.6.md)). The install steps below are the ones that worked for earlier releases.
+**Current release: v1.5.0** ([release notes](../release/v1.5.0.md)). The install steps below are the ones that worked for earlier releases.
 
 This page says what is established by observation on the maintainer's unit and by the repository's own tests. Where a step has had little testing, do it only if you accept that risk and have a way back (see [Going back](#going-back-to-the-official-firmware)).
 
 ## What a release contains
 
-A release (GitHub, "Releases") has four files (v1.4.6):
+A release (GitHub, "Releases") has four files (v1.5.0):
 
-- `track3r-os-v1.4.6.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
-- `track3r-os-v1.4.6-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the twenty-four Sample Editor plugins (`.ptfx`, which go in `Effects/`).
-- `track3r-os-v1.4.6-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
+- `track3r-os-v1.5.0.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
+- `track3r-os-v1.5.0-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the twenty-four Sample Editor plugins (`.ptfx`, which go in `Effects/`).
+- `track3r-os-v1.5.0-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
 - `SHA256SUMS`: the checksums of the three files. Check your download before using it: `sha256sum -c SHA256SUMS`. The release notes also give the CRC-32 that `o3console.py --update --crc` asks for.
 
 **Unzip both zips at the root of the card.** The zips are optional for the firmware to run, but two kinds of file in them matter: the instrument modules (a project that uses the TB-303, Chip, FM or SID says **MODULE NOT ON THE CARD** without its file in `modules/instruments/`) and the importer: module import runs from `modules/importers/tracker.tmod`, and without it IMPORT of a MOD, S3M or OctaMED file says **NO IMPORTER** and changes nothing (your open project stays loaded). Keep these files on the card. Each zip's `README.txt` says what goes where.
@@ -95,7 +95,7 @@ A unit that already runs a track3r-os with the update dialog can also install a 
 
 The bootloader is separate from the application, so a broken or unwanted application does not remove the recovery path. The way back that has been proven on the unit is the hidden reset button with a single good `.ptf` in `Firmware/`.
 
-**Going back from v1.4.6, v1.4.5, v1.4.4, v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
+**Going back from v1.5.0, v1.4.6, v1.4.5, v1.4.4, v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
 
 **The official firmware** can be installed from the Update screen too: put the `PolyendTracker_<version>.ptf` into `Firmware/`, pick it in Config > INFO > `F8`, and confirm the PAD question (the official file is not padded to 4 KiB either), then INSTALL. The unit only checks that the file is well formed and carries the right flash configuration field; it does not judge the program inside, so the screen installs any such image. If the unit does not start afterwards, the hidden reset button with the one good `.ptf` alone in `Firmware/` is the certain way back. New Community OS behaviour (OS-BUG-UPDFOREIGN).
 
@@ -1336,15 +1336,17 @@ Example: drums (tracks 1 and 2) in A, the lead (track 5) in B. A bass on THRU pl
 
 ### The crossfader and the curve
 
-The crossfader is the bar at the bottom. The encoder moves it, and one turn is the whole way from **A** to **B**. With `Shift` held the steps are small. The bottom row of pads jumps it: pad 37 is all A, pads 38 to 41 are 10 to 40 %, pads 42 and 43 are both the centre, pads 44 to 47 are 60 to 90 %, and pad 48 is all B. The jump takes 20 milliseconds, which the encoder cannot do. The fader only cuts: it never makes a track louder, and it cuts the track's delay and reverb with it.
+The crossfader is the bar at the bottom, green towards **A** and orange towards **B**. The encoder moves it, and one turn is the whole way from **A** to **B**. With `Shift` held the steps are one position. The centre is magnetic: a step that would reach or cross the middle lands exactly on it, and the next step from the middle moves away again. The bottom row of pads jumps it, shown as arrows: pad 37 is all A, pads 38 to 41 are 10 to 40 %, pads 42 and 43 are both the centre, pads 44 to 47 are 60 to 90 %, and pad 48 is all B. The jump takes 20 milliseconds, which the encoder cannot do. The fader only cuts: it never makes a track louder, and it cuts the track's delay and reverb with it.
 
-`F3` (**CURVE**) picks how it cuts. **SMOOTH** fades with equal power, so both groups are 3 dB down at the centre. **CUT** keeps a group at full level until the last step, like a scratch fader.
+`F3` (**CURVE**) picks how it cuts, walking **FULL**, **SMOOTH**, **CUT** and back to **FULL**. **FULL** (the default) keeps a group at full level over its own half of the travel and fades it over the other half. **SMOOTH** fades with equal power, so both groups are 3 dB down at the centre. **CUT** keeps a group at full level until the last step, like a scratch fader.
 
 ### Filter and kills: the whole mix
 
-Hold `F4` (**FILTER**) and turn the encoder. Left closes a low-pass filter over the whole mix, right closes a high-pass filter, and the middle is off. When you let go the filter springs back. A tap on `F4` alone moves nothing and the strip says **FILTER: HOLD, TURN THE ENCODER**. Pad 28, **FILT**, does the same.
+Hold `F4` (**FILTER**) and turn the encoder. The bar under the pad rows goes from **LP** to **HP**: left closes a low-pass filter over the whole mix, right closes a high-pass filter, and the middle is off (the cursor is white there, orange while active). When you let go the filter springs back. A tap on `F4` alone moves nothing and the strip says **FILTER: HOLD, TURN THE ENCODER**.
 
 The pads **KILL LOW**, **MID** and **HI** (pads 25 to 27) cut one band while you hold them: below about 180 Hz, between 180 Hz and 2.8 kHz, above 2.8 kHz. The rest of the mix stays.
+
+The pads **ISOLATE LOW**, **MID** and **HI** (pads 34 to 36) do the opposite: they keep their band and cut the other two. While an **ISOLATE** pad is held it wins over the **KILL** pads; when you let go, the kills are back as they were. Several held at once: the last pressed wins, and letting it go recovers the one still held.
 
 **LATCH** (`F6`) changes the rule for all the holds: a filter stays where you left it, and a kill, **ECHO** or **CUT** pad stays on after a tap until you tap it again. A **REP** pad stays on until you tap another **REP** pad of its group. `F8` (**RESET**) ends them and the filter but keeps **LATCH**.
 
@@ -1356,19 +1358,19 @@ Row 2 acts on one group at a time. The six pads on the left are group **A** and 
 
 The top row of pads is the pattern row: the twelve patterns of a bank, with **NOW** and **NEXT** on the screen. A tap queues a pattern for the end of the one that plays, so no step is cut. `Left` or `Right` held nudges the tempo 4 % slower or faster and gives it back exactly at the release.
 
-A transition is an effect that ends on the switch to the next pattern. **TRANS HP** and **TRANS LP** (pads 29 and 30) close a filter slowly over the time left to the queued pattern, and the filter snaps open when it starts. **TRANS ECHO** (pad 31) sends the whole mix into the delay in the last beat. A sweep always lasts at least one bar.
+A transition is an effect that ends on the switch to the next pattern. **TRANS HP** and **TRANS LP** (pads 28 and 29) close a filter slowly over the time left to the queued pattern, and the filter snaps open when it starts. **TRANS ECHO** (pad 30) sends the whole mix into the delay in the last beat. A sweep always lasts at least one bar.
 
 ### Scratch and tape stop
 
-`F5` (**SCR**) puts your hand on the record. The encoder becomes the platter, the mix goes quiet like a held record, and a full turn is 1.8 seconds of sound, and the encoder no longer moves the crossfader. The song keeps playing underneath, so when you tap `F5` again the mix is live at the place it has reached. Backwards it stops at the oldest sound kept, up to 4 seconds. Hold **TAPE STOP** (pad 32; with **SCR** on the strip says **SCRATCH IS ON**) and the whole mix slows to a stop over one beat; while you hold it, turn the encoder to make the stop shorter or longer, from 1/8 beat up to 4 beats (the screen shows the length, and the stop carries on from the speed it has; the next hold starts with the length you left). Let go and it is live again.
+`F5` (**SCR**) puts your hand on the record. The encoder becomes the platter, the mix goes quiet like a held record, and a full turn is 1.8 seconds of sound, and the encoder no longer moves the crossfader. The song keeps playing underneath, so when you tap `F5` again the mix is live at the place it has reached. Backwards it stops at the oldest sound kept, up to 4 seconds. The **TAPE STOP** pads (31, 32 and 33) slow the whole mix to a stop at once, over **1/2**, **1** or **2** beats as labelled; with **SCR** on the strip says **SCRATCH IS ON**. While one is held, turn the encoder to make the stop shorter or longer, from 1/8 beat up to 4 beats (the **TAPE STOP** header shows the length, and the stop carries on from the speed it has; the next hold starts again with the length of the pad you press). Let go of the last held pad and the mix is live again.
 
 ### What leaving the page ends
 
-Pressing `Perform`, or any other screen button, ends every effect of this page at once with no click: the fader goes to the centre, **CURVE** to **SMOOTH**, **LATCH** off, and the filter, kills, pad effects, nudge, transition and scratch end. A queued pattern stays queued.
+Pressing `Perform`, or any other screen button, ends every effect of this page at once with no click: the fader goes to the centre, **CURVE** to **FULL**, **LATCH** off, and the filter, kills, pad effects, nudge, transition and scratch end. A queued pattern stays queued.
 
 ## Try it
 
-1. Press `Perform`. If the strip does not show the **DJ** chip, press `Perform` again. The strip shows **DJ**, the pattern row shows the twelve pattern numbers of the bank (**NOW** on the pattern that plays), both group zones read **NONE** with **70%** each, and the fader is in the middle.
+1. Press `Perform`. If the strip does not show the **DJ** chip, press `Perform` again. The strip shows **DJ**, the pattern row shows the twelve pattern numbers of the bank (**NOW** on the pattern that plays), both group zones read **NONE** with **100%** each, and the fader is in the middle.
 2. Hold `Shift` and tap pads 1 and 2 once, and pads 5 and 6 twice. Release `Shift`. Tracks 1 and 2 are group **A**, tracks 5 and 6 are group **B**.
 3. Tap pad 48, the last pad of the bottom row. The fader jumps to the end of B, and the big percentages of the two zones read **0%** in A and **100%** in B: group A is silent.
 
@@ -1396,9 +1398,10 @@ With the pattern playing, you hear the filter close and open, and the stutters o
 | Pattern row | The twelve patterns of the bank, one cell for each pad of the first row, with **NOW** and **NEXT** marked. Only while `Shift` is held the same cells show **T1** to **T12** with their group **THRU**, **A** or **B**. |
 | Header | The contextual band: **NOW** and **NEXT** (with the **TRANS** sweep and its progress while one runs), and **BANK**. |
 | Group zones | **A** and **B**, each with its tracks, the gain percentage and the gain bar; an empty group reads **NONE**. Below, the twelve row-2 pads (**REP**, **ECHO**, **CUT** of each group, lit in the group's colour while in force). |
-| Global effects | **KILL** with **LOW**, **MID**, **HI**; **FILTER** with its value and the bar from **LP** to **HP** (the knob follows the value, a sweep included); **TRANS** **HP**/**LP**/**ECHO**; **STOP** **TAPE**. |
-| Tape stop line | While **TAPE STOP** is held, its length in the two spare rows below the crossfader (`TAPE STOP  1 BEAT`). |
-| Crossfader | **CROSSFADE**, **CENTER** or **POS** with the percentage, the curve (**SMOOTH**/**CUT**), and the bar from **A** to **B** with its marks and cursor. |
+| Global effects | Four groups of three pads: **KILL** **LOW**/**MID**/**HI**, **TRANSITION** **HP**/**LP**/**ECHO**, **TAPE STOP** **1/2**/**1**/**2** (the header names the length while held), **ISOLATE** **LOW**/**MID**/**HI** — lit while in force. |
+| Filter bar | **FILTER OFF**, or **FILTER LP**/**HP** with the value (and **LATCH**), centred above the bar from **LP** to **HP**; the cursor is white at OFF and orange while active. |
+| Crossfader | **A** and **B** at the ends, **CENTER** or **POS** with the percentage in the middle, and the bicolour bar: green to the cursor, orange from it, both visible at once. |
+| Bottom pad row | The fader's twelve steps as arrows: **A**, **<<<<** ... **CTR** **CTR** ... **>>>>**, **B**; the step nearest the fader is lit, green on the A side, orange on the B side, both **CTR** at the centre. |
 | Key row | **BANK -**, **BANK +**, **CURVE**, **FILTER**, **SCR**, **LATCH**, blank, **RESET**. The Shift row is blank.  |
 
 ## More tasks
@@ -1407,10 +1410,10 @@ With the pattern playing, you hear the filter close and open, and the stutters o
 
 Start on the DJ page, with tracks in A and B.
 
-1. Press `F3` (**CURVE**). The label row of the crossfader reads **CUT** at the right, and the key is marked.
+1. Press `F3` (**CURVE**) twice: the strip says **CURVE: CUT**.
 2. Turn the encoder from A to B. A group stays at full level until the last step of the fader.
 
-Press `F3` again for **SMOOTH**.
+Press `F3` once more for **FULL**, the default, or again for **SMOOTH**.
 
 ### Cut a band and keep it
 
@@ -1466,17 +1469,17 @@ If the looper is recording, the strip says **NO ROOM: LOOPER IS RECORDING**; wit
 | Key | What it does | Ref |
 |---|---|---|
 | `F1` (**BANK -**), `F2` (**BANK +**) | the pattern row moves one bank of twelve | QA-PRF-120 |
-| `F3` (**CURVE**) | **SMOOTH** or **CUT** | QA-PRF-103 |
+| `F3` (**CURVE**) | **FULL**, **SMOOTH**, **CUT**, in that order | QA-PRF-103 |
 | hold `F4` (**FILTER**) + the encoder | the filter; it springs back at the release | QA-PRF-109 |
 | `F5` (**SCR**) | the encoder becomes the platter | QA-PRF-133 |
-| hold **TAPE STOP** (pad 32) + the encoder | the length of the stop, 1/8 to 4 beats | QA-PRF-144 |
+| hold a **TAPE STOP** pad (31 to 33) + the encoder | the stop of 1/2, 1 or 2 beats at once; the encoder sets its length, 1/8 to 4 beats | QA-PRF-144 |
 | `F6` (**LATCH**) | filter, kills and pad effects stay | QA-PRF-111 |
 | `F8` (**RESET**) | fader to the centre, filter, kills, pad effects and transition off | QA-PRF-105 |
 | the encoder; `Shift` + the encoder | the crossfader; small steps | QA-PRF-101 |
 | `Shift` + a top-row pad | sets the group of that track | QA-PRF-104 |
 | row 1 pad | queues that pattern | QA-PRF-119 |
 | row 2 pads | **REP**, **ECHO**, **CUT** of group A and B | QA-PRF-123 |
-| row 3 pads 25 to 32 | **KILL LOW**, **MID**, **HI**, **FILT**, **TRANS HP**, **TRANS LP**, **TRANS ECHO**, **TAPE STOP** | QA-PRF-115 |
+| row 3 pads 25 to 36 | **KILL** LOW/MID/HI, **TRANS** HP/LP/ECHO, **TAPE STOP** 1/2, 1, 2, **ISOLATE** LOW/MID/HI | QA-PRF-115 |
 | row 4 pad | jumps the fader, pad 37 all A, 42 and 43 the centre, pad 48 all B | QA-PRF-102 |
 | hold `Left` or `Right`; `Shift` + `Left` or `Right` | nudge the tempo; change it by 0.1 BPM | QA-PRF-121 |
 
@@ -1485,7 +1488,7 @@ If the looper is recording, the strip says **NO ROOM: LOOPER IS RECORDING**; wit
 - A kill takes the middle of its band down by 40 dB or more and falls away at 24 dB an octave. At the very edge it is only 6 dB down, so the band does not end like a wall.
 - The effects of row 2 are the Perform effects **STUTTER**, **DELAY** and **VOLUME**, put above the slots while the page is in view. A slot's own effect comes back when the pad ends.
 - `Shift` + `F1` to `F8` do nothing here and show no label.
-- Pads 33 to 36 of row 3 do nothing. A held pad that you let go of after the page changed does no harm.
+- A held pad that you let go of after the page changed does no harm.
 - New in track3r-os. Not checked against the original firmware.
 
 ## See also
@@ -2037,6 +2040,8 @@ Start on the Wave screen. A wavetable is a WAV file of many windows, one after a
 3. Press `F1` (**POSITION**), then turn the encoder. The window changes one step at a time.
 
 You should see the waveform of the table, with the window marked. The POSITION row reads `n OF 0..N-1`, where `N` is the number of windows. The timbre changes as the window changes.
+
+While a note of the instrument sounds — a held pad, Preview, MIDI, or a pattern playing — the lane draws the sounding window as the LIVE band over the waveform, the **LIVE** cell reads the window number the voice is in now, and the **SET** cell keeps the base window you set, so a modulated position (a WT LFO or envelope) moves visibly over the sample. New Community OS behaviour.
 
 ### Move the start, loop or end point
 
@@ -4105,11 +4110,11 @@ The advanced and slightly complex keys of track3r-os up to version 1.3.0, one ar
 | `F4` (**HALF**), `F5` (**DOUBLE**) | Half or double speed while held. `F8` (**RESET**) ends every effect. |
 | `Shift` + `F4` / `F5` (**PICK -**, **PICK +**), then `Shift` + `F6` (**TRK PAT**) | Queues a picked pattern on the tracks that are ON, at each track's loop end. |
 | `Shift` + `F7` (**TRK NEXT**), `Shift` + `F8` (**TRK SONG**) | Queues the next song pattern on the ON tracks, or sends them back to the song. |
-| DJ page, `F3` (**CURVE**) | SMOOTH fades with equal power. CUT keeps a group at full level to the end. |
+| DJ page, `F3` (**CURVE**) | Cycles FULL (the default), SMOOTH and CUT. SMOOTH fades with equal power. CUT keeps a group at full level to the end. |
 | DJ page, `Shift` + top-row pad | Sets the track's group: THRU, A or B. The encoder moves the crossfader. |
 | DJ page, hold `F4` (**FILTER**), turn the encoder | Closes a low-pass or high-pass filter over the mix. It springs back at the release. |
 | DJ page, `F5` (**SCR**) | The encoder becomes the platter for scratching. `F5` again ends it. |
-| DJ page, pads 25 to 27, pads 29 to 32 | KILL LOW, MID and HI cut a band. TRANS HP, TRANS LP and TRANS ECHO end on the next pattern. Pad 32 is TAPE STOP. |
+| DJ page, pads 25 to 36 | Pads 25 to 27 are KILL LOW, MID and HI: they cut a band. Pads 28 to 30 are TRANS HP, TRANS LP and TRANS ECHO: they end on the next pattern. Pads 31 to 33 are TAPE STOP, over 1/2, 1 or 2 beats. Pads 34 to 36 are ISOLATE LOW, MID and HI. |
 
 **More:** [Perform](perform.md#hold-or-latch), [Scenes](perform.md#scenes), [DJ page](perform_dj.md#groups-who-gets-faded), [Scratch and tape stop](perform_dj.md#scratch-and-tape-stop).
 
@@ -4878,7 +4883,7 @@ You should see the rows of the new mode. The waveform on the right follows each 
 | GRANULAR | GRAIN POS, GRAIN LENGTH, GRAIN SHAPE, GRAIN LOOP |
 | SLICE, BEAT SLICE | SLICES, SLICE, PLAY THRU |
 
-While a note of this instrument sounds in **WAVETABLE** or **GRANULAR**, the **WT POS** and **GRAIN POS** rows end with `LIVE` and the place the voice is reading right now (the window number, or the grain start on the same 0 to 65535 scale as the row), so you can see a modulated position move. New Community OS behaviour.
+While a note of this instrument sounds in **WAVETABLE** or **GRANULAR** — a held pad, Preview, MIDI, or a pattern playing — the **WT POS** and **GRAIN POS** rows show `LIVE` plus the place the voice is reading right now (the window number, or the grain start on the same 0 to 65535 scale as the row) in place of the bar, in the playing colour; the value cell on the right keeps the editable base position untouched. The source visual on the right draws the base window or grain as the selection band and the sounding one as the LIVE band over the waveform, so a modulated position moves visibly over the sample. New Community OS behaviour.
 
 In **SLICE** and **BEAT SLICE**, **PLAY THRU** (the row after **SLICE**) turns play-through on: a slice then plays on through the following slices to the end of the sample, until the note ends or the sample does, instead of stopping at the next slice point; a note played in reverse starts at the sample end and runs down. It is `OFF` by default, one click of the encoder turns it `ON` (one undo step), and it is kept with the instrument when the project or the instrument is saved; in the other play modes the row is not there and the setting does nothing.
 

@@ -23,15 +23,17 @@ Example: drums (tracks 1 and 2) in A, the lead (track 5) in B. A bass on THRU pl
 
 ### The crossfader and the curve
 
-The crossfader is the bar at the bottom. The encoder moves it, and one turn is the whole way from **A** to **B**. With `Shift` held the steps are small. The bottom row of pads jumps it: pad 37 is all A, pads 38 to 41 are 10 to 40 %, pads 42 and 43 are both the centre, pads 44 to 47 are 60 to 90 %, and pad 48 is all B. The jump takes 20 milliseconds, which the encoder cannot do. The fader only cuts: it never makes a track louder, and it cuts the track's delay and reverb with it. <!-- QA-PRF-101 --> <!-- QA-PRF-102 --> <!-- QA-PRF-107 -->
+The crossfader is the bar at the bottom, green towards **A** and orange towards **B**. The encoder moves it, and one turn is the whole way from **A** to **B**. With `Shift` held the steps are one position. The centre is magnetic: a step that would reach or cross the middle lands exactly on it, and the next step from the middle moves away again. The bottom row of pads jumps it, shown as arrows: pad 37 is all A, pads 38 to 41 are 10 to 40 %, pads 42 and 43 are both the centre, pads 44 to 47 are 60 to 90 %, and pad 48 is all B. The jump takes 20 milliseconds, which the encoder cannot do. The fader only cuts: it never makes a track louder, and it cuts the track's delay and reverb with it. <!-- QA-PRF-101 --> <!-- QA-PRF-102 --> <!-- QA-PRF-107 -->
 
-`F3` (**CURVE**) picks how it cuts. **SMOOTH** fades with equal power, so both groups are 3 dB down at the centre. **CUT** keeps a group at full level until the last step, like a scratch fader. <!-- QA-PRF-103 -->
+`F3` (**CURVE**) picks how it cuts, walking **FULL**, **SMOOTH**, **CUT** and back to **FULL**. **FULL** (the default) keeps a group at full level over its own half of the travel and fades it over the other half. **SMOOTH** fades with equal power, so both groups are 3 dB down at the centre. **CUT** keeps a group at full level until the last step, like a scratch fader. <!-- QA-PRF-103 -->
 
 ### Filter and kills: the whole mix
 
-Hold `F4` (**FILTER**) and turn the encoder. Left closes a low-pass filter over the whole mix, right closes a high-pass filter, and the middle is off. When you let go the filter springs back. A tap on `F4` alone moves nothing and the strip says **FILTER: HOLD, TURN THE ENCODER**. Pad 28, **FILT**, does the same. <!-- QA-PRF-109 --> <!-- QA-PRF-110 --> <!-- QA-PRF-113 --> <!-- QA-PRF-142 -->
+Hold `F4` (**FILTER**) and turn the encoder. The bar under the pad rows goes from **LP** to **HP**: left closes a low-pass filter over the whole mix, right closes a high-pass filter, and the middle is off (the cursor is white there, orange while active). When you let go the filter springs back. A tap on `F4` alone moves nothing and the strip says **FILTER: HOLD, TURN THE ENCODER**. <!-- QA-PRF-109 --> <!-- QA-PRF-110 --> <!-- QA-PRF-142 -->
 
 The pads **KILL LOW**, **MID** and **HI** (pads 25 to 27) cut one band while you hold them: below about 180 Hz, between 180 Hz and 2.8 kHz, above 2.8 kHz. The rest of the mix stays. <!-- QA-PRF-115 -->
+
+The pads **ISOLATE LOW**, **MID** and **HI** (pads 34 to 36) do the opposite: they keep their band and cut the other two. While an **ISOLATE** pad is held it wins over the **KILL** pads; when you let go, the kills are back as they were. Several held at once: the last pressed wins, and letting it go recovers the one still held. <!-- QA-PRF-113 -->
 
 **LATCH** (`F6`) changes the rule for all the holds: a filter stays where you left it, and a kill, **ECHO** or **CUT** pad stays on after a tap until you tap it again. A **REP** pad stays on until you tap another **REP** pad of its group. `F8` (**RESET**) ends them and the filter but keeps **LATCH**. <!-- QA-PRF-111 --> <!-- QA-PRF-112 --> <!-- QA-PRF-116 --> <!-- QA-PRF-126 --> <!-- QA-PRF-140 -->
 
@@ -43,20 +45,20 @@ Row 2 acts on one group at a time. The six pads on the left are group **A** and 
 
 The top row of pads is the pattern row: the twelve patterns of a bank, with **NOW** and **NEXT** on the screen. A tap queues a pattern for the end of the one that plays, so no step is cut. `Left` or `Right` held nudges the tempo 4 % slower or faster and gives it back exactly at the release. <!-- QA-PRF-118 --> <!-- QA-PRF-119 --> <!-- QA-PRF-121 -->
 
-A transition is an effect that ends on the switch to the next pattern. **TRANS HP** and **TRANS LP** (pads 29 and 30) close a filter slowly over the time left to the queued pattern, and the filter snaps open when it starts. **TRANS ECHO** (pad 31) sends the whole mix into the delay in the last beat. A sweep always lasts at least one bar. <!-- QA-PRF-129 --> <!-- QA-PRF-130 --> <!-- QA-PRF-131 -->
+A transition is an effect that ends on the switch to the next pattern. **TRANS HP** and **TRANS LP** (pads 28 and 29) close a filter slowly over the time left to the queued pattern, and the filter snaps open when it starts. **TRANS ECHO** (pad 30) sends the whole mix into the delay in the last beat. A sweep always lasts at least one bar. <!-- QA-PRF-129 --> <!-- QA-PRF-130 --> <!-- QA-PRF-131 -->
 
 ### Scratch and tape stop
 
-`F5` (**SCR**) puts your hand on the record. The encoder becomes the platter, the mix goes quiet like a held record, and a full turn is 1.8 seconds of sound, and the encoder no longer moves the crossfader. The song keeps playing underneath, so when you tap `F5` again the mix is live at the place it has reached. Backwards it stops at the oldest sound kept, up to 4 seconds. Hold **TAPE STOP** (pad 32; with **SCR** on the strip says **SCRATCH IS ON**) and the whole mix slows to a stop over one beat; while you hold it, turn the encoder to make the stop shorter or longer, from 1/8 beat up to 4 beats (the screen shows the length, and the stop carries on from the speed it has; the next hold starts with the length you left). Let go and it is live again. <!-- QA-PRF-133 --> <!-- QA-PRF-134 --> <!-- QA-PRF-136 --> <!-- QA-PRF-144 -->
+`F5` (**SCR**) puts your hand on the record. The encoder becomes the platter, the mix goes quiet like a held record, and a full turn is 1.8 seconds of sound, and the encoder no longer moves the crossfader. The song keeps playing underneath, so when you tap `F5` again the mix is live at the place it has reached. Backwards it stops at the oldest sound kept, up to 4 seconds. The **TAPE STOP** pads (31, 32 and 33) slow the whole mix to a stop at once, over **1/2**, **1** or **2** beats as labelled; with **SCR** on the strip says **SCRATCH IS ON**. While one is held, turn the encoder to make the stop shorter or longer, from 1/8 beat up to 4 beats (the **TAPE STOP** header shows the length, and the stop carries on from the speed it has; the next hold starts again with the length of the pad you press). Let go of the last held pad and the mix is live again. <!-- QA-PRF-133 --> <!-- QA-PRF-134 --> <!-- QA-PRF-136 --> <!-- QA-PRF-144 -->
 
 ### What leaving the page ends
 
-Pressing `Perform`, or any other screen button, ends every effect of this page at once with no click: the fader goes to the centre, **CURVE** to **SMOOTH**, **LATCH** off, and the filter, kills, pad effects, nudge, transition and scratch end. A queued pattern stays queued. <!-- QA-PRF-106 --> <!-- QA-PRF-114 --> <!-- QA-PRF-117 --> <!-- QA-PRF-127 --> <!-- QA-PRF-132 --> <!-- QA-PRF-138 -->
+Pressing `Perform`, or any other screen button, ends every effect of this page at once with no click: the fader goes to the centre, **CURVE** to **FULL**, **LATCH** off, and the filter, kills, pad effects, nudge, transition and scratch end. A queued pattern stays queued. <!-- QA-PRF-106 --> <!-- QA-PRF-114 --> <!-- QA-PRF-117 --> <!-- QA-PRF-127 --> <!-- QA-PRF-132 --> <!-- QA-PRF-138 -->
 
 ## Try it
 <!-- sync: src=app/src/dj_actions.cpp,app/src/screens/perform_screen.cpp qa=QA-PRF-100,QA-PRF-102,QA-PRF-104,QA-PRF-105,QA-PRF-109,QA-PRF-110,QA-PRF-123 -->
 
-1. Press `Perform`. If the strip does not show the **DJ** chip, press `Perform` again. The strip shows **DJ**, the pattern row shows the twelve pattern numbers of the bank (**NOW** on the pattern that plays), both group zones read **NONE** with **70%** each, and the fader is in the middle. <!-- QA-PRF-100 -->
+1. Press `Perform`. If the strip does not show the **DJ** chip, press `Perform` again. The strip shows **DJ**, the pattern row shows the twelve pattern numbers of the bank (**NOW** on the pattern that plays), both group zones read **NONE** with **100%** each, and the fader is in the middle. <!-- QA-PRF-100 -->
 2. Hold `Shift` and tap pads 1 and 2 once, and pads 5 and 6 twice. Release `Shift`. Tracks 1 and 2 are group **A**, tracks 5 and 6 are group **B**. <!-- QA-PRF-104 -->
 3. Tap pad 48, the last pad of the bottom row. The fader jumps to the end of B, and the big percentages of the two zones read **0%** in A and **100%** in B: group A is silent. <!-- QA-PRF-102 -->
 
@@ -85,9 +87,10 @@ With the pattern playing, you hear the filter close and open, and the stutters o
 | Pattern row | The twelve patterns of the bank, one cell for each pad of the first row, with **NOW** and **NEXT** marked. Only while `Shift` is held the same cells show **T1** to **T12** with their group **THRU**, **A** or **B**. |
 | Header | The contextual band: **NOW** and **NEXT** (with the **TRANS** sweep and its progress while one runs), and **BANK**. |
 | Group zones | **A** and **B**, each with its tracks, the gain percentage and the gain bar; an empty group reads **NONE**. Below, the twelve row-2 pads (**REP**, **ECHO**, **CUT** of each group, lit in the group's colour while in force). |
-| Global effects | **KILL** with **LOW**, **MID**, **HI**; **FILTER** with its value and the bar from **LP** to **HP** (the knob follows the value, a sweep included); **TRANS** **HP**/**LP**/**ECHO**; **STOP** **TAPE**. |
-| Tape stop line | While **TAPE STOP** is held, its length in the two spare rows below the crossfader (`TAPE STOP  1 BEAT`). |
-| Crossfader | **CROSSFADE**, **CENTER** or **POS** with the percentage, the curve (**SMOOTH**/**CUT**), and the bar from **A** to **B** with its marks and cursor. |
+| Global effects | Four groups of three pads: **KILL** **LOW**/**MID**/**HI**, **TRANSITION** **HP**/**LP**/**ECHO**, **TAPE STOP** **1/2**/**1**/**2** (the header names the length while held), **ISOLATE** **LOW**/**MID**/**HI** — lit while in force. |
+| Filter bar | **FILTER OFF**, or **FILTER LP**/**HP** with the value (and **LATCH**), centred above the bar from **LP** to **HP**; the cursor is white at OFF and orange while active. |
+| Crossfader | **A** and **B** at the ends, **CENTER** or **POS** with the percentage in the middle, and the bicolour bar: green to the cursor, orange from it, both visible at once. |
+| Bottom pad row | The fader's twelve steps as arrows: **A**, **<<<<** ... **CTR** **CTR** ... **>>>>**, **B**; the step nearest the fader is lit, green on the A side, orange on the B side, both **CTR** at the centre. |
 | Key row | **BANK -**, **BANK +**, **CURVE**, **FILTER**, **SCR**, **LATCH**, blank, **RESET**. The Shift row is blank. <!-- QA-PRF-141 --> |
 
 ## More tasks
@@ -96,10 +99,10 @@ With the pattern playing, you hear the filter close and open, and the stutters o
 
 Start on the DJ page, with tracks in A and B.
 
-1. Press `F3` (**CURVE**). The label row of the crossfader reads **CUT** at the right, and the key is marked. <!-- QA-PRF-103 -->
+1. Press `F3` (**CURVE**) twice: the strip says **CURVE: CUT**. <!-- QA-PRF-103 -->
 2. Turn the encoder from A to B. A group stays at full level until the last step of the fader.
 
-Press `F3` again for **SMOOTH**.
+Press `F3` once more for **FULL**, the default, or again for **SMOOTH**.
 
 ### Cut a band and keep it
 
@@ -156,17 +159,17 @@ If the looper is recording, the strip says **NO ROOM: LOOPER IS RECORDING**; wit
 | Key | What it does | Ref |
 |---|---|---|
 | `F1` (**BANK -**), `F2` (**BANK +**) | the pattern row moves one bank of twelve | QA-PRF-120 |
-| `F3` (**CURVE**) | **SMOOTH** or **CUT** | QA-PRF-103 |
+| `F3` (**CURVE**) | **FULL**, **SMOOTH**, **CUT**, in that order | QA-PRF-103 |
 | hold `F4` (**FILTER**) + the encoder | the filter; it springs back at the release | QA-PRF-109 |
 | `F5` (**SCR**) | the encoder becomes the platter | QA-PRF-133 |
-| hold **TAPE STOP** (pad 32) + the encoder | the length of the stop, 1/8 to 4 beats | QA-PRF-144 |
+| hold a **TAPE STOP** pad (31 to 33) + the encoder | the stop of 1/2, 1 or 2 beats at once; the encoder sets its length, 1/8 to 4 beats | QA-PRF-144 |
 | `F6` (**LATCH**) | filter, kills and pad effects stay | QA-PRF-111 |
 | `F8` (**RESET**) | fader to the centre, filter, kills, pad effects and transition off | QA-PRF-105 |
 | the encoder; `Shift` + the encoder | the crossfader; small steps | QA-PRF-101 |
 | `Shift` + a top-row pad | sets the group of that track | QA-PRF-104 |
 | row 1 pad | queues that pattern | QA-PRF-119 |
 | row 2 pads | **REP**, **ECHO**, **CUT** of group A and B | QA-PRF-123 |
-| row 3 pads 25 to 32 | **KILL LOW**, **MID**, **HI**, **FILT**, **TRANS HP**, **TRANS LP**, **TRANS ECHO**, **TAPE STOP** | QA-PRF-115 |
+| row 3 pads 25 to 36 | **KILL** LOW/MID/HI, **TRANS** HP/LP/ECHO, **TAPE STOP** 1/2, 1, 2, **ISOLATE** LOW/MID/HI | QA-PRF-115 |
 | row 4 pad | jumps the fader, pad 37 all A, 42 and 43 the centre, pad 48 all B | QA-PRF-102 |
 | hold `Left` or `Right`; `Shift` + `Left` or `Right` | nudge the tempo; change it by 0.1 BPM | QA-PRF-121 |
 
@@ -176,7 +179,7 @@ If the looper is recording, the strip says **NO ROOM: LOOPER IS RECORDING**; wit
 - A kill takes the middle of its band down by 40 dB or more and falls away at 24 dB an octave. At the very edge it is only 6 dB down, so the band does not end like a wall. <!-- QA-PRF-115 -->
 - The effects of row 2 are the Perform effects **STUTTER**, **DELAY** and **VOLUME**, put above the slots while the page is in view. A slot's own effect comes back when the pad ends. <!-- QA-PRF-127 -->
 - `Shift` + `F1` to `F8` do nothing here and show no label. <!-- QA-PRF-141 -->
-- Pads 33 to 36 of row 3 do nothing. A held pad that you let go of after the page changed does no harm.
+- A held pad that you let go of after the page changed does no harm.
 - New in track3r-os. Not checked against the original firmware.
 
 ## See also

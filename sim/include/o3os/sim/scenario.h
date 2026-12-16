@@ -11,11 +11,11 @@
 //                                  ticks between them the clock runs on: a sweep a parameter is moved through while a note sounds
 //   action <name> [<arg>]          run a registered action directly (app/actions.h, e.g. nav.down 3, learn.toggle),
 //                                  as a script or menu would: no gesture, no binding. <arg> is an integer, default 0
-//   document [bindings] [new] [sound] [tb303] [tracks <n>]      open the demo document (sim/demo_project.h): ten instruments with their parameters, an undo journal,
+//   document [bindings] [new] [sound] [tb303] [synths] [tracks <n>]      open the demo document (sim/demo_project.h): ten instruments with their parameters, an undo journal,
 //                                  the audio side's ParamChange ring (the Instrument PARAMS page edits it); `bindings` adds two Learn
 //                                  bindings; `new` (OS-NEWKEEP) attaches a project sink that does File > NEW (F3, then F3 ALL or F1 KEEP INSTRUMENTS) on it. `sound` (OS-E2E-2) is the document of the audio journeys instead
 //                                  of the demo: an empty pattern of 16 steps, four neutral instruments (demo_project.h). `tb303` (OS-E2E-9) is the document of the TB-303 journey: a module instrument and an acid line
-//                                  (demo_project.h); `audio on` binds the module (sim_audio.h). Without it the app has no project
+//                                  (demo_project.h); `synths` is the document of the CHIP/SID/FM Params pictures: three module instruments (demo_project.h). `audio on` binds the module (sim_audio.h). Without it the app has no project
 //   playhead <step> [<ustep>]      the sequencer is playing the pattern in view at <step> (0..127), <ustep> of the step's 48 microsteps already played (0..47, default 0):
 //                                  what the engine publishes (audio/play_position.h), as OS-LIVEREC's live recording reads it; `playhead stop` stops it.
 //                                  `playhead <step> [<ustep>] countin <steps>` (OS-METRO): the transport is counting in, <steps> (1..32) of it still to run, the running one included
@@ -89,7 +89,7 @@ struct ScenarioCommand {
   enum class Kind : std::uint8_t { Wait, Press, Release, Tap, Pad, Encoder, Action, Theme, Snap, Document, MidiCc, Playhead, Power, Assert, Mark, Card, Audio, Render, Wav, Fingerprint, Apps, Disk, MidiNote, Firmware };
   enum class Target : std::uint8_t { State, Model, File, Audio };  // assert: what is looked at
   Kind kind = Kind::Wait;
-  std::uint32_t value = 0;  // wait: milliseconds; power: 0 up, 1 down, 2 hold (delta: the milliseconds), 3 unsaved; pad: index (delta: the ms it is held; `mode` below); midinote: the note; tap: repeat count; render: the ms, bit 31 `stems`; fingerprint: 1 `nof0`; document: bit 0 `bindings`, bit 1 `new`, bit 2 `sound`, bit 3 `tb303`, bits 8..15 `tracks <n>`; card: 0 open the fixture, 1 pull, 2 insert, 3 copy, 4 slow on (name: the read rate, args: the latency, the write rate), 5 slow off; playhead: the step
+  std::uint32_t value = 0;  // wait: milliseconds; power: 0 up, 1 down, 2 hold (delta: the milliseconds), 3 unsaved; pad: index (delta: the ms it is held; `mode` below); midinote: the note; tap: repeat count; render: the ms, bit 31 `stems`; fingerprint: 1 `nof0`; document: bit 0 `bindings`, bit 1 `new`, bit 2 `sound`, bit 3 `tb303`, bit 6 `synths`, bits 8..15 `tracks <n>`; card: 0 open the fixture, 1 pull, 2 insert, 3 copy, 4 slow on (name: the read rate, args: the latency, the write rate), 5 slow off; playhead: the step
   std::int32_t delta = 0;   // midinote: the velocity (0: note off); encoder detents; playhead: the microsteps played; encoder: with `value` turns
   std::uint8_t mode = 0;    // midinote: the channel 1..16; pad: 0 hit, 1 hold (delta ms), 2 down, 3 up; encoder: the turns' spacing in ms (1: back to back)
   app::Button button = app::Button::F1;

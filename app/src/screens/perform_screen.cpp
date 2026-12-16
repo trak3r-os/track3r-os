@@ -502,6 +502,19 @@ void render_tracks_layer(const Model& model, const ViewState& view, Renderer& r,
 
 // ---- Perform 2 · DJ ----------------------------------------------------------------------------------------------------------------------------------------
 
+// The one 12-column grid every pad row of the DJ page shares (the patterns, the FX, the globals and the arrows): the same x and width everywhere, so a cell is exactly its hardware pad's column.
+struct DjGrid {
+  int left;
+  int width;
+  int cw;
+  Rect cell(unsigned col, int y, int h) const noexcept { return {left + static_cast<int>(col) * cw + 2, y, cw - 4, h}; }
+};
+inline DjGrid dj_grid(const ui::Theme& theme) noexcept {
+  const int left = theme.metrics.pad;
+  const int width = ui::kScreenW - 2 * left;
+  return {left, width, width / 12};
+}
+
 // The encoder's effective function, named on the strip.
 const char* enc_function(const ViewState& view) noexcept {
   const DjState& dj = view.dj;
@@ -510,9 +523,6 @@ const char* enc_function(const ViewState& view) noexcept {
   }
   if (dj.scr == DjScr::Tape) {
     return "TAPE STOP";
-  }
-  if (dj.filt_pad) {
-    return "FILTER";
   }
   if (view.shift) {
     return "FINE XFADE";
@@ -583,15 +593,13 @@ void render_dj_patterns(const Model& model, const ViewState& view, Renderer& r, 
   const ui::Theme& t = r.theme();
   const ui::Metrics& m = t.metrics;
   const Hidden hidden{covered};
-  const int left = m.pad;
-  const int width = ui::kScreenW - 2 * m.pad;
-  const Rect row = {left, l.frame.pane.y, width, 2 * l.frame.row_pitch};
+  const DjGrid gr = dj_grid(t);
+  const Rect row = {gr.left, l.frame.pane.y, gr.width, 2 * l.frame.row_pitch};
   if (hidden(row)) {
     return;
   }
-  const int cw = width / static_cast<int>(kDjBankSize);
   for (unsigned col = 0; col < kDjBankSize; ++col) {
-    const Rect cell = {left + static_cast<int>(col) * cw + 2, row.y + 2, cw - 4, row.h - 4};
+    const Rect cell = {gr.cell(col, row.y + 2, row.h - 4)};
     if (hidden(cell)) {
       continue;
     }
@@ -666,9 +674,14 @@ void render_dj_zones(const ViewState& view, Renderer& r, Rect covered, const Per
     const Color gc = g == DjGroup::A ? Color::Play : Color::Accent;
     r.panel(z, Color::Pane);
     r.panel({z.x, z.y, 2 * m.border, z.h}, gc);  // the group's edge
+    bool assigned = false;
+    for (unsigned tr = 0; tr < kDjTracks; ++tr) {
+      assigned = assigned || dj.group_of(tr) == g;
+    }
+    const int content_h = assigned ? z.h - 8 : z.h / 2;  // with tracks assigned the content is centred over the bar
     const unsigned level = dj_level(g, dj.pos, dj.curve);
-    const unsigned pct = level * 100u / 255u;
-    r.text(z.x + 3 * m.border, ui::caps_y(t, Face::Display, z.y, z.h / 2), g == DjGroup::A ? "A" : "B", gc, Face::Display);
+    const unsigned pct = (level * 100u + 127u) / 255u;
+    r.text(z.x + 3 * m.border, ui::caps_y(t, Face::Display, z.y, content_h), g == DjGroup::A ? "A" : "B", gc, Face::Display);
     core::FixedString<40> tracks;
     unsigned n = 0;
     for (unsigned tr = 0; tr < kDjTracks; ++tr) {
@@ -689,7 +702,7 @@ void render_dj_zones(const ViewState& view, Renderer& r, Rect covered, const Per
       tracks.append(" +");
       append_uint(tracks, n - 4u);
     }
-    r.text(z.x + 3 * m.border + t.geometry(Face::Display).cell_w + m.gap, ui::caps_y(t, Face::Label, z.y, z.h / 2), tracks.c_str(), n == 0u ? Color::TextDim : Color::Text, Face::Label);
+    r.text(z.x + 3 * m.border + t.geometry(Face::Display).cell_w + 3 * m.gap, ui::caps_y(t, Face::Label, z.y, content_h), tracks.c_str(), n == 0u ? Color::TextDim : Color::Text, Face::Label);
     if (n == 0u) {
       const char* hint = "SHIFT + PAD 1-12 TO ASSIGN";
       r.text(z.x + 3 * m.border, ui::caps_y(t, Face::Label, z.y + z.h / 2, z.h / 2), hint, Color::TextDim, Face::Label);
@@ -697,7 +710,7 @@ void render_dj_zones(const ViewState& view, Renderer& r, Rect covered, const Per
     core::FixedString<8> p;
     append_uint(p, pct);
     p.append("%");
-    r.text(z.x + z.w - m.gap - r.text_width(p.c_str(), Face::Display), ui::caps_y(t, Face::Display, z.y, z.h / 2), p.c_str(), gc, Face::Display);
+    r.text(z.x + z.w - m.gap - r.text_width(p.c_str(), Face::Display), ui::caps_y(t, Face::Display, z.y, content_h), p.c_str(), gc, Face::Display);
     r.panel({z.x + 2, z.y + z.h - 8, z.w - 4, 6}, Color::Empty);  // the gain bar: the fader's cut of the group
     r.panel({z.x + 2, z.y + z.h - 8, (z.w - 4) * static_cast<int>(level) / 255, 6}, gc);
   }
@@ -709,16 +722,14 @@ void render_dj_fx_row(const ViewState& view, Renderer& r, Rect covered, const Pe
   const ui::Theme& t = r.theme();
   const ui::Metrics& m = t.metrics;
   const Hidden hidden{covered};
-  const int left = m.pad;
-  const int width = ui::kScreenW - 2 * m.pad;
-  const Rect row = {left, l.frame.pane.y + 5 * l.frame.row_pitch, width, 2 * l.frame.row_pitch};
+  const DjGrid gr = dj_grid(t);
+  const Rect row = {gr.left, l.frame.pane.y + 5 * l.frame.row_pitch, gr.width, 2 * l.frame.row_pitch};
   if (hidden(row)) {
     return;
   }
   const DjState& dj = view.dj;
-  const int cw = width / static_cast<int>(kDjFxPads);
   for (unsigned col = 0; col < kDjFxPads; ++col) {
-    const Rect cell = {left + static_cast<int>(col) * cw + 2, row.y + 2, cw - 4, row.h - 4};
+    const Rect cell = gr.cell(col, row.y + 2, row.h - 4);
     if (hidden(cell)) {
       continue;
     }
@@ -735,148 +746,190 @@ void render_dj_fx_row(const ViewState& view, Renderer& r, Rect covered, const Pe
   }
 }
 
-// The global effects: KILL LOW/MID/HI, the FILTER bar LP..HP, TRANS HP/LP/ECHO and TAPE STOP.
+// The third pad row, as four groups of three on the one 12-column grid: KILL, TRANSITION, TAPE STOP, ISOLATE. Each group's header is centred over its three columns with a decorative line at each side.
 void render_dj_globals(const ViewState& view, Renderer& r, Rect covered, const PerformLayout& l) noexcept {
   const ui::Theme& t = r.theme();
   const ui::Metrics& m = t.metrics;
   const Hidden hidden{covered};
-  const int left = m.pad;
-  const int width = ui::kScreenW - 2 * m.pad;
+  const DjGrid g = dj_grid(t);
   const int pitch = l.frame.row_pitch;
-  const Rect lrow = {left, l.frame.pane.y + 7 * pitch, width, pitch};
-  const Rect crow = {left, l.frame.pane.y + 8 * pitch, width, 2 * pitch};
-  if (hidden(lrow) && hidden(crow)) {
+  const int top = l.frame.pane.y + 7 * pitch;
+  const Rect hrow = {g.left, top, g.width, pitch};
+  const Rect prow = {g.left, top + pitch, g.width, 2 * pitch};
+  if (hidden(hrow) && hidden(prow)) {
     return;
   }
   const DjState& dj = view.dj;
-  const int bw = 48;  // a kill / trans / tape box
-  const int x_tape = left + width - bw;
-  const int x_trans = x_tape - m.gap - 3 * bw;
-  const int x_filt = left + 4 * m.gap + 3 * bw;
-  const int lp_x = x_filt;
-  const int hp_x = x_trans - m.gap - r.text_width("HP", Face::Label);
-  const int trough_x = lp_x + r.text_width("LP", Face::Label) + m.gap;
-  const int trough_w = hp_x - m.gap - trough_x;
-
-  if (!hidden(lrow)) {
-    const int y = ui::caps_y(t, Face::Label, lrow.y, lrow.h);
-    r.text(left, y, "KILL", dj.kill() != 0u ? Color::Text : Color::TextDim, Face::Label);
-    if (dj.kill_latched != 0u) {
-      r.text(left + r.text_width("KILL", Face::Label) + m.gap, y, "LATCHED", Color::TextDim, Face::Label);
+  static constexpr const char* kGroup[4] = {"KILL", "TRANSITION", "TAPE STOP", "ISOLATE"};
+  static constexpr const char* kBand[3] = {"LOW", "MID", "HI"};
+  static constexpr const char* kTrans[3] = {"HP", "LP", "ECHO"};
+  static constexpr const char* kTape[3] = {"1/2", "1", "2"};
+  if (!hidden(hrow)) {
+    for (unsigned grp = 0; grp < 4u; ++grp) {
+      const Rect wide = {g.left + static_cast<int>(grp) * 3 * g.cw, hrow.y, 3 * g.cw, hrow.h};  // the group's three columns
+      if (hidden(wide) || (grp == 2u && dj.scr == DjScr::Tape)) {  // (TAPE STOP's header is drawn below with the length while a pad is held)
+        continue;
+      }
+      const int tw = r.text_width(kGroup[grp], Face::Label);
+      const int flank = (wide.w - tw) / 2 - 2 * m.gap;
+      if (flank > 0) {
+        r.panel({wide.x, top + pitch / 2, flank, 1}, Color::Empty);
+        r.panel({wide.x + wide.w - flank, top + pitch / 2, flank, 1}, Color::Empty);
+      }
+      r.text(wide.x + (wide.w - tw) / 2, ui::caps_y(t, Face::Label, top, pitch), kGroup[grp], Color::Text, Face::Label);
     }
-    core::FixedString<24> f;
+    // The TAPE STOP header names the length in force while a pad is held.
+    if (dj.scr == DjScr::Tape) {
+      core::FixedString<16> ts;
+      ts.assign("TAPE STOP ");
+      ts.append(kDjStopLenName[dj.stop_len < kDjStopLens ? dj.stop_len : kDjStopLenDefault]);
+      const Rect wide = {g.left + 6 * g.cw, top, 3 * g.cw, pitch};
+      const int tw = r.text_width(ts.c_str(), Face::Label);
+      const int flank = (wide.w - tw) / 2 - 2 * m.gap;
+      if (flank > 0) {
+        r.panel({wide.x, top + pitch / 2, flank, 1}, Color::Empty);
+        r.panel({wide.x + wide.w - flank, top + pitch / 2, flank, 1}, Color::Empty);
+      }
+      r.text(wide.x + (wide.w - tw) / 2, ui::caps_y(t, Face::Label, top, pitch), ts.c_str(), Color::Accent, Face::Label);
+    }
+  }
+  if (hidden(prow)) {
+    return;
+  }
+  for (unsigned col = 0; col < 12u; ++col) {
+    const Rect cell = g.cell(col, prow.y + 2, prow.h - 4);
+    if (hidden(cell)) {
+      continue;
+    }
+    const char* name = col < 3u ? kBand[col] : (col < 6u ? kTrans[col - 3u] : (col < 9u ? kTape[col - 6u] : kBand[col - 9u]));
+    const bool active = col < 3u ? ((dj.kill() >> col) & 1u) != 0u
+                     : col < 6u ? static_cast<unsigned>(dj.trans.kind) == col - 2u
+                     : col < 9u ? ((dj.tape_held >> (col - 6u)) & 1u) != 0u
+                     : dj.iso_band() == static_cast<int>(col - 9u);
+    r.panel(cell, active ? Color::Accent : Color::Pane);
+    if (!active) {
+      outline(r, cell, Color::Empty, m.border);
+    }
+    label_text(r, t, cell, name, active ? Color::AccentText : Color::TextDim);
+  }
+}
+
+// The filter's own horizontal bar under the globals: the state centred above, LP .. HP over the full width, the centre marked, the cursor white at OFF and orange while active.
+void render_dj_filter(const ViewState& view, Renderer& r, Rect covered, const PerformLayout& l) noexcept {
+  const ui::Theme& t = r.theme();
+  const ui::Metrics& m = t.metrics;
+  const Hidden hidden{covered};
+  const DjGrid g = dj_grid(t);
+  const int pitch = l.frame.row_pitch;
+  const Rect lrow = {g.left, l.frame.pane.y + 10 * pitch, g.width, pitch};
+  const Rect brow = {g.left, l.frame.pane.y + 11 * pitch, g.width, pitch};
+  const DjState& dj = view.dj;
+  const int filt = dj.filt_now();
+  if (!hidden(lrow)) {
+    core::FixedString<32> f;
     f.assign("FILTER ");
-    const int filt = dj.filt_now();
     if (filt == 0) {
       f.append("OFF");
     } else {
       f.append(filt < 0 ? "LP " : "HP ");
       append_uint(f, static_cast<unsigned>(filt < 0 ? -filt : filt));
+      if (dj.latch && dj.filt != 0) {
+        f.append("  LATCH");
+      }
     }
-    if (dj.latch && dj.filt != 0) {
-      f.append("  LATCH");
-    }
-    r.text(x_filt, y, f.c_str(), filt != 0 ? Color::Accent : Color::TextDim, Face::Label);
-    r.text(x_trans, y, "TRANS", dj.trans.kind != DjTrans::None ? Color::Accent : Color::TextDim, Face::Label);
-    r.text(x_tape, y, "STOP", dj.scr == DjScr::Tape ? Color::Accent : Color::TextDim, Face::Label);
+    r.text(g.left + (g.width - r.text_width(f.c_str(), Face::Label)) / 2, ui::caps_y(t, Face::Label, lrow.y, lrow.h), f.c_str(), filt != 0 ? Color::Accent : Color::TextDim, Face::Label);
   }
-  if (!hidden(crow)) {
-    const Rect box = {0, crow.y + 2, bw, crow.h - 4};
-    static constexpr const char* kBand[3] = {"LOW", "MID", "HI"};
-    for (unsigned b = 0; b < 3u; ++b) {
-      const Rect kb = {left + static_cast<int>(b) * (bw + m.gap), box.y, bw, box.h};
-      const bool killed = ((dj.kill() >> b) & 1u) != 0u;
-      r.panel(kb, killed ? Color::Accent : Color::Pane);
-      if (!killed) {
-        outline(r, kb, Color::Empty, m.border);
-      }
-      label_text(r, t, kb, kBand[b], killed ? Color::AccentText : Color::TextDim);
-    }
-    // The filter: LP and HP at the ends of the trough, the knob where the value is, the sweep's fill from the centre.
-    const int ty = crow.y + crow.h / 2;
-    r.text(lp_x, ui::caps_y(t, Face::Label, crow.y, crow.h), "LP", Color::TextDim, Face::Label);
-    r.text(hp_x, ui::caps_y(t, Face::Label, crow.y, crow.h), "HP", Color::TextDim, Face::Label);
-    r.panel({trough_x, ty - 3, trough_w, 6}, Color::Empty);
-    r.panel({trough_x + trough_w / 2, crow.y + 2, m.border + 1, crow.h - 4}, Color::TextDim);  // the centre: bypassed
-    const int filt = dj.filt_now();
-    if (filt != 0) {
-      const int knob_w = 8;
-      const int knob_x = trough_x + (filt + kDjFiltRange) * (trough_w - knob_w) / (2 * kDjFiltRange);
-      const int cx = trough_x + trough_w / 2;
-      r.panel({filt < 0 ? knob_x + knob_w : cx, ty - 2, filt < 0 ? cx - knob_x - knob_w : knob_x + knob_w - cx, 4}, Color::Accent);
-      r.panel({knob_x, crow.y + 2, knob_w, crow.h - 4}, Color::Accent);
-    } else {
-      r.panel({trough_x + trough_w / 2 - 4, crow.y + 2, 8, crow.h - 4}, Color::Text);
-    }
-    static constexpr const char* kTrans[3] = {"HP", "LP", "ECHO"};
-    for (unsigned k = 0; k < 3u; ++k) {
-      const Rect tb = {x_trans + static_cast<int>(k) * (bw + m.gap), box.y, bw, box.h};
-      const bool on = static_cast<unsigned>(dj.trans.kind) == k + 1u;
-      r.panel(tb, on ? Color::Accent : Color::Pane);
-      if (!on) {
-        outline(r, tb, Color::Empty, m.border);
-      }
-      label_text(r, t, tb, kTrans[k], on ? Color::AccentText : Color::TextDim);
-    }
-    const Rect tb = {x_tape, box.y, bw, box.h};
-    const bool tape = dj.scr == DjScr::Tape;
-    r.panel(tb, tape ? Color::Accent : Color::Pane);
-    if (!tape) {
-      outline(r, tb, Color::Empty, m.border);
-    }
-    label_text(r, t, tb, "TAPE", tape ? Color::AccentText : Color::TextDim);
+  if (hidden(brow)) {
+    return;
+  }
+  const int y = ui::caps_y(t, Face::Label, brow.y, brow.h);
+  r.text(g.left, y, "LP", Color::TextDim, Face::Label);
+  r.text(g.left + g.width - r.text_width("HP", Face::Label), y, "HP", Color::TextDim, Face::Label);
+  const int trough_x = g.left + r.text_width("LP", Face::Label) + m.gap;
+  const int trough_w = g.width - 2 * r.text_width("LP", Face::Label) - 2 * m.gap;
+  const int cy = brow.y + brow.h / 2;
+  r.panel({trough_x, cy - 3, trough_w, 6}, Color::Empty);
+  r.panel({trough_x + trough_w / 2 - 1, brow.y + 2, 2, brow.h - 4}, Color::TextDim);  // the centre: bypassed
+  const int knob_w = 8;
+  const int knob_x = trough_x + (filt + kDjFiltRange) * (trough_w - knob_w) / (2 * kDjFiltRange);
+  if (filt != 0) {  // the travel from the centre to the cursor
+    const int cx = trough_x + trough_w / 2;
+    r.panel({filt < 0 ? knob_x + knob_w : cx, cy - 2, filt < 0 ? cx - knob_x - knob_w : knob_x + knob_w - cx, 4}, Color::Accent);
+    r.panel({knob_x, brow.y + 2, knob_w, brow.h - 4}, Color::Accent);
+  } else {
+    r.panel({trough_x + trough_w / 2 - knob_w / 2, brow.y + 2, knob_w, brow.h - 4}, Color::Text);
   }
 }
 
-// The crossfader: the label row (CROSSFADE, POS or CENTER, the curve) and the bar with its marks, fill and cursor.
+// The crossfader: the label row (A, CENTER / POS, B) and the bicolour bar over the full width — green from the left to the cursor, orange from it to the right.
 void render_dj_crossfader(const ViewState& view, Renderer& r, Rect covered, const PerformLayout& l) noexcept {
   const ui::Theme& t = r.theme();
   const ui::Metrics& m = t.metrics;
   const Hidden hidden{covered};
-  const int left = m.pad;
-  const int width = ui::kScreenW - 2 * m.pad;
   const int pitch = l.frame.row_pitch;
   const DjState& dj = view.dj;
-  const Rect lrow = {left, l.frame.pane.y + 10 * pitch, width, pitch};
-  const Rect brow = {left, l.frame.pane.y + 11 * pitch, width, 3 * pitch};
+  const int left = m.pad;
+  const int width = ui::kScreenW - 2 * m.pad;
+  const Rect lrow = {left, l.frame.pane.y + 12 * pitch, width, pitch};
+  const Rect band = {left, l.frame.pane.y + 13 * pitch, width, 2 * pitch};
   if (!hidden(lrow)) {
-    const int y = ui::caps_y(t, Face::Label, lrow.y, lrow.h);
-    r.text(left, y, "CROSSFADE", Color::Text, Face::Label);
+    const int ty = ui::caps_y(t, Face::Display, lrow.y, lrow.h);
+    r.text(left + 2, ty, "A", Color::Play, Face::Display);
+    r.text(left + width - 2 - r.text_width("B", Face::Display), ty, "B", Color::Accent, Face::Display);
     core::FixedString<16> pos;
     if (dj.pos == kDjCentre) {
       pos.assign("CENTER");
     } else {
       pos.assign("POS ");
-      append_uint(pos, dj.pos * 100u / kDjTravel);
+      append_uint(pos, (dj.pos * 100u + kDjCentre) / kDjTravel);
       pos.append("%");
     }
-    r.text(left + width / 2 - r.text_width(pos.c_str(), Face::Label) / 2, y, pos.c_str(), Color::Text, Face::Label);
-    const char* curve = dj.curve == DjCurve::Cut ? "CUT" : "SMOOTH";
-    r.text(left + width - r.text_width(curve, Face::Label), y, curve, Color::TextDim, Face::Label);
+    r.text(left + (width - r.text_width(pos.c_str(), Face::Label)) / 2, ui::caps_y(t, Face::Label, lrow.y, lrow.h), pos.c_str(), Color::Text, Face::Label);
   }
-  if (hidden(brow)) {
+  if (hidden(band)) {
     return;
   }
-  const Rect bar = {left, brow.y + 3, width, brow.h - 6};
-  r.panel(bar, Color::Empty);
-  const Rect trough = {bar.x + 2, bar.y + 2, bar.w - 4, bar.h - 4};
-  r.panel(trough, Color::Pane);
-  const int knob_w = 10;
-  const int knob_x = trough.x + static_cast<int>(dj.pos) * (trough.w - knob_w) / static_cast<int>(kDjTravel);  // held to the ends: the cursor stays whole
-  const int cursor_c = knob_x + knob_w / 2;
-  if (dj.pos <= kDjCentre) {
-    r.panel({trough.x, bar.y + bar.h / 2 - 2, cursor_c - trough.x, 4}, Color::Play);
-  } else {
-    r.panel({cursor_c, bar.y + bar.h / 2 - 2, trough.x + trough.w - cursor_c, 4}, Color::Accent);
+  const Rect bar = {left, band.y + (band.h - 24) / 2, width, 24};
+  const int handle = 12;
+  const int knob_x = bar.x + static_cast<int>(dj.pos) * (bar.w - handle) / static_cast<int>(kDjTravel);  // held to the ends: the cursor stays whole
+  const int cursor_c = knob_x + handle / 2;
+  r.panel({bar.x, bar.y, cursor_c - bar.x, bar.h}, Color::Play);
+  r.panel({cursor_c, bar.y, bar.x + bar.w - cursor_c, bar.h}, Color::Accent);
+  for (unsigned i = 1; i < 20u; ++i) {  // the small graduations over the bar
+    const int tx = bar.x + static_cast<int>(i) * bar.w / 20;
+    r.panel({tx, bar.y, 1, bar.h}, Color::Pane);
   }
-  for (unsigned i = 0; i <= 12u; ++i) {  // the marks, the centre one taller
-    const int tx = trough.x + static_cast<int>(i) * trough.w / 12;
-    const bool centre = i == 6u;
-    r.panel({tx, centre ? trough.y : bar.y + bar.h / 2 - 4, 1, centre ? trough.h : 8}, Color::TextDim);
+  r.panel({bar.x + bar.w / 2 - 1, band.y + 5, 2, band.h - 10}, Color::TextDim);  // the permanent centre mark
+  const Rect cur = {knob_x, band.y + 5, handle, band.h - 10};
+  r.panel({cur.x - 1, cur.y - 1, cur.w + 2, cur.h + 2}, Color::Pane);  // the cursor's dark outline
+  r.panel(cur, Color::SelText);
+  r.panel({knob_x + handle / 2 - 1, cur.y + 4, 2, cur.h - 8}, Color::Pane);  // its inner line
+}
+
+// The fourth pad row: the fader's 12 steps as arrows [A][<<<<][<<<][<<][<][CTR][CTR][>][>>][>>>][>>>>][B], each in its pad's column; the lit one is green on the A side, orange on the B side (both CTR at the centre).
+void render_dj_arrows(const ViewState& view, Renderer& r, Rect covered, const PerformLayout& l) noexcept {
+  static constexpr const char* kLabel[12] = {"A", "<<<<", "<<<", "<<", "<", "CTR", "CTR", ">", ">>", ">>>", ">>>>", "B"};
+  const ui::Theme& t = r.theme();
+  const ui::Metrics& m = t.metrics;
+  const Hidden hidden{covered};
+  const DjGrid g = dj_grid(t);
+  const Rect row = {g.left, l.frame.pane.y + 15 * l.frame.row_pitch, g.width, l.frame.row_pitch};
+  if (hidden(row)) {
+    return;
   }
-  r.text(trough.x + 3, ui::caps_y(t, Face::Label, trough.y, trough.h), "A", Color::Play, Face::Label);
-  r.text(trough.x + trough.w - 3 - r.text_width("B", Face::Label), ui::caps_y(t, Face::Label, trough.y, trough.h), "B", Color::Accent, Face::Label);
-  r.panel({knob_x, trough.y, knob_w, trough.h}, Color::SelText);
+  for (unsigned col = 0; col < 12u; ++col) {
+    const Rect cell = g.cell(col, row.y + 2, row.h - 4);
+    if (hidden(cell)) {
+      continue;
+    }
+    const bool lit = dj_pad_lit(col, view.dj.pos);
+    const bool a_side = col < 6u;
+    r.panel(cell, lit ? (a_side ? Color::Play : Color::Accent) : Color::Pane);
+    if (!lit) {
+      outline(r, cell, Color::Empty, m.border);
+    }
+    label_text(r, t, cell, kLabel[col], lit ? (a_side ? Color::PlayText : Color::AccentText) : Color::TextDim);
+  }
 }
 
 // OS-DJ A1: the DJ page. The pattern row (or the group assignment under Shift), the two groups with their gains, the row 2
@@ -888,7 +941,6 @@ void render_dj(const Model& model, const ViewState& view, Renderer& r, Rect cove
   const DjState& dj = view.dj;
   const Hidden hidden{covered};
   const bool tracks_assign = view.padmode.tracks(false);  // Shift + row 1 assigns the groups
-  const int pitch = f.row_pitch;
 
   draw_chrome_bands(r, f, covered);
   if (!hidden(f.strip)) {
@@ -923,17 +975,9 @@ void render_dj(const Model& model, const ViewState& view, Renderer& r, Rect cove
   render_dj_zones(view, r, covered, l);
   render_dj_fx_row(view, r, covered, l);
   render_dj_globals(view, r, covered, l);
+  render_dj_filter(view, r, covered, l);
   render_dj_crossfader(view, r, covered, l);
-
-  // The TAPE STOP's length while the pad is held (OS-DJSTOPLEN), in the spare two rows under the fader.
-  const Rect spare = {m.pad, l.frame.pane.y + 14 * pitch, ui::kScreenW - 2 * m.pad, 2 * pitch};
-  if (dj.scr == DjScr::Tape && !hidden(spare)) {
-    core::FixedString<32> stop;
-    stop.assign("TAPE STOP  ");
-    stop.append(kDjStopLenName[dj.stop_len < kDjStopLens ? dj.stop_len : kDjStopLenDefault]);
-    stop.append(dj.stop_len > kDjStopLenDefault ? " BEATS" : " BEAT");
-    r.text(spare.x + (spare.w - r.text_width(stop.c_str(), Face::Label)) / 2, ui::caps_y(t, Face::Label, spare.y, spare.h), stop.c_str(), Color::Accent, Face::Label);
-  }
+  render_dj_arrows(view, r, covered, l);
 
   if (!hidden(f.info)) {
     core::FixedString<48> left;
@@ -947,7 +991,7 @@ void render_dj(const Model& model, const ViewState& view, Renderer& r, Rect cove
     draw_info_line(r, f, left.c_str(), "ARROWS NUDGE   SHIFT+ARROWS TEMPO   HOLD F4: FILTER");
   }
   if (!hidden(f.keys) && !view.overlay_keys()) {
-    const std::uint32_t hot = (dj.curve == DjCurve::Cut ? 1u << 2 : 0u) | (dj.filt != 0 || dj.filt_pad ? 1u << 3 : 0u) | (dj.scr != DjScr::Off ? 1u << 4 : 0u) | (dj.latch ? 1u << 5 : 0u);
+    const std::uint32_t hot = (dj.curve != DjCurve::Full ? 1u << 2 : 0u) | (dj.filt != 0 ? 1u << 3 : 0u) | (dj.scr != DjScr::Off ? 1u << 4 : 0u) | (dj.latch ? 1u << 5 : 0u);
     ui::soft_keys(r, f.keys, key_row(kPerformScreen, view, kPerformDjSoftKeys), 8, 0u, hot);
   }
 }
@@ -963,18 +1007,22 @@ const char* const* PerformScreen::shift_row(const ViewState& view) const noexcep
 }
 
 bool PerformScreen::pad_roles(const Model& model, const ViewState& view, PadRole (&roles)[48]) const noexcept {
-  if (view.dj_page()) {  // OS-DJ A1: row 4 is the fader, the pad nearest the position Front; the FILT pad (A2) is Back, Front while the filter is away from 0; the other pads are the later slices'
+  if (view.dj_page()) {  // OS-DJ A1: row 4 is the fader, the pad nearest the position Front; the other rows are Back, Front while their effect is in force
     for (unsigned p = 0; p < 48u; ++p) {
       roles[p] = p < 36u ? PadRole::Off : (dj_pad_lit(p - 36u, view.dj.pos) ? PadRole::Front : PadRole::Back);
     }
-    roles[kDjFiltPad] = view.dj.filt != 0 || view.dj.filt_pad ? PadRole::Front : PadRole::Back;
     for (unsigned k = 0; k < 3u; ++k) {  // B2: the TRANS pads, the one in force Front
       roles[kDjTransPad + k] = static_cast<unsigned>(view.dj.trans.kind) == k + 1u ? PadRole::Front : PadRole::Back;
     }
-    roles[kDjTapePad] = view.dj.scr == DjScr::Tape ? PadRole::Front : PadRole::Back;  // C1: TAPE STOP, Front while it is held
+    for (unsigned k = 0; k < kDjTapePads; ++k) {  // C1: TAPE STOP, Front while its pad is held
+      roles[kDjTapePad + k] = ((view.dj.tape_held >> k) & 1u) != 0u ? PadRole::Front : PadRole::Back;
+    }
     dj_pattern_roles(model, view, true, roles);  // A4: the pattern row (the App blinks the queued one)
-    for (unsigned b = 0; b < kDjKills; ++b) {  // the kills (A3): Back, Front while the band is killed
+    for (unsigned b = 0; b < kDjKills; ++b) {  // the kills (A3): Back, Front while the band is killed (an ISOLATE in force wins, as on the screen)
       roles[kDjKillPad + b] = ((view.dj.kill() >> b) & 1u) != 0u ? PadRole::Front : PadRole::Back;
+    }
+    for (unsigned b = 0; b < kDjKills; ++b) {  // the isolates (A3b): Front while that band is the one in force
+      roles[kDjIsoPad + b] = view.dj.iso_band() == static_cast<int>(b) ? PadRole::Front : PadRole::Back;
     }
     for (unsigned c = 0; c < kDjFxPads; ++c) {  // row 2 (B1): Back, Front while the FX is in force (the held pad, or a latched one)
       roles[kDjFxPad + c] = ((view.dj.fx_on() >> c) & 1u) != 0u ? PadRole::Front : PadRole::Back;

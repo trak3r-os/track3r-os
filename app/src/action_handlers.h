@@ -497,8 +497,8 @@ bool dj_fine(ActionContext& ctx, core::ActionArg arg) noexcept;          // arg 
 bool dj_group(ActionContext& ctx, core::ActionArg arg) noexcept;         // arg = track 0..11 (the TRACKS layer's row 1): THRU -> A -> B
 bool dj_key(ActionContext& ctx, core::ActionArg arg) noexcept;           // arg = F1..F8 (0..7): F3 CURVE, F6 LATCH, F8 RESET
 bool dj_stop_len(ActionContext& ctx, core::ActionArg arg) noexcept;      // arg = detents (OS-DJSTOPLEN): the TAPE STOP's length while its pad is held (the App routes that one)
-bool dj_filter(ActionContext& ctx, core::ActionArg arg) noexcept;        // arg = detents (A2): the filter, 10 a detent (F4 held, or the FILT pad held: the App routes that one)
-bool dj_pad_up(ActionContext& ctx, core::ActionArg arg) noexcept;        // arg = the pad: its release (the App sends it): the FILT pad up springs the filter back
+bool dj_filter(ActionContext& ctx, core::ActionArg arg) noexcept;        // arg = detents (A2): the filter, 10 a detent (F4 held; the App routes that one)
+bool dj_pad_up(ActionContext& ctx, core::ActionArg arg) noexcept;        // arg = the pad: its release (the App sends it): a KILL, ISOLATE, TAPE STOP or row 2 pad up ends its effect
 bool dj_key_up(ActionContext& ctx, core::ActionArg arg) noexcept;        // arg = the key 0..7: its release (the App sends it): F4 up springs the filter back
 bool dj_nudge(ActionContext& ctx, core::ActionArg arg) noexcept;         // arg = -1 / +1 (A4): the left / right arrow down - the tempo nudge while held (the App tells the sequencer: dj_tempo_publish)
 bool dj_nudge_up(ActionContext& ctx, core::ActionArg arg) noexcept;      // arg = the button id (Left / Right): its release (the App sends it) ends the nudge

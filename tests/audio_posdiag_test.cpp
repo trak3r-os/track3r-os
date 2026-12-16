@@ -5,6 +5,7 @@
 // the CHECKs pin the reference behaviour of the current engine.
 #include <doctest/doctest.h>
 
+#include <set>
 #include <string>
 
 #include "support/lfo_probe.h"
@@ -219,6 +220,34 @@ TEST_CASE("diag: the published live span follows the sounding window (wavetable)
     }
     CHECK(saw_move);
   }
+  SUBCASE("granular, no modulator: span begin and slen are the grain's exact start and far loop point, derived by hand from the position") {
+    // The ramp sample is 20000 frames, the grain 441 long (1445 position units): positions 0, 32768 and 65535 give the grain's start frame and its far loop point as
+    // follows (the position's points held to 0..65535 and scaled by 20000 / 65535, truncated).
+    struct Case { std::uint16_t gr_pos; std::uint32_t begin; std::uint32_t gl2; };
+    const Case cases[] = {{0, 0u, 220u}, {32768, 9779u, 441u}, {65535, 19779u, 220u}};
+    for (const Case& c : cases) {
+      INFO("gr_pos " << c.gr_pos);
+      VoicePool& p = pool(0);
+      SampleDesc d = desc_for(kGran, audio::FilterMod{});
+      d.gr_pos = c.gr_pos;
+      p.set_sample(0, d);
+      p.set_tempo_x100(kTempo120);
+      p.restart_clock();
+      p.transport_stopped();
+      if (!p.note_on(0, 60, 0, audio::kVelocityDefault)) { INFO("note_on refused"); return; }
+      p.mark_live();
+      Probe pr{kGran, 0};
+      for (unsigned b = 0; b < 4; ++b) {
+        (void)step_block(p, pr);
+        CHECK(p.live_span() == (audio::VoicePool::kLivePlaying | (1u << 24) | c.begin));
+        CHECK(p.live_slen() == ((1u << 24) | c.gl2));  // no position or length change queued: bit 16 clear
+        const std::uint32_t pos = p.live_position();
+        CHECK(((pos >> 24) & 0x7Fu) == 1u);
+        CHECK((pos & 0xFFFFFFu) >= c.begin);  // the voice sounds inside its grain
+        CHECK((pos & 0xFFFFFFu) <= c.begin + c.gl2);
+      }
+    }
+  }
   SUBCASE("a plain sampler voice publishes no span (the playhead alone, as before)") {
     VoicePool& p = pool(0);
     SampleDesc d = desc_for(kAmp, lfo(1, kRate8, 0.5f));
@@ -263,4 +292,75 @@ TEST_CASE("diag: a live base edit under the position modulator moves the sweep, 
     const long expect = std::min(7l, std::max(0l, wins[b - 1] - 4));
     CHECK_MESSAGE(wins[b] == expect, "block " << b << ": window " << wins[b] << " expected " << expect);
   }
+}
+
+// ---- follow_position: the Wave / Instrument screens follow a pattern voice of the displayed slot (no mark_live) ----
+
+TEST_CASE("diag: follow_position publishes a wavetable pattern voice's sounding window, no mark_live; the span moves with the LFO") {
+  VoicePool& p = pool(0);
+  audio::FilterMod m = lfo(1, kRate8, 1.0f);  // saw, 8 steps, amount 1: the whole stack
+  SampleDesc d = desc_for(kWt, m);
+  d.offset = 4 * kWin;  // desc_for() binds window 4: offset is its start in the PCM, as the loader sets it
+  p.set_sample(0, d);
+  p.set_tempo_x100(kTempo120);
+  p.restart_clock();
+  p.transport_stopped();
+  LFO_REQ(p.note_on(0, 60, 0, audio::kVelocityDefault));
+  p.follow_position(0, true);  // the Wave screen of this slot; no mark_live: a sequencer's note
+  Probe pr{kWt, 0};
+  bool saw_move = false;
+  std::uint32_t first_span = 0;
+  for (unsigned b = 0; b < 2 * kPeriodBlocks; ++b) {
+    const double w = step_block(p, pr);
+    const std::uint32_t wpos = p.live_position();
+    const std::uint32_t span = p.live_span();
+    const std::uint32_t slen = p.live_slen();
+    CHECK((wpos & audio::VoicePool::kLivePlaying) != 0u);
+    CHECK(((wpos >> 24) & 0x7Fu) == 1u);  // slot 0 + 1
+    CHECK((span & audio::VoicePool::kLivePlaying) != 0u);
+    CHECK(((span >> 24) & 0x7Fu) == 1u);
+    CHECK((span & 0xFFFFFFu) == static_cast<std::uint32_t>(window_of(w)) * kWin);  // the window read is the span's begin
+    CHECK((slen & 0xFFFFu) == kWin);
+    CHECK(((slen >> 24) & 0x7Fu) == 1u);
+    if (b == 0u) {
+      first_span = span;
+    }
+    saw_move |= span != first_span;
+  }
+  CAPTURE(first_span);
+  CHECK(saw_move);  // the pattern voice's window really travels: the graph moves without a live note
+  // The voice stops: the words go to 0.
+  p.cut(0);
+  (void)step_block(p, pr);
+  CHECK(p.live_position() == 0u);
+  CHECK(p.live_span() == 0u);
+  CHECK(p.live_slen() == 0u);
+}
+
+TEST_CASE("diag: follow_position publishes a granular pattern voice's grain, no mark_live; the grain start moves with the LFO") {
+  VoicePool& p = pool(0);
+  audio::FilterMod m = lfo(2, kRate8, 0.5f);  // triangle, 8 steps, 50%: the grain's center travels over the ramp
+  SampleDesc d = desc_for(kGran, m);
+  p.set_sample(0, d);
+  p.set_tempo_x100(kTempo120);
+  p.restart_clock();
+  p.transport_stopped();
+  LFO_REQ(p.note_on(0, 60, 0, audio::kVelocityDefault));
+  p.follow_position(0, true);
+  Probe pr{kGran, 0};
+  std::set<std::uint32_t> begins;
+  for (unsigned b = 0; b < kPeriodBlocks; ++b) {
+    (void)step_block(p, pr);
+    const std::uint32_t wpos = p.live_position();
+    const std::uint32_t span = p.live_span();
+    CHECK((wpos & audio::VoicePool::kLivePlaying) != 0u);
+    CHECK(((wpos >> 24) & 0x7Fu) == 1u);
+    CHECK((wpos & 0xFFFFFFu) < 20000u);  // the absolute phase stays inside the ramp
+    CHECK((span & audio::VoicePool::kLivePlaying) != 0u);
+    CHECK((span & 0xFFFFFFu) < 20000u);  // the grain's start stays inside the sample
+    CHECK((p.live_slen() & 0xFFFFu) > 0u);
+    begins.insert(span & 0xFFFFFFu);
+  }
+  CAPTURE(begins.size());
+  CHECK(begins.size() > 1u);  // the grain really travels
 }

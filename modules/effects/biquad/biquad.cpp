@@ -19,6 +19,7 @@
 //   - Parameters, in this order for ever: Mode (0 low-pass, 1 high-pass, 2 band-pass, 3 notch), Cutoff (20..20000 Hz), Resonance (0..100 %, Q = 0.5 * 2^(r / 20): 0.5 at 0, 0.707 at 10 (the default,
 //     Butterworth), 16 at 100), Mix (0..100 %).
 #include <o3module.h>
+#include <o3m_plot.h>
 
 #include "biquad_gen.h"
 
@@ -277,6 +278,24 @@ O3M_HOT uint32_t render(void* raw, const float* in, float* out, uint32_t frames)
 }
 
 // ---- the view: the magnitude response in dB, from the values the canvas carries (the mode, the cutoff, the resonance and the mix) ------------------------------------------------------------------
+// The view's frequency grid, n ascending points over lo..hi: f[0] == lo, f[n-1] == hi, f[m] == fc exactly (m = n/2), the points crowded around fc (a^1.6) so a narrow
+// resonant peak is not stepped over. Control rate only, never in a sample loop.
+inline void crowd_grid(const o3m_host* host, float lo, float hi, float fc, float* f, uint32_t n) {
+  fc = clampf(fc, lo, hi);
+  const uint32_t m = n / 2u;
+  const float llo = host->log2_f(lo / fc);
+  const float lhi = host->log2_f(hi / fc);
+  for (uint32_t i = 0; i < n; ++i) {
+    const bool left = i <= m;
+    const float a = left ? static_cast<float>(m - i) / static_cast<float>(m) : static_cast<float>(i - m) / static_cast<float>(n - 1u - m);
+    const float e = a == 0.0f ? 0.0f : host->exp2_f(1.6f * host->log2_f(a));  // a^1.6
+    f[i] = fc * host->exp2_f((left ? llo : lhi) * e);
+  }
+  f[0] = lo;
+  f[n - 1u] = hi;
+  f[m] = fc;
+}
+
 void view_draw(void* raw, uint32_t view, o3m_canvas* cv) {
   const State* s = static_cast<const State*>(raw);  // read only: the host table and the rate, which never change after init()
   if (view != BIQUAD_VIEW_RESPONSE || cv->param_count < BIQUAD_PARAM_COUNT) {
@@ -294,9 +313,8 @@ void view_draw(void* raw, uint32_t view, o3m_canvas* cv) {
   const float n2 = d * p.a[1] + m * p.b[2];
   float f[40];
   float db[40];
-  const float step = host->log2_f(kMaxHz / kMinHz) / 39.0f;
+  crowd_grid(host, kMinHz, kMaxHz, clampf(cv->params[BIQUAD_PARAM_CUTOFF], kMinHz, kMaxHz), f, 40);
   for (uint32_t i = 0; i < 40; ++i) {
-    f[i] = kMinHz * host->exp2_f(step * static_cast<float>(i));
     const float w = kTwoPi * f[i] / s->rate;
     const float c1 = host->cos_f(w), s1 = host->sin_f(w);  // z^-1 = c1 - j s1, z^-2 = c2 - j s2
     const float c2 = host->cos_f(2.0f * w), s2 = host->sin_f(2.0f * w);
@@ -305,11 +323,28 @@ void view_draw(void* raw, uint32_t view, o3m_canvas* cv) {
     const float nn = nr * nr + ni * ni, dd = dr * dr + di * di;
     db[i] = clampf(3.0103f * (host->log2_f(nn > 1e-10f ? nn : 1e-10f) - host->log2_f(dd > 1e-10f ? dd : 1e-10f)), -48.0f, 24.0f);
   }
-  o3m_curve curve;
-  o3m_curve_set(&curve, f, db, 40, O3M_AXIS_LOG_FREQ, O3M_AXIS_DB, kMinHz, kMaxHz, -48.0f, 24.0f, O3M_CURVE_AXES | O3M_CURVE_FILL, O3M_COLOR_FX);
-  cv->draw->curve(cv, &curve);
+  // the plot in the family's language (o3m_plot.h): the mode on top, the grid, the curve with its soft fill, the cutoff as a marked point with its value (white-filled when the cursor is on it), the resonance label
   static const char* const kNames[4] = {"LOW-PASS", "HIGH-PASS", "BAND-PASS", "NOTCH"};
-  cv->draw->text(cv, 6, 4, kNames[mode & 3u], O3M_FACE_LABEL, O3M_COLOR_TEXT_DIM);
+  const int32_t focus = o3p_focus(cv);
+  cv->draw->text(cv, 4, 0, kNames[mode & 3u], O3M_FACE_LABEL, O3M_COLOR_TEXT);
+  o3p_frame fr;
+  if (!o3p_freq_plot(cv, &fr, o3p_face_h(cv, O3M_FACE_LABEL) + 4)) {
+    return;
+  }
+  const float fc = clampf(cv->params[BIQUAD_PARAM_CUTOFF], kMinHz, kMaxHz);
+  o3p_freq_grid(cv, &fr, kMinHz, kMaxHz, -48.0f, 24.0f);
+  o3p_curve(cv, &fr, O3M_AXIS_LOG_FREQ, O3M_AXIS_DB, kMinHz, kMaxHz, -48.0f, 24.0f, f, db, 40, O3M_COLOR_FX, 1);
+  o3p_freq_axis(cv, &fr, kMinHz, kMaxHz, 1);
+  char txt[16];
+  txt[o3p_hz_text(txt, fc)] = '\0';
+  o3p_marker(cv, &fr, o3p_hz_x(&fr, kMinHz, kMaxHz, fc), o3p_db_y(&fr, -48.0f, 24.0f, db[20]), O3M_COLOR_FX, focus == static_cast<int32_t>(BIQUAD_PARAM_CUTOFF), txt, 1);
+  const bool res_hot = focus == static_cast<int32_t>(BIQUAD_PARAM_RESONANCE);
+  char rt[12];
+  uint32_t n = o3p_strcpy(rt, "Q ");
+  n += o3p_utoa(rt + n, static_cast<uint32_t>(clampf(cv->params[BIQUAD_PARAM_RESONANCE], 0.0f, 100.0f) + 0.5f));
+  rt[n++] = '%';
+  rt[n] = '\0';
+  cv->draw->text(cv, fr.x1 - cv->draw->text_width(cv, rt, O3M_FACE_MICRO) - 4, fr.y0 + 2, rt, O3M_FACE_MICRO, res_hot ? O3M_COLOR_TEXT : O3M_COLOR_TEXT_DIM);
 }
 
 const o3m_ui kUi = {O3M_UI_SIZE(BIQUAD_ABI_MINOR), nullptr, nullptr, view_draw, nullptr, nullptr};

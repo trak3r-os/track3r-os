@@ -213,10 +213,12 @@ void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, R
   }
   const Rect line = {kParamX, 404, kLaneX + kLaneW - kParamX, f.row_pitch};
   if (!covers(covered, line.x, line.y, line.w, line.h)) {
+    const ui::FontGeometry& mg = r.theme().geometry(Face::Micro);
+    const int micro_ty_off = (f.row_pitch - mg.cell_h) / 2;
     core::FixedString<48> by;
     if (info.author[0] != '\0') {
       by.assign("BY ");
-      append_clipped(by, info.author, 16);
+      append_clipped(by, info.author, 16);  // PtfxInfo::author holds 16 characters; the longest line, 40 characters at 6 px, fits the 402 px line
       by.append("   ");
     }
     if (info.scratch_size == 0u) {
@@ -226,7 +228,7 @@ void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, R
       append_uint(by, (info.scratch_size + 1023u) / 1024u);
       by.append(" KB");
     }
-    r.text(line.x + 10, line.y + ty_off, by.c_str(), Color::TextDim);
+    r.text(line.x + 10, line.y + micro_ty_off, by.c_str(), Color::TextDim, Face::Micro);
   }
 }
 

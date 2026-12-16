@@ -27,6 +27,17 @@ namespace {
 
 constexpr double kFs = kRate;
 
+// The theme's faces for a ViewHost (Display 16 x 32, Data 10 x 20, Label 8 x 16, Micro 6 x 12): the view lays itself out from the face heights.
+void set_real_faces(ViewHost& views) {
+  ViewHost::Metrics m;
+  const std::int16_t cw[O3M_FACE_COUNT] = {16, 10, 8, 6}, ch[O3M_FACE_COUNT] = {32, 20, 16, 12};
+  for (unsigned f = 0; f < O3M_FACE_COUNT; ++f) {
+    m.cell_w[f] = cw[f];
+    m.cell_h[f] = ch[f];
+  }
+  views.set_metrics(m);
+}
+
 struct Set {  // the eight parameters, in the module's order (the defaults of module.json)
   int mode = 0;
   double cutoff = 400.0, range = 4.0, res = 0.0, attack = 5.0, release = 150.0, sens = 12.0, mix = 100.0;
@@ -914,6 +925,7 @@ TEST_CASE("envfilter: the view draws the response at both ends of the sweep and 
   Instance inst;
   NEED(inst.start(*lib.entry));
   ViewHost views;
+  set_real_faces(views);
   const char* const names[3] = {"LOW-PASS", "BAND-PASS", "HIGH-PASS"};
   for (int mode = 0; mode < 3; ++mode) {
     float p[ENVFILTER_PARAM_COUNT];
@@ -928,8 +940,11 @@ TEST_CASE("envfilter: the view draws the response at both ends of the sweep and 
     NEED(d.curves.size() == 2u);
     NEED(d.curves[0].n == 40u);
     NEED(d.curves[1].n == 40u);
-    NEED(d.texts.size() == 1u);
-    CHECK(d.texts[0].s == names[mode]);
+    NEED(!d.texts.empty());
+    CHECK(d.texts[0].s == names[mode]);  // the mode's name is drawn first
+    CHECK(d.texts[0].face == O3M_FACE_LABEL);
+    CHECK(d.curves[0].color == O3M_COLOR_ACCENT);  // the opened response first, a line; the base over it, filled
+    CHECK(d.curves[1].color == O3M_COLOR_FX);
     for (int c = 0; c < 2; ++c) {
       for (float v : d.curve_y[static_cast<std::size_t>(c)]) {
         CHECK(std::isfinite(v));
@@ -938,7 +953,7 @@ TEST_CASE("envfilter: the view draws the response at both ends of the sweep and 
       }
     }
     // the shape of the base curve (Cutoff 400 Hz): a low-pass is up on the left and down on the right, a high-pass the reverse, a band-pass is up in the middle
-    const std::vector<float>& y = d.curve_y[0];
+    const std::vector<float>& y = d.curve_y[1];  // the base curve is drawn second
     if (mode == 0) {
       CHECK(y.front() > y.back() + 20.0f);
     } else if (mode == 2) {
@@ -950,25 +965,26 @@ TEST_CASE("envfilter: the view draws the response at both ends of the sweep and 
       CHECK(top > y.back() + 20.0f);
     }
   }
-  // both curves agree with the analytic response at the points they have: the base at Cutoff, the second at Cutoff 2^Range
+  // both curves agree with the analytic response at the points they have (the x each curve really carries, not a uniform grid): the opened one (drawn first) at Cutoff 2^Range, the base at Cutoff
   float p[ENVFILTER_PARAM_COUNT] = {2.0f, 1500.0f, 2.0f, 50.0f, 5.0f, 150.0f, 12.0f, 80.0f};
   NEED(views.draw(*lib.entry, inst.state, 1, 0, 380, 140, p, ENVFILTER_PARAM_COUNT) == ViewStatus::Ok);
   Drawing d;
   views.replay(d);
   NEED(d.curves.size() == 2u);
+  NEED(d.curve_x.size() == 2u);
   Set s;
   s.mode = 2;
   s.res = 50.0;
   s.mix = 80.0;
-  const double step = std::log2(1000.0) / 39.0;
   for (int c = 0; c < 2; ++c) {
-    const double fc = c == 0 ? 1500.0 : 1500.0 * 4.0;
-    for (int i = 0; i < 40; ++i) {
-      const double f = 20.0 * std::exp2(step * i);
+    const double fc = c == 0 ? 1500.0 * 4.0 : 1500.0;
+    NEED(d.curve_x[static_cast<std::size_t>(c)].size() == 40u);
+    for (std::size_t i = 0; i < d.curve_x[static_cast<std::size_t>(c)].size(); ++i) {
+      const double f = d.curve_x[static_cast<std::size_t>(c)][i];
       const double want = std::max(-48.0, std::min(24.0, db(ref_gain(s, fc, f))));
       CAPTURE(c);
       CAPTURE(i);
-      CHECK(std::fabs(d.curve_y[static_cast<std::size_t>(c)][static_cast<std::size_t>(i)] - want) < 0.05);
+      CHECK(std::fabs(d.curve_y[static_cast<std::size_t>(c)][i] - want) < 0.05);
     }
   }
   // the minimum size the manifest asks for also draws
@@ -977,6 +993,131 @@ TEST_CASE("envfilter: the view draws the response at both ends of the sweep and 
     q[i] = envfilter_params[i].def;
   }
   CHECK(views.draw(*lib.entry, inst.state, 1, 0, 120, 80, q, ENVFILTER_PARAM_COUNT) == ViewStatus::Ok);
+}
+
+TEST_CASE("envfilter: both response curves put a point exactly on their cutoff and crowd points around it") {
+  Lib lib;
+  NEED(lib.open(O3M_ENVFILTER_HOST_SO));
+  Instance inst;
+  NEED(inst.start(*lib.entry));
+  ViewHost views;
+  set_real_faces(views);
+  for (int mode = 0; mode < 3; ++mode) {
+    for (float fc : {20.0f, 1000.0f, 20000.0f}) {
+      for (float range : {-6.0f, 0.0f, 6.0f}) {
+        for (float res : {0.0f, 100.0f}) {
+          float p[ENVFILTER_PARAM_COUNT];
+          for (std::uint32_t i = 0; i < ENVFILTER_PARAM_COUNT; ++i) {
+            p[i] = envfilter_params[i].def;
+          }
+          p[ENVFILTER_PARAM_MODE] = static_cast<float>(mode);
+          p[ENVFILTER_PARAM_CUTOFF] = fc;
+          p[ENVFILTER_PARAM_RANGE] = range;
+          p[ENVFILTER_PARAM_RESONANCE] = res;
+          CAPTURE(mode);
+          CAPTURE(fc);
+          CAPTURE(range);
+          CAPTURE(res);
+          NEED(views.draw(*lib.entry, inst.state, 1, 0, 380, 140, p, ENVFILTER_PARAM_COUNT) == ViewStatus::Ok);
+          Drawing d;
+          views.replay(d);
+          NEED(d.curves.size() == 2u);
+          NEED(d.curve_x.size() == 2u);
+          const float open_fc = std::min(20000.0f, std::max(20.0f, fc * std::exp2(range)));  // the opened cutoff, clamped like the view clamps it
+          for (int c = 0; c < 2; ++c) {
+            const std::vector<float>& x = d.curve_x[static_cast<std::size_t>(c)];
+            const std::vector<float>& y = d.curve_y[static_cast<std::size_t>(c)];
+            NEED(x.size() == 40u);
+            CHECK(x.front() == 20.0f);
+            CHECK(x.back() == 20000.0f);
+            for (std::size_t i = 1; i < x.size(); ++i) {
+              CHECK(x[i] >= x[i - 1]);
+            }
+            const float want = c == 0 ? open_fc : fc;  // the opened response is drawn first
+            bool on = false;
+            for (float v : x) {
+              if (std::fabs(v - want) <= 0.01f) {
+                on = true;
+                break;
+              }
+            }
+            CHECK(on);
+            for (float v : y) {
+              CHECK(std::isfinite(v));
+              CHECK(v >= -48.0f);
+              CHECK(v <= 24.0f);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+TEST_CASE("envfilter: the view marks both sweep cutoffs with points on their responses, and the cursor lights the one it is on") {
+  Lib lib;
+  NEED(lib.open(O3M_ENVFILTER_HOST_SO));
+  Instance inst;
+  NEED(inst.start(*lib.entry));
+  ViewHost views;
+  set_real_faces(views);
+  float p[ENVFILTER_PARAM_COUNT];
+  for (std::uint32_t i = 0; i < ENVFILTER_PARAM_COUNT; ++i) {
+    p[i] = envfilter_params[i].def;
+  }
+  p[ENVFILTER_PARAM_CUTOFF] = 1000.0f;
+  p[ENVFILTER_PARAM_RANGE] = 2.0f;  // opens the cutoff by two octaves, to 4000 Hz
+  constexpr int kW = 380, kH = 140;
+  // the kit's mapping (o3p_hz_x): the plot spans the whole canvas width, the x axis log from 20 Hz to 20000 Hz (the module's kMinHz..kMaxHz)
+  constexpr float kLo = 20.0f, kHi = 20000.0f;
+  const auto freq_x = [](float f) {
+    float t = std::log2(f / kLo) / std::log2(kHi / kLo);
+    t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+    return static_cast<int>(t * static_cast<float>(kW - 1) + 0.5f);
+  };
+  // a marker is two squares: the frame (TEXT when lit, PANE otherwise) and the body in the curve's colour, 5 px (7 when lit)
+  const auto body = [](const Drawing& d, std::uint8_t color) {
+    std::vector<Drawing::Rect> m;
+    for (const Drawing::Rect& r : d.rects) {
+      if (r.color == color && r.w == r.h && (r.w == 5 || r.w == 7)) {
+        m.push_back(r);
+      }
+    }
+    return m;
+  };
+  NEED(views.draw(*lib.entry, inst.state, 1, 0, kW, kH, p, ENVFILTER_PARAM_COUNT) == ViewStatus::Ok);
+  Drawing d;
+  views.replay(d);
+  const std::vector<Drawing::Rect> base = body(d, O3M_COLOR_FX);
+  const std::vector<Drawing::Rect> open = body(d, O3M_COLOR_ACCENT);
+  NEED(base.size() == 1u);
+  NEED(open.size() == 1u);
+  CHECK(std::abs(base[0].x + base[0].w / 2 - freq_x(1000.0f)) <= 1);  // the FX marker is centred on the base cutoff
+  CHECK(std::abs(open[0].x + open[0].w / 2 - freq_x(4000.0f)) <= 1);  // the ACCENT marker on the opened cutoff
+  CHECK(open[0].x > base[0].x);                                       // a positive range opens the cutoff to the right
+  CHECK((base[0].w == 5 && open[0].w == 5));                          // no cursor: none lit
+  // the cursor on CUTOFF (focus = 1 + the parameter's index) lights the base marker, on RANGE the opened one
+  NEED(views.draw(*lib.entry, inst.state, 1, 0, kW, kH, p, ENVFILTER_PARAM_COUNT, kViewMaxWords, 1u + ENVFILTER_PARAM_CUTOFF) == ViewStatus::Ok);
+  Drawing on_cutoff;
+  views.replay(on_cutoff);
+  NEED(body(on_cutoff, O3M_COLOR_FX).size() == 1u);
+  NEED(body(on_cutoff, O3M_COLOR_ACCENT).size() == 1u);
+  CHECK(body(on_cutoff, O3M_COLOR_FX)[0].w == 7);
+  CHECK(body(on_cutoff, O3M_COLOR_ACCENT)[0].w == 5);
+  NEED(views.draw(*lib.entry, inst.state, 1, 0, kW, kH, p, ENVFILTER_PARAM_COUNT, kViewMaxWords, 1u + ENVFILTER_PARAM_RANGE) == ViewStatus::Ok);
+  Drawing on_range;
+  views.replay(on_range);
+  NEED(body(on_range, O3M_COLOR_FX).size() == 1u);
+  NEED(body(on_range, O3M_COLOR_ACCENT).size() == 1u);
+  CHECK(body(on_range, O3M_COLOR_FX)[0].w == 5);
+  CHECK(body(on_range, O3M_COLOR_ACCENT)[0].w == 7);
+  // range 0: the two cutoffs coincide and only the base marker is drawn
+  p[ENVFILTER_PARAM_RANGE] = 0.0f;
+  NEED(views.draw(*lib.entry, inst.state, 1, 0, kW, kH, p, ENVFILTER_PARAM_COUNT) == ViewStatus::Ok);
+  Drawing same;
+  views.replay(same);
+  CHECK(body(same, O3M_COLOR_FX).size() == 1u);
+  CHECK(body(same, O3M_COLOR_ACCENT).empty());
 }
 
 TEST_CASE("envfilter: the packed .tmod passes the loader's checks, relocates, reads back as module.json says, and its hot part is small") {

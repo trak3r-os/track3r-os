@@ -40,7 +40,7 @@ The row's Unit cell names a `qa_*.json` step, so the HIL battery carries it.
 - [ ] QA-PRF-110: The filter springs back at the release — the filter is back at 0 at once on the screen (FILTER OFF, the knob in the middle) and the engine glides there in 120 ms
 - [ ] QA-PRF-111: LATCH keeps the filter — the key under LATCH is marked and the filter row says LATCH after the value
 - [ ] QA-PRF-112: RESET clears the filter and keeps LATCH — the filter is back at 0 (FILTER OFF, LATCH still on, the fader centred) and the engine glides to 0
-- [ ] QA-PRF-113: The FILT pad is the filter too — the pad is lit bright while the filter is away from 0
+- [ ] QA-PRF-113: ISOLATE keeps one band and kills the other two — the ISOLATE LOW pad is lit, the KILL MID and KILL HI pads are lit too, the KILL LOW pad is not
 - [ ] QA-PRF-114: Leaving the page ends the filter — the engine glides to 0 in 120 ms
 - [ ] QA-PRF-115: The KILL pads kill a band while they are down — the KILL row names LOW and HI in the accent colour while they are down and MID stays dim
 - [ ] QA-PRF-116: LATCH keeps a kill, a second tap ends it — MID stays in the accent colour after the pad is let go and the row reads LATCHED

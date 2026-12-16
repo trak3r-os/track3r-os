@@ -16,9 +16,11 @@
 
 #include "sample_text.h"
 
+#include <o3os/app/play_mode.h>
 #include <o3os/app/record_view.h>
 #include <o3os/app/sample_bank.h>
 #include <o3os/app/screens/sample_load_screen.h>
+#include <o3os/app/screens/wave_screen.h>
 #include <o3os/app/wave_math.h>
 #include <o3os/audio/voices.h>
 
@@ -206,7 +208,6 @@ void App::finish_audition(core::SlotState state) noexcept {
 namespace {
 constexpr std::uint8_t kPreviewNote = 60;  // the note of the Preview key (MIDI note 60: the sample at its own rate, voices.h kRootNote)
 constexpr std::uint32_t kHeadMs = 33;      // the playhead is read about 30 times a second: it is a picture
-constexpr std::uint8_t kPlayWavetable = 6;
 
 // The play modes that show a progress cursor: not the slice ones and not the wavetable.
 constexpr bool shows_progress(std::uint8_t play_mode) noexcept { return play_mode <= 3u || play_mode >= 7u; }
@@ -322,6 +323,19 @@ void App::poll_take_pads() noexcept {
 // live_span / live_slen, which becomes the LIVE band of the Wave and Params screens).
 void App::poll_head() noexcept {
   const bool here = state_.screen == ScreenId::Wave || state_.screen == ScreenId::SampleEdit || state_.screen == ScreenId::Record || state_.screen == ScreenId::Instrument;  // Instrument is the Params screen
+  if (samples_ != nullptr) {
+    const bool follow = (state_.screen == ScreenId::Wave || state_.screen == ScreenId::Instrument) && hold_ != Hold::PlayOver;
+    unsigned fslot = audio::kSampleSlots;
+    bool fspan = false;
+    if (follow) {
+      fslot = wave_slot(state_);
+      // the span words are published for a wavetable / granular instrument only; the play mode comes from the model, so the render never has to
+      // read the slot's descriptor to decide whether to follow a pattern voice (a rebind of the slot may be writing it)
+      const model::Instrument* fin = model_.project != nullptr ? model_.project->instrument(fslot) : nullptr;
+      fspan = fin != nullptr && (fin->sampler.play_mode & 7u) >= kPlayModeWavetable;
+    }
+    samples_->follow_position(fslot, fspan);
+  }
   LiveHead head;
   if (!here) {
     if (model_.head.on) {
@@ -338,6 +352,8 @@ void App::poll_head() noexcept {
   const std::uint32_t w = preview_ != nullptr ? preview_->live_position() : 0u;
   const std::uint32_t span = preview_ != nullptr ? preview_->live_span() : 0u;
   const std::uint32_t slen = preview_ != nullptr ? preview_->live_slen() : 0u;
+  // The three words are read one after the other while the render may publish between the loads (voices.cpp publish_live_span): position and span of different blocks, or a half-updated pair, are
+  // accepted: at most one wrong frame, or span_ok false, for one poll of 33 ms (cosmetic; the slot checks below keep a word of another slot out).
   if ((w & audio::VoicePool::kLivePlaying) != 0u) {
     const unsigned slot = ((w >> 24) & 0x7Fu) - 1u;
     const std::uint32_t pos = w & 0xFFFFFFu;
@@ -356,18 +372,20 @@ void App::poll_head() noexcept {
       const SampleBank::Pcm whole = samples_->pcm(slot);
       const std::uint8_t pm = in != nullptr ? in->sampler.play_mode : std::uint8_t{0};
       // the interval a wavetable or granular voice sounds now: the render publishes it in two words, valid when both name this slot
-      const bool span_ok = (span & audio::VoicePool::kLivePlaying) != 0u && ((span >> 24) & 0x7Fu) == slot + 1u && ((slen >> 24) & 0x7Fu) == slot + 1u && pm >= kPlayWavetable;
+      const bool span_ok = (span & audio::VoicePool::kLivePlaying) != 0u && ((span >> 24) & 0x7Fu) == slot + 1u && ((slen >> 24) & 0x7Fu) == slot + 1u && pm >= kPlayModeWavetable;
       // The wavetable phase is window-relative: without a valid span word the frame cannot be placed, so the head stays off. The Params screen (Instrument) shows only the LIVE interval
       // of a wavetable or granular voice: no head for a plain sampler note, and no frame (it would change at the poll rate and redraw the screen for nothing).
       const bool on_params = state_.screen == ScreenId::Instrument;
-      if (in != nullptr && whole.frames != 0u && (pm == kPlayWavetable ? span_ok : shows_progress(pm)) && (!on_params || span_ok)) {
+      if (in != nullptr && whole.frames != 0u && (pm == kPlayModeWavetable ? span_ok : shows_progress(pm)) && (!on_params || span_ok)) {
         head.on = true;
         head.slot = static_cast<std::uint8_t>(slot);
         if (on_params) {
           head.frame = 0;
-        } else if (pm == kPlayWavetable) {
+        } else if (pm == kPlayModeWavetable) {
           // the published phase is inside the window: the frame is the window's start plus it; start / end are not used in wavetable mode
           head.frame = (span & 0xFFFFFFu) + pos;
+        } else if (pm == kPlayModeGranular) {
+          head.frame = pos;  // granular always uses the whole sample, even with a stored start point
         } else {
           head.frame = point_to_frame(in->sampler.start, whole.frames) + pos;  // the descriptor's data begins at the instrument's start point
         }

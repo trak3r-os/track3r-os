@@ -35,7 +35,7 @@ The manifest (module.json) is the specification of a module; the descriptor in i
       "pitch": true,                     optional, instruments (ABI 1.8, OS-MODPITCH): the module exports a pitch(state, semitones, per_frame) function; the entry macro takes its name (see the generated header)
       "pages": [{"name": "Osc", "first": 0}, ...]   optional, instruments (ABI 1.8, OS-INSTUI S10): the params pages, at most 4, a name of 1..7 characters, "first" the page's first parameter (the first page
                                          starts at 0, ascending, 1..8 parameters a page, together all the parameters)
-      "abi": "1.2",                      optional: "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6" | "1.7" | "1.8" | "1.9" | "1.10" | "1.11" | "1.12" | "1.13". The generator writes the lowest ABI the module needs (see below); "1.2" says the module is shipped with a
+      "abi": "1.2",                      optional: "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6" | "1.7" | "1.8" | "1.9" | "1.10" | "1.11" | "1.12" | "1.13" | "1.14". The generator writes the lowest ABI the module needs (see below); "1.2" says the module is shipped with a
                                          version (the packer's --version, OS-MODVER), which only an ABI 1.2 module may carry
       "stereo": "widens",                optional, effects only (ABI 1.12, OS-INSFX-ABI2): "widens" (the effect makes a stereo image from a mono input: the OS calls render_st on every block) or "capable" (render_st
                                          on a block whose input has a side signal, render on the others). Makes the module ABI 1.12; the entry macro <ID>_ENTRY_FX(render_st) takes the stereo render
@@ -67,7 +67,7 @@ from pathlib import Path
 
 # ---- the ABI's numbers (sdk/o3module.h) ------------------------------------------------------------------------------------------
 ABI_MAJOR = 1
-ABI_MINOR = 13
+ABI_MINOR = 14
 STEREO_ABI_MINOR = 12    # OS-INSFX-ABI2 A1: the ABI minor that made the descriptor 100 bytes (render_st, fx_flags, presets, preset_count)
 RATE_ABI_MINOR = 13      # OS-MODRATE: the ABI minor that made O3M_FX_RATE valid for an instrument
 IMPORTER_ABI_MINOR = 11  # OS-FLASHDIET I1: the ABI minor that published kind 3 and made header word 44 the importer layout tag
@@ -172,8 +172,8 @@ def validate(spec):
     state = _num(spec, "state_bytes", "state_bytes")
     if int(state) != state or not (1 <= state <= MAX_STATE):
         raise ManifestError("state_bytes must be a whole number of bytes, 1..%d" % MAX_STATE)
-    if "abi" in spec and spec["abi"] not in ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13"):
-        raise ManifestError("abi must be \"1.0\", \"1.1\", \"1.2\", \"1.3\", \"1.4\", \"1.5\", \"1.6\", \"1.7\", \"1.8\", \"1.9\", \"1.10\", \"1.11\", \"1.12\" or \"1.13\" (this tool writes ABI 1.%d modules)" % ABI_MINOR)
+    if "abi" in spec and spec["abi"] not in ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14"):
+        raise ManifestError("abi must be \"1.0\", \"1.1\", \"1.2\", \"1.3\", \"1.4\", \"1.5\", \"1.6\", \"1.7\", \"1.8\", \"1.9\", \"1.10\", \"1.11\", \"1.12\", \"1.13\" or \"1.14\" (this tool writes ABI 1.%d modules)" % ABI_MINOR)
     params = spec.get("params", [])
     if not isinstance(params, list) or len(params) > PARAMS_MAX:
         raise ManifestError("params must be a list of at most %d" % PARAMS_MAX)
@@ -761,7 +761,7 @@ def self_test():
     refused({**base, "views": [{"name": "v"}, {"name": "V"}]}, "C name")
     refused({**base, "voices": 4}, "voices")
     refused({**base, "abi": "1.0", "views": [{"name": "v"}]}, "abi 1.0")
-    refused({**base, "abi": "1.14"}, "abi must be")
+    refused({**base, "abi": "1.15"}, "abi must be")
     expect(validate({**base, "abi": "1.11"})["abi_minor"] == 11, "abi 1.11 may be declared")
     expect(validate({**base, "abi": "1.12"})["abi_minor"] == 12 and validate({**base, "abi": "1.12", "kind": "effect"})["abi_minor"] == 12, "abi 1.12 may be declared (OS-INSFX-ABI2 A1)")
     expect("#define T_ABI_MINOR 12" in generate(validate({**base, "abi": "1.12"})) and "O3M_MODULE_SIZE(T_ABI_MINOR)" in generate(validate({**base, "abi": "1.12"})), "a 1.12 module writes its size through the macro")

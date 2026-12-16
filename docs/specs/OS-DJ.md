@@ -89,11 +89,16 @@ The crossfader is the main control, so it is the big bar at the bottom.
 ┌ PERFORM · DJ ──────────────────────────────── 124.0 BPM · BAR 3.2 ┐
 │  NOW  PAT 04  ███████░░░░░ 2/4        NEXT  PAT 05  (TRANS HP 8%) │
 │  BANK 1  [01][02][03][04][05][06][07][08][09][10][11][12]         │
-│                                                                    │
-│  GROUP A  tracks 1 2 3 4         GROUP B  tracks 5 6 7 8           │
-│  KILL  LOW  MID  HI              FILTER  LP ◀━━━━━●━━━━━▶ HP       │
-│                                                                    │
-│  A ━━━━━━━━━━━━━━━━━━━━━━━━━━●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ B      │
+│  GROUP A  T1 T2 T3 T4  100%      GROUP B  T5 T6 T7 T8  100%        │
+│  [1/4][1/8][1/16][1/32][ECHO][CUT] [CUT][ECHO][1/32][1/16][1/8][1/4]│
+│  ──KILL── ──TRANSITION── ──TAPE STOP── ──ISOLATE──                 │
+│  [LOW][MID][HI][HP][LP][ECHO][1/2][1][2][LOW][MID][HI]           │
+│                 FILTER OFF                                         │
+│  LP ───────────────────────┃─────────────────────── HP            │
+│  A              CENTER                                    B      │
+│  A ════════════════════┃████████████ B   (green to the cursor,   │
+│                          orange from it)                            │
+│  [A][<<<<][<<<][<<][<][CTR][CTR][>][>>][>>>][>>>>][B]               │
 │ encoder: crossfader · hold F4 + encoder: filter, springs back      │
 ├────────────────────────────────────────────────────────────────────┤
 │ BANK − │ BANK + │ CURVE │ FILTER │  SCR  │ LATCH │   –   │ RESET │
@@ -106,7 +111,7 @@ The crossfader is the main control, so it is the big bar at the bottom.
 | Encoder | Crossfader: one turn is the whole travel (24 detents), with a 20 ms glide. Shift + encoder is fine (1/96 of the travel a count). Master held + encoder stays the master volume. | A |
 | F4 held + encoder | DJ filter, bipolar: left LP, right HP, 0 bypassed. At the release it springs back to 0, unless LATCH is on. | A |
 | F1 / F2 | The pattern bank shown on pad row 1, by 12 | A |
-| F3 CURVE | SMOOTH (equal power) or CUT (full level until the last step: a scratch fader) | A |
+| F3 CURVE | FULL (default; each group unity over its own half, linear over the other), SMOOTH (equal power) or CUT (full level until the last step: a scratch fader), in that order | A |
 | F5 SCR | Scratch on/off, a toggle: "the hand on the record". The encoder becomes the platter. | C |
 | F6 LATCH / F8 RESET | As on page 1. RESET also centres the crossfader, clears the filter, kills and cuts, cancels a transition and ends scratch. | A |
 | ← / → held | Tempo nudge −4 % / +4 % while held (`set_perf_tempo`); off in MIDI Slave, and the strip says so | A |
@@ -119,8 +124,8 @@ The crossfader is the main control, so it is the big bar at the bottom.
 row 1   ───────────────── patterns of the bank (12): tap = NEXT ─────────────────────────
 row 2   REP¼   REP⅛  REP1/16 REP1/32 ECHO   CUT │  CUT   ECHO  REP1/32 REP1/16 REP⅛  REP¼
         └──────────── group A ───────────────┘  └──────────── group B ───────────────┘
-row 3   KILL L KILL M KILL H  FILT  TRANS HP TRANS LP │ TRANS ECHO TAPE STOP  –     –     –     –
-row 4   A ◀──────────────── crossfader, 12 positions: tap = jump with a glide ────────────▶ B
+row 3   KILL L KILL M KILL H │ TRANS HP LP ECHO │ TAPE ½ 1 2 │ ISOLATE L M H
+row 4   A  <<<  <<  <  CTR CTR  >  >>  >>>  >>>>  B   (arrows: crossfader, 12 positions)
 ```
 
 - **Row 1, the patterns** (A).
@@ -130,13 +135,13 @@ row 4   A ◀──────────────── crossfader, 12 pos
   - **REP** is the existing note repeat (stutter), a held FX. It repeats each track's last note, not audio, and the manual says so.
   - **ECHO**, held: the group's delay send opens whole; one beat later the group is cut, so the delay tail rings out. At the release the group is back. If the master DELAY level is 0, the strip says `DELAY LEVEL IS 0`.
   - **CUT**, held: the group is silent while the pad is down. Shift + CUT latches it.
-- **Row 3, mix and transitions.**
-  - **KILL L/M/H** (A): master kill EQ. Held = momentary; Shift + pad latches it.
-  - **FILT** (A): held, it gives the encoder to the filter, like F4.
-  - **TRANS HP / TRANS LP** (B): an automatic transition, §2.5.
-  - **TRANS ECHO** (B): the whole mix echoes out in the last beat before the queued pattern starts.
-  - **TAPE STOP** (C): held, the whole mix slows to a stop over one beat; at the release it is live again.
-- **Row 4, the crossfader** (A). Pad 1 is all A, pads 2-5 are 10/20/30/40 %, pads 6 and 7 are both the centre, pads 8-11 are 60/70/80/90 % and pad 12 is all B (OS-DJCENTRE). A tap jumps there with a 20 ms glide; that is a cut, which the encoder cannot do.
+- **Row 3, mix and transitions.** Four groups of three pads (25-36), on the same 12-column grid as every other row.
+  - **KILL L/M/H** (A): master kill EQ. Held = momentary; LATCH (F6) makes a tap stay.
+  - **TRANS HP / LP / ECHO** (B): an automatic transition, §2.5.
+  - **TAPE STOP 1/2, 1, 2** (C): each pad starts the stop of its length at once; while one is held the encoder sets the length (1/8..4 beats); the last held pad let go makes the mix live again.
+  - **ISOLATE L/M/H** (A3b): keeps its band, kills the other two (MasterKillEq's complementary mask); wins over KILL while held; the last pressed wins, releasing it recovers the previous still held; LATCH taps it.
+- **Row 4, the crossfader** (A), drawn as arrows. Pad 1 is all A, pads 2-5 are 10/20/30/40 %, pads 6 and 7 are both the centre, pads 8-11 are 60/70/80/90 % and pad 12 is all B (OS-DJCENTRE). A tap jumps there with a 20 ms glide; that is a cut, which the encoder cannot do. The encoder's centre is magnetic: a detent that would reach or cross 48 lands on it; from the centre the next detent moves away.
+- **The filter** has no pad: F4 held + the encoder only, shown on its own bar (LP..HP) under row 3.
 - **Shift held (setup).** Row 1 cycles the track of each column THRU → A → B. THRU tracks are never crossfaded or cut. The screen shows the groups by name, because the monochrome LEDs (Off, Back, Front) do not say which is which. Rows 2-4 stay MUTE, MUTE MODE and SOLO. Tracks 13-16 are not reachable, as on Pattern (Q6).
 
 ### 2.5 Transitions (phase B)
@@ -166,7 +171,7 @@ Choose the next pattern on row 1, or leave none and Song order's next slot is ta
 | Slice | What | Cost [est] |
 |---|---|---|
 | A1 | The DJ page (`pages()` = 2), the groups (Shift row 1), the crossfader (a new cut-only strip field `xf_gain` in `recompute_strip`, the encoder and row 4), CURVE, RESET, the end of every effect on leaving the page, export clean | FLASH ~2.5 KB; CPU 0 (per event) |
-| A2 | The master DJ filter: a stereo float SVF (LP/HP morph, 0 bypassed) in the `Bass` slot of `kMasterChain`; F4 and FILT spring-back; LATCH | ~0.5 % while non-zero |
+| A2 | The master DJ filter: a stereo float SVF (LP/HP morph, 0 bypassed) in the `Bass` slot of `kMasterChain`; F4 spring-back; LATCH | ~0.5 % while non-zero |
 | A3 | The master kill EQ: a 3-band split (two Linkwitz-Riley crossovers at about 180 Hz and 2.8 kHz, D2 amended), each band's gain 1 or 0 with a 5 ms ramp, in the `Eq` slot | ~3.7 % while a kill is on (4.5 % in the 5 ms ramps; first built at ~1-1.5 % with first-order crossovers) |
 | A4 | Pattern row (queue, cancel, banks, LEDs), tempo nudge and fine tempo | 0 |
 | B1 | Row 2 per group: REP (stutter on the group's tracks), ECHO (perf DELAY layer plus the perf gain), CUT | 0 DSP |
@@ -281,12 +286,10 @@ The maintainer can change any row when approving the IDEA row.
 
 **Page part**
 
-- **Where:** `DjState::filt` / `filt_sent` / `latch` / `filt_pad` and `turn_filter`, `release_filter`, `toggle_latch`, `at_rest` (`app/include/o3os/app/dj.h`); the actions `dj.filter`, `dj.pad_up`, `dj.key_up` and the F6 branch of `dj.key` (`app/src/dj_actions.cpp`), `dj_publish` sends the filter after the cuts; the bindings (`perform.dj`: F4 `hold_encoder`, F6 tap) in `bindings.cpp`; the three raw-event hooks in `App::run_once` (`app.cpp`); the filter row, the F4 / F6 labels and marks, and the FILT pad's LED in `perform_screen.cpp`. Tests: 7 new cases in `tests/dj_test.cpp`; scenario steps `qa_prf_109..114` in `qa/qa_perform_dj`; rows QA-PRF-109..114; the manual's "Use the DJ page".
+- **Where:** `DjState::filt` / `filt_sent` / `latch` and `turn_filter`, `release_filter`, `toggle_latch`, `at_rest` (`app/include/o3os/app/dj.h`); the actions `dj.filter`, `dj.key_up` and the F6 branch of `dj.key` (`app/src/dj_actions.cpp`), `dj_publish` sends the filter after the cuts; the bindings (`perform.dj`: F4 `hold_encoder`, F6 tap) in `bindings.cpp`; the three raw-event hooks in `App::run_once` (`app.cpp`); the filter row and the F4 / F6 labels and marks in `perform_screen.cpp` (since OS-DJUI2 the filter has no pad: its old FILT pad is gone). Tests: 7 new cases in `tests/dj_test.cpp`; scenario steps `qa_prf_109..114` in `qa/qa_perform_dj`; rows QA-PRF-109..114; the manual's "Use the DJ page".
 - **Decisions of the build:**
   - 10 per detent (ten detents from OFF to either end), glide 60 ms a detent (2646 samples) and 120 ms (5292) to 0, which is also what RESET, unlatching and leaving use.
-  - The spring-back is a raw event: F4's release (`dj.key_up`, only while the filter is away from 0, so F4 on every other screen costs nothing) and the FILT pad's release (`dj.pad_up`, only while the pad is held), as `perform.key_up` does, because the gesture layer makes a hold-encoder button's release silent after a turn.
-  - The FILT pad is taken ahead of the bindings (`App::run_once`, beside the held STEP pad): a pad has no HoldEncoder.
-  - Both held: F4's release does not spring the filter back while the FILT pad is down; the pad's release does.
+  - The spring-back is a raw event: F4's release (`dj.key_up`, only while the filter is away from 0, so F4 on every other screen costs nothing), as `perform.key_up` does, because the gesture layer makes a hold-encoder button's release silent after a turn.
   - RESET clears the filter and keeps LATCH (a setting, like the curve); leaving clears LATCH too; unlatching springs back at once.
   - The F4 tap without a turn does nothing.
   - The engine is told 0 whenever the page is not in view (`dj_publish(active=false)`), like the cuts.
@@ -379,7 +382,7 @@ The maintainer can change any row when approving the IDEA row.
   - The queue is row 1's pick; with none (and no live jump waiting) the Song order's next slot is queued at the tap (`next_song_row`: the strip says `SONG IS EMPTY` or `PATTERN IS NOT IN THE SONG` and nothing starts). Stopped: `TRANS NEEDS PLAY`; during a count-in `TRANS NEEDS THE COUNT-IN OVER` (the pre-roll's position repeats the first step, each step would look like a wrap). A cancel or RESET gives back the pick and the live jump both (the jump wins at the end, as before the tap) and, in Song mode, takes the hold jump away; a send the sequencer's ring refuses half-way leaves the pick owed and the pad does nothing.
   - Any TRANS pad while one runs cancels it (the filter springs back in 120 ms, the queue stays); a different TRANS pad does not replace the running one. A second pick on row 1 during a transition replaces the first; withdrawing the pick (row 1's second tap) ends the transition.
   - TRANS ECHO opens in the last beat (192 microsteps) and tapped inside it opens at once; it never waits for a bar. It uses only the send (+100, B1's layer) on all 12 tracks of the page, THRU included (tracks 13-16 are not on the page, Q6): the dry level is not cut, since the new pattern enters clean at the switch; the repeats already in the delay ring out. `DELAY LEVEL IS 0` as for ECHO.
-  - The sweep wins over the hand's `filt` while it is not 0 (the first per cent); F4 and the FILT pad still move `filt`, which shows when the sweep ends. LATCH keeps a hand-set filter, not a sweep.
+  - The sweep wins over the hand's `filt` while it is not 0 (the first per cent); F4 still moves `filt`, which shows when the sweep ends. LATCH keeps a hand-set filter, not a sweep.
   - HP sweeps 0 to +100, LP 0 to -100 of the A2 knob (a law that is linear in log frequency).
   - The error is one UI pass at the start and at the switch; the filter may sit closed for that pass on the new pattern's first step (section 5).
 - **Runtime only, exports clean.** `DjTransition` lives in `ViewState`; nothing is saved, and an export puts the strips' sends and the filter away already (A2, B1). Leaving the page, RESET and a stop end a transition; a held-back pick is given back so that "a queued pattern stays queued" holds.

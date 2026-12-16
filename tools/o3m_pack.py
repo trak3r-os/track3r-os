@@ -47,7 +47,7 @@ from pathlib import Path
 MAGIC = 0x444D334F
 HEADER_SIZE = 64
 TARGET_ARMV7EM = 1
-ABI_MAJOR, ABI_MINOR = 1, 13
+ABI_MAJOR, ABI_MINOR = 1, 14
 VERSION_ABI_MINOR = 2             # the ABI minor that put the module version in the header (o3m_file_header::module_version, byte 36)
 CAPS_ABI_MINOR = 3                # the ABI minor that put the capability mask in the header (reserved2[0], byte 40; apps only)
 IMPORTER_ABI_MINOR = 11           # OS-FLASHDIET I1: the ABI minor that published kind 3 and made word 44 the importer layout tag

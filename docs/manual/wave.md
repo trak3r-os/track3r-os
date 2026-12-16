@@ -92,6 +92,8 @@ Start on the Wave screen. A wavetable is a WAV file of many windows, one after a
 
 You should see the waveform of the table, with the window marked. The POSITION row reads `n OF 0..N-1`, where `N` is the number of windows. The timbre changes as the window changes.
 
+While a note of the instrument sounds — a held pad, Preview, MIDI, or a pattern playing — the lane draws the sounding window as the LIVE band over the waveform, the **LIVE** cell reads the window number the voice is in now, and the **SET** cell keeps the base window you set, so a modulated position (a WT LFO or envelope) moves visibly over the sample. New Community OS behaviour. <!-- OS-WAVEPOS -->
+
 ### Move the start, loop or end point
 
 Start on the WAVE page of a sample instrument.

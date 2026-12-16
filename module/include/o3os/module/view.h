@@ -134,7 +134,7 @@ class ViewHost {
   // (blanked) and the status is the cause. `fault_id` is module::fault_id() of the module, for the crash context.
   // `max_words` (at most kViewMaxWords) is what is left of the page's words for this view.
   ViewStatus draw(const o3m_module& mod, void* state, std::uint16_t fault_id, std::uint32_t view, int w, int h, const float* params, std::uint32_t count,
-                  std::uint32_t max_words = kViewMaxWords) noexcept;
+                  std::uint32_t max_words = kViewMaxWords, std::uint32_t focus = 0) noexcept;
   // Replays the record of the last draw() that said Ok (nothing after a failure).
   void replay(ViewSink& sink) const noexcept;
 

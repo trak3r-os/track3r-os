@@ -4,14 +4,18 @@
 #include "../sample_text.h"
 
 #include <o3os/app/chrome.h>
+#include <o3os/app/filter_grid.h>
 #include <o3os/app/frame.h>
 #include <o3os/app/governor_watch.h>
 #include <o3os/app/module_ui.h>
 #include <o3os/app/pad_lights.h>
+#include <o3os/app/param_bar.h>
 #include <o3os/app/pattern_layout.h>
+#include <o3os/app/params_layout.h>
 #include <o3os/app/play_mode.h>
 #include <o3os/app/sample_bank.h>
 #include <o3os/app/text_format.h>
+#include <o3os/app/view_captions.h>
 #include <o3os/app/wave_math.h>
 #include <o3os/audio/lfo_sine.h>
 #include <o3os/audio/voices.h>
@@ -378,8 +382,8 @@ struct ParamsLayout {
   int tag_x;
   int card_x;
   int card_w;
-  int plot_x;          // the curve's data area: left edge and width (its top depends on the rows above it)
-  int plot_w;
+  int graph_x;         // the graph block under the table and the card: the pane's whole useful width
+  int graph_w;
   bool fits;
 };
 
@@ -400,8 +404,8 @@ ParamsLayout make_params_layout(const ui::Theme& theme) noexcept {
   l.tag_x = l.bar_x + l.bar_w + 2 * m.gap;
   l.card_x = l.tag_x + 6 * label + 4 * m.gap;
   l.card_w = ui::kScreenW - l.card_x - 2 * m.pad;
-  l.plot_x = 40;  // room for the y axis labels (plot::draw_axes: about 24 px to the left of the data area)
-  l.plot_w = l.card_x - l.plot_x - 2 * m.pad - 4 * m.gap;
+  l.graph_x = 2 * m.pad;
+  l.graph_w = ui::kScreenW - 2 * l.graph_x;
   l.fits = l.tag_x + 6 * label <= l.card_x && l.card_w >= 20 * cell && l.grid.fits;
   return l;
 }
@@ -432,20 +436,30 @@ float svf_mag2(unsigned type, float x, float q) noexcept {
 
 // The cutoff of this OS's filter runs from 20 Hz in 477 steps of 1/50 octave (audio/svf.h),
 // so a cutoff of 0..1 is 20 Hz * 2^(9.54 c). The resonance is a Q of 0.7 + r, held to 0.7..5.
-void draw_filter(Renderer& r, const Rect& area, bool enabled, unsigned type, float cutoff, float resonance) noexcept {
+float filter_cutoff_hz(float cutoff) noexcept {
+  const float c = cutoff < 0.0f ? 0.0f : (cutoff > 1.0f ? 1.0f : cutoff);
+  return kFilterLoHz * core::exp2_fast(9.54f * c);
+}
+
+// `edited`: the cursor is on the cutoff or the resonance, so the cutoff's point is the plot's orange one. A filter that is off draws its flat 0 dB pass in the dim colour, without a cutoff point.
+void draw_filter(Renderer& r, const Rect& area, bool enabled, unsigned type, float cutoff, float resonance, bool edited) noexcept {
   const plot::AxisSpec fx{plot::AxisKind::LogFreq, kFilterLoHz, kFilterHiHz};
   const plot::AxisSpec dy{plot::AxisKind::Db, -36.0f, 18.0f};
   plot::CurveStyle style;
   style.max_vertices = 64;
+  if (!enabled) {
+    style.line = Color::TextDim;
+    style.fill = Color::TextDim;
+    style.fill_alpha = 0x18;
+  }
   plot::draw_axes(r, area, fx, dy, style);
   float xs[kFilterPoints];
   float ys[kFilterPoints];
-  const float c = cutoff < 0.0f ? 0.0f : (cutoff > 1.0f ? 1.0f : cutoff);
-  const float f0 = kFilterLoHz * core::exp2_fast(9.54f * c);
+  const float f0 = filter_cutoff_hz(cutoff);
   float q = 0.7f + resonance;
   q = q < 0.7f ? 0.7f : (q > 5.0f ? 5.0f : q);
+  filter_grid(xs, kFilterPoints, f0, kFilterLoHz, kFilterHiHz);  // the cutoff lands on a point, the points crowd round it
   for (unsigned i = 0; i < kFilterPoints; ++i) {
-    xs[i] = plot::axis_value(fx, static_cast<float>(i) / static_cast<float>(kFilterPoints - 1));
     ys[i] = enabled ? plot::db_from_power(svf_mag2(type, xs[i] / f0, q)) : 0.0f;  // a disabled filter passes everything
   }
   plot::CurveSeries series;
@@ -453,11 +467,17 @@ void draw_filter(Renderer& r, const Rect& area, bool enabled, unsigned type, flo
   series.y = ys;
   series.n = kFilterPoints;
   (void)plot::draw_series(r, area, fx, dy, series, true, style, params_curve_scratch());
+  if (enabled) {  // the cutoff on the curve, at the level the same function gives there
+    const plot::CurveHandle h{f0, plot::db_from_power(svf_mag2(type, 1.0f, q)), edited};
+    plot::draw_handles(r, area, fx, dy, &h, 1, style);
+  }
 }
 
 // The envelope's shape: from 0 to the amount in the attack, down to the sustain level in the decay, held for a fifth of the rest, then
-// down to 0 in the release. Seconds on the x axis, from the times as the model stores them (milliseconds).
-void draw_envelope(Renderer& r, const Rect& area, float amount, float attack, float decay, float sustain, float release) noexcept {
+// down to 0 in the release. Seconds on the x axis, from the times as the model stores them (milliseconds). The hold is an illustration (the real
+// sustain lasts as long as the key does): it is drawn in the dim colour, apart from the attack, decay and release, which are programmed times.
+// `phase`: the segment the cursor edits (1 attack, 2 decay, 3 sustain, 4 release, 0 none): the point that ends it is the orange one.
+void draw_envelope(Renderer& r, const Rect& area, float amount, float attack, float decay, float sustain, float release, unsigned phase) noexcept {
   const float total_ms = attack + decay + release;
   const float hold_ms = total_ms * 0.25f + 50.0f;  // the sustain is drawn a little longer than a point, whatever the times are
   const float end_ms = total_ms + hold_ms;
@@ -473,8 +493,22 @@ void draw_envelope(Renderer& r, const Rect& area, float amount, float attack, fl
   plot::CurveSeries series;
   series.x = xs;
   series.y = ys;
-  series.n = 5;
+  series.n = 3;  // attack and decay
   (void)plot::draw_series(r, area, xa, ya, series, true, style, params_curve_scratch());
+  plot::CurveStyle held = style;  // the illustrative hold
+  held.line = Color::TextDim;
+  held.fill = Color::TextDim;
+  held.fill_alpha = 0x18;
+  series.x = xs + 2;
+  series.y = ys + 2;
+  series.n = 2;
+  (void)plot::draw_series(r, area, xa, ya, series, true, held, params_curve_scratch());
+  series.x = xs + 3;  // release
+  series.y = ys + 3;
+  series.n = 2;
+  (void)plot::draw_series(r, area, xa, ya, series, true, style, params_curve_scratch());
+  const plot::CurveHandle points[3] = {{xs[1], ys[1], phase == 1u}, {xs[2], ys[2], phase == 2u || phase == 3u}, {xs[4], ys[4], phase == 4u}};
+  plot::draw_handles(r, area, xa, ya, points, 3, style);
 }
 
 // The LFO's picture (OS-INSTUI S6, OS-LFO-GRAPH): the level A x shape(phase) the engine's generator makes (voices.h AMP LFO MODULATION: saw u, reverse saw 1 - u, triangle 2u then 2 - 2u, square 1 then 0,
@@ -619,6 +653,20 @@ void value_text(const core::ParamDesc& d, float v, char (&out)[core::kParamTextC
   (void)core::param_format(d, v, out, sizeof out);
 }
 
+// A row's value text right-aligned in its field, shortened from the right until it fits `avail` px (never below one
+// character), so a long readout (the LIVE one on the POSITION rows) cannot run over the row's name.
+void fit_text(Renderer& r, const char* s, int avail, char* out) noexcept {
+  std::size_t n = std::strlen(s);
+  if (n > core::kParamTextChars) {
+    n = core::kParamTextChars;
+  }
+  std::memcpy(out, s, n);
+  out[n] = '\0';
+  while (n > 1 && r.text_width(out, Face::Data) > avail) {
+    out[--n] = '\0';
+  }
+}
+
 // OS-INSTUI S1: the header's words (play_mode.h has the modes); the engines are audio::kEngine* (the instrument stores the engine + 1, 0 = Auto).
 constexpr const char* kEngineNames[4] = {"MODERN", "AMIGA", "12-BIT", "8-BIT"};
 
@@ -647,6 +695,7 @@ struct Source {
   unsigned slices = 0;
   unsigned wt_size = 0;     // the window the engine plays with
   unsigned wt_windows = 0;  // how many of them the sample holds (0 without a sample)
+  bool has_live = false;    // the published span belongs to this instrument
   bool wt_silent = false;   // OS-INSTUI S6: a sample is there but holds no whole window of the stored size, so the engine plays nothing (wt_play_size 0)
 };
 
@@ -658,6 +707,7 @@ Source source_state(const Model& m, const model::Instrument* in, unsigned slot) 
   s.in = in;
   s.frames = m.samples != nullptr ? m.samples->pcm(slot).frames : 0u;
   s.mode = in->sampler.play_mode & 7u;
+  s.has_live = m.head.on && m.head.span_on && m.head.slot == slot && s.mode >= kPlayModeWavetable;
   s.slices = in->sampler.slice_count > kMaxSliceCount ? kMaxSliceCount : in->sampler.slice_count;
   const unsigned fit = wt_engine_size(in->sampler.wavetable_window_size, s.frames);
   s.wt_size = fit != 0u ? fit : wt_size_eff(in->sampler.wavetable_window_size);
@@ -711,20 +761,14 @@ void source_row(const Source& s, unsigned field, float value, char (&text)[core:
 
 // O8, the source page's context visual: the sample with what the play mode plays marked on it, in the room the descriptor card has on the other pages. One shot: START and END; the loop modes: the loop as
 // well; slices: a line at each start and the selected slice; wavetable: the window in use; granular: the grain around its position. Under it, the numbers in words.
-void draw_source_visual(Renderer& r, const Model& m, const Source& s, unsigned slot, const Rect& card) noexcept {
-  const ui::Theme& t = r.theme();
-  const ui::Metrics& mt = t.metrics;
+void draw_source_wave(Renderer& r, const Model& m, const Source& s, unsigned slot, const Rect& room) noexcept {
   const model::SamplerParams& p = s.in->sampler;
-  r.text(card.x, ui::caps_y(t, Face::Label, card.y, 16), "SOURCE", Color::TextDim, Face::Label);
-  r.text(card.x, card.y + 20, kPlayModeNames[s.mode], Color::Text, Face::Display);
-  const int lane_y = card.y + 20 + t.geometry(Face::Display).cell_h + mt.pad;
-  const Rect lane = {card.x, lane_y, card.w, 110};
+  // the wave renderer draws at most kWaveMaxHeight rows (a taller lane is refused whole): the block's room, capped, from its top
+  const Rect lane = {room.x, room.y, room.w, room.h > static_cast<int>(ui::plot::kWaveMaxHeight) ? static_cast<int>(ui::plot::kWaveMaxHeight) : room.h};
   r.frame({lane.x - 1, lane.y - 1, lane.w + 2, lane.h + 2}, Color::TextDim);
   const SampleBank::Pcm pcm = m.samples != nullptr ? m.samples->pcm(slot) : SampleBank::Pcm{};
   const std::uint32_t frames = pcm.frames;
-  const std::uint32_t rate = s.in->sample_rate;
   const auto x_of = [&](std::uint32_t frame) { return lane.x + static_cast<int>(static_cast<std::uint64_t>(frame > frames ? frames : frame) * static_cast<std::uint64_t>(lane.w - 1) / (frames != 0u ? frames : 1u)); };
-  core::FixedString<48> line;
   if (frames == 0u) {
     const char* none = "NO SAMPLE IN THIS INSTRUMENT";
     r.text(lane.x + (lane.w - r.text_width(none, Face::Label)) / 2, lane.y + lane.h / 2 - 6, none, Color::TextDim, Face::Label);
@@ -745,6 +789,9 @@ void draw_source_visual(Renderer& r, const Model& m, const Source& s, unsigned s
       marks.has_selection = range.valid;
       marks.sel_begin = range.begin;
       marks.sel_end = range.end;
+      marks.has_live = s.has_live;
+      marks.live_begin = m.head.span_begin;
+      marks.live_end = m.head.span_end;
     } else if (play_mode_is_slice(s.mode) && s.slices != 0u) {
       const unsigned k = p.selected_slice < s.slices ? p.selected_slice : 0u;
       marks.has_selection = true;
@@ -761,10 +808,38 @@ void draw_source_visual(Renderer& r, const Model& m, const Source& s, unsigned s
       }
     }
   }
+}
+
+// The source page's top-right block: the play mode in words and the numbers of what it plays (the waveform they refer to is in the graph block).
+void draw_source_info(Renderer& r, const Model& m, const Source& s, unsigned slot, const Rect& card) noexcept {
+  const ui::Theme& t = r.theme();
+  const ui::Metrics& mt = t.metrics;
+  const model::SamplerParams& p = s.in->sampler;
+  const SampleBank::Pcm pcm = m.samples != nullptr ? m.samples->pcm(slot) : SampleBank::Pcm{};
+  const std::uint32_t frames = pcm.frames;
+  const std::uint32_t rate = s.in->sample_rate;
+  r.text(card.x, card.y, kPlayModeNames[s.mode], Color::Text, Face::Display);
   const int pitch = t.geometry(Face::Label).cell_h + 2;
-  int y = lane.y + lane.h + 8;
+  int y = card.y + t.geometry(Face::Display).cell_h + 2 * mt.pad;
+  const auto put = [&](const core::FixedString<48>& text, Color ink) {
+    r.text(card.x, y, text.c_str(), ink, Face::Label);
+    y += pitch;
+  };
+  const auto span = [&](core::FixedString<48>& text, std::uint32_t from, std::uint32_t to) {  // "0.091 s .. 2.838 s"
+    append_seconds(text, from, rate);
+    text.append(" .. ");
+    append_seconds(text, to, rate);
+  };
+  core::FixedString<48> line;
+  if (frames == 0u) {  // one message for the one state: nothing below it is a number of nothing
+    line.assign("THE PLAY MODE HAS NOTHING TO PLAY");
+    put(line, Color::TextDim);
+    line.assign("LOAD A SAMPLE INTO THIS SLOT");
+    put(line, Color::TextDim);
+    return;
+  }
   switch (s.mode) {
-    case kPlayModeWavetable:
+    case kPlayModeWavetable: {
       if (s.wt_windows == 0u) {
         if (s.wt_silent) {  // OS-INSTUI S6: not playable, and why
           line.assign("NOT PLAYABLE: ");
@@ -779,57 +854,78 @@ void draw_source_visual(Renderer& r, const Model& m, const Source& s, unsigned s
         } else {
           line.assign("NO WHOLE WINDOW IN THE SAMPLE");
         }
-      } else {
-        line.assign("WINDOW ");  // (the row's own number: counted from 0)
-        append_uint(line, wt_clamp_pos(frames, s.wt_size, p.wavetable_window));
-        line.append(" OF 0..");
-        append_uint(line, s.wt_windows - 1u);
+        put(line, Color::TextDim);
+        break;
       }
-      r.text(card.x, y, line.c_str(), Color::Text, Face::Label);
-      y += pitch;
+      line.assign("WINDOW ");  // (the row's own number: counted from 0)
+      append_uint(line, wt_clamp_pos(frames, s.wt_size, p.wavetable_window));
+      line.append(" OF 0..");
+      append_uint(line, s.wt_windows - 1u);
+      put(line, Color::Text);
       line.assign("SIZE ");
       append_uint(line, s.wt_size);
       line.append(" FRAMES");
+      put(line, Color::Text);
       break;
-    case kPlayModeGranular:
+    }
+    case kPlayModeGranular: {
       line.assign("GRAIN ");
-      {
-        const unsigned tenths = static_cast<unsigned>(p.grain_length) * 100u / 441u;  // samples / 44.1 = ms, in tenths
-        append_uint(line, tenths / 10u);
-        line.append(".");
-        append_uint(line, tenths % 10u);
-      }
+      const unsigned tenths = static_cast<unsigned>(p.grain_length >= 44u ? p.grain_length : 441u) * 100u / 441u;  // samples / 44.1 = ms, in tenths (an unset grain plays 441)
+      append_uint(line, tenths / 10u);
+      line.append(".");
+      append_uint(line, tenths % 10u);
       line.append(" MS");
-      r.text(card.x, y, line.c_str(), Color::Text, Face::Label);
-      y += pitch;
-      line.assign("AT ");
-      append_seconds(line, point_to_frame(p.grain_position, frames), rate);
+      put(line, Color::Text);
+      const FrameRange g = grain_frames(frames, p.grain_position, p.grain_length);
+      line.assign("REGION ");
+      span(line, g.begin, g.end);
+      put(line, Color::Text);
       break;
+    }
     default:
       if (play_mode_is_slice(s.mode)) {
+        if (s.slices == 0u) {
+          line.assign("NO SLICES");
+          put(line, Color::TextDim);
+          line.assign("AUTO OR EVEN ON THE WAVE SCREEN");
+          put(line, Color::TextDim);
+          break;
+        }
+        const unsigned k = p.selected_slice < s.slices ? p.selected_slice : 0u;
         line.assign("SLICE ");
-        append_uint(line, (p.selected_slice < s.slices ? p.selected_slice : 0u) + (s.slices != 0u ? 1u : 0u));
+        append_uint(line, k + 1u);
         line.append(" OF ");
         append_uint(line, s.slices);
+        put(line, Color::Text);
+        line.assign("FROM ");
+        span(line, point_to_frame(p.slices[k], frames), k + 1u < s.slices ? point_to_frame(p.slices[k + 1u], frames) : frames);
+        put(line, Color::Text);
+        line.assign(s.in->slice_thru != 0u ? "PLAY THRU ON: TO THE SAMPLE END" : "PLAY THRU OFF: TO THE NEXT SLICE");
+        put(line, Color::TextDim);
       } else {
-        line.assign("START ");
-        append_seconds(line, point_to_frame(p.start, frames), rate);
-        r.text(card.x, y, line.c_str(), Color::Text, Face::Label);
-        y += pitch;
-        line.assign("END ");
-        append_seconds(line, point_to_frame(p.end, frames), rate);
-        if (s.mode >= 1u && s.mode <= 3u) {
-          r.text(card.x, y, line.c_str(), Color::Text, Face::Label);
-          y += pitch;
+        const std::uint32_t a = point_to_frame(p.start, frames);
+        const std::uint32_t b = point_to_frame(p.end, frames);
+        const bool loop = s.mode >= 1u && s.mode <= 3u;
+        line.assign(loop ? "SAMPLE " : "PLAYS ");
+        span(line, a, b);
+        put(line, Color::Text);
+        if (loop) {
+          const std::uint32_t ls = point_to_frame(p.loop_start, frames);
+          const std::uint32_t le = point_to_frame(p.loop_end, frames);
           line.assign("LOOP ");
-          append_seconds(line, point_to_frame(p.loop_start, frames), rate);
-          line.append(" .. ");
-          append_seconds(line, point_to_frame(p.loop_end, frames), rate);
+          span(line, ls, le);
+          put(line, Color::Instr);
+          line.assign("LOOP LENGTH ");
+          append_seconds(line, le > ls ? le - ls : 0u, rate);
+          put(line, Color::Text);
+        } else {
+          line.assign("LENGTH ");
+          append_seconds(line, b > a ? b - a : 0u, rate);
+          put(line, Color::Text);
         }
       }
       break;
   }
-  r.text(card.x, y, line.c_str(), Color::Text, Face::Label);
 }
 
 // F1's label on a sample instrument: the page it will open (S3) by the play mode.
@@ -853,6 +949,43 @@ const char* kind_name(const model::Instrument* in) noexcept {
     return "FREE";
   }
   return in->kind == model::InstrumentKind::Sample ? "SAMPLE" : (in->kind == model::InstrumentKind::Midi ? "MIDI" : "MODULE");
+}
+
+// The caption strip above a graph: the title at the left, the legend (a swatch in the curve's colour and its word) at the right, on one line that is never over the curves.
+// A legend that does not fit beside the title is dropped whole.
+// `note`: a plain dim line at the right instead of a legend (the numbers the curve is drawn from), when it fits.
+void draw_graph_head(Renderer& r, const Rect& head, const char* title, const ViewCaption* legend, const char* note = nullptr) noexcept {
+  const ui::Theme& t = r.theme();
+  const int pad = t.metrics.pad;
+  const int y = ui::caps_y(t, Face::Label, head.y, head.h);
+  r.text(head.x + pad, y, title, Color::Text, Face::Label);
+  if (note != nullptr) {
+    const int nw = r.text_width(note, Face::Label);
+    if (head.x + 3 * pad + r.text_width(title, Face::Label) + nw <= head.x + head.w) {
+      r.text(head.x + head.w - pad - nw, y, note, Color::TextDim, Face::Label);
+    }
+    return;
+  }
+  if (legend == nullptr || legend->key_a == nullptr) {
+    return;
+  }
+  const int sw = t.geometry(Face::Label).cap_h;  // the swatch: a square of the capital height
+  const int gap = 2 * t.metrics.gap;
+  const int wa = r.text_width(legend->key_a, Face::Label);
+  const int wb = legend->key_b != nullptr ? r.text_width(legend->key_b, Face::Label) : 0;
+  const int total = sw + pad + wa + (legend->key_b != nullptr ? gap + sw + pad + wb : 0);
+  int x = head.x + head.w - pad - total;
+  if (x < head.x + 2 * pad + r.text_width(title, Face::Label) + gap) {
+    return;
+  }
+  const int sy = y + (t.geometry(Face::Label).cell_h - sw) / 2;
+  r.panel({x, sy, sw, sw}, legend->col_a);
+  r.text(x + sw + pad, y, legend->key_a, Color::TextDim, Face::Label);
+  if (legend->key_b != nullptr) {
+    x += sw + pad + wa + gap;
+    r.panel({x, sy, sw, sw}, legend->col_b);
+    r.text(x + sw + pad, y, legend->key_b, Color::TextDim, Face::Label);
+  }
 }
 
 }  // namespace
@@ -1242,28 +1375,6 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
   if (group == ip::GroupSource) {
     for (unsigned i = 0; i < rows.n; ++i) {
       source_row(src, rows.field[i], values[i], texts[i], row_dim[i], row_why[i]);
-      // the LIVE readout on the POSITION row (WAVETABLE / GRANULAR): the interval the live voice of this instrument sounds now, from the render's published span
-      if ((rows.field[i] == ip::WtPos || rows.field[i] == ip::GrainPos) && model.head.on && model.head.slot == slot && model.head.span_on) {
-        const model::Instrument* in2 = inst;
-        if (in2 != nullptr && in2->kind == model::InstrumentKind::Sample && in2->sampler.play_mode >= kPlayModeWavetable) {
-          const SampleBank::Pcm whole = model.samples != nullptr ? model.samples->pcm(slot) : SampleBank::Pcm{};
-          core::FixedString<core::kParamTextChars + 1> live_text;
-          live_text.assign(texts[i]);
-          live_text.append("  LIVE ");
-          if (rows.field[i] == ip::WtPos) {
-            const unsigned wsize = wt_play_size(in2->sampler.wavetable_window_size, whole.frames != 0u ? whole.frames : 1u);
-            append_uint(live_text, wsize != 0u ? model.head.span_begin / wsize : 0u);
-          } else {
-            append_uint(live_text, frame_to_point(model.head.span_begin, whole.frames));  // (64-bit inside: frame * 65535 wraps in 32 bits above 65537 frames)
-          }
-          const char* lt = live_text.c_str();
-          std::size_t k = 0;
-          for (; lt[k] != '\0' && k < core::kParamTextChars; ++k) {
-            texts[i][k] = lt[k];
-          }
-          texts[i][k] = '\0';
-        }
-      }
     }
   }
   // OS-GRAN: the wavetable position (4) and granular position (5) envelopes are played: the first for a wavetable instrument only
@@ -1278,7 +1389,7 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
     }
   }
 
-  if (group == ip::GroupFilter && !chooser) {  // OS-AUDIT E-INST-05 (O8): cutoff and resonance are dimmed, not hidden, while the filter is off; the footer says why
+  if (group == ip::GroupFilter && !module_slot && !chooser) {  // OS-AUDIT E-INST-05 (O8): cutoff and resonance are dimmed, not hidden, while the filter is off; the footer says why
     for (unsigned i = 0; i < rows.n; ++i) {
       row_why[i] = filter_row_why(inst, rows.field[i]);
       row_dim[i] = row_why[i] != nullptr;
@@ -1291,7 +1402,11 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
     if (!hidden(bar)) {
       r.highlight_row(bar);
     }
-    const int tw = r.text_width(texts[cursor], Face::Data);
+    const core::ParamDesc* cursor_desc = descs[cursor];
+    const int avail = cursor_desc != nullptr ? (l.value_x + l.value_w) - (l.name_x + r.text_width(cursor_desc->name, Face::Data) + m.gap) : l.value_w;
+    char fitted[core::kParamTextChars + 1];
+    fit_text(r, texts[cursor], avail, fitted);
+    const int tw = r.text_width(fitted, Face::Data);
     const Rect block = {l.value_x + l.value_w - tw - l.grid.cursor_pad_x, row_y(cursor) + l.grid.cursor_dy,
                         tw + 2 * l.grid.cursor_pad_x, l.grid.cursor_h};
     const int o = l.grid.cursor_outline;
@@ -1302,46 +1417,182 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
     }
   }
 
-  // The bars, following the descriptors' curves.
+  // The bars, following the descriptors' curves: the track, then the fill from the geometry (a bipolar row fills from
+  // its zero either way), the zero tick on top of the fill, and the default marker where the descriptor has one.
   for (unsigned i = 0; i < rows.n; ++i) {
     const core::ParamDesc* d = descs[i];
     const Rect area = {l.bar_x, row_y(i) + (f.row_pitch - l.bar_h) / 2, l.bar_w, l.bar_h};
-    if (d != nullptr && !hidden(area)) {
+    if (group == ip::GroupSource && src.has_live && (rows.field[i] == ip::WtPos || rows.field[i] == ip::GrainPos)) {
+      // Keep the editable base value intact. The bar has room for all five digits of the live position.
+      const Rect label = {l.bar_x, row_y(i), l.bar_w, f.row_pitch};
+      if (!hidden(label)) {
+        core::FixedString<16> position;
+        position.assign("LIVE ");
+        const auto& head = model.head;
+        const unsigned size = head.span_end - head.span_begin;
+        append_uint(position, rows.field[i] == ip::WtPos && size != 0u ? head.span_begin / size : frame_to_point(head.span_begin, src.frames));
+        r.text(label.x, ui::caps_y(t, Face::Label, label.y, label.h), position.c_str(), ink_of(i == cursor, Color::Play), Face::Label);
+      }
+    } else if (d != nullptr && !hidden(area)) {
       const bool sel = i == cursor;
-      ui::bar(r, area, static_cast<unsigned>(core::param_norm(*d, values[i]) * 1000.0f + 0.5f), 1000, sel ? Color::Sel : Color::Empty,
-              sel ? Color::SelText : Color::Instr);
+      const bool dimmed = row_dim[i];
+      if (d->unit == core::ParamUnit::Program || d->unit == core::ParamUnit::CcSlot || d->unit == core::ParamUnit::WtWave) {
+        // an identifier (a MIDI program, a CC slot, a wavetable wave), not a magnitude: no bar
+      } else if (d->unit == core::ParamUnit::Enum && d->list_count >= 2u && d->list_count <= 16u) {
+        // one discrete segment per option: the current one highlighted, no zero tick, no default marker
+        const unsigned count = d->list_count;
+        const float rel = values[i] - d->min;
+        unsigned cur = rel <= 0.0f ? 0u : static_cast<unsigned>(rel + 0.5f);
+        cur = cur >= count ? count - 1u : cur;
+        if (count <= 3u) {
+          // a two- or three-way choice is a switch, not a range: a short slot with a knob in the current position (a two-way one is dim at the first option, lit at the second:
+          // OFF reads as off, not as a bar stopped halfway)
+          const SwitchGeometry sw = switch_geometry(area.x, area.w, count, cur);
+          r.panel({sw.track_x, area.y, sw.track_w, area.h}, sel ? Color::Pane : Color::Empty);
+          const bool lit = count == 3u || cur != 0u;
+          r.panel({sw.knob_x, area.y + 2, sw.knob_w, area.h - 4}, lit ? (sel ? Color::SelText : (dimmed ? Color::TextDim : Color::Instr)) : (sel ? Color::Text : Color::TextDim));
+        }
+        for (unsigned k = 0; count > 3u && k < count; ++k) {
+          const EnumSegment sg = enum_segment(area.x, area.w, count, k);
+          r.panel({sg.x, area.y, sg.w, area.h},
+                  k == cur ? (sel ? Color::SelText : (dimmed ? Color::TextDim : Color::Instr)) : (sel ? Color::Pane : Color::Empty));  // (on the highlight the other options are dark boxes, or they would vanish)
+        }
+      } else {
+        const float norm_zero = (d->unit == core::ParamUnit::Pan) ? 0.5f : core::param_norm(*d, 0.0f);
+        const bool bipolar = ((d->min < 0.0f && d->max > 0.0f) || d->unit == core::ParamUnit::Pan) && norm_zero >= 0.25f && norm_zero <= 0.75f;
+        const ParamBarGeometry g = param_bar_geometry(area.x, area.w, core::param_norm(*d, values[i]), bipolar, norm_zero,
+                                                       core::param_norm(*d, d->def));
+        r.panel(area, sel ? Color::Pane : Color::Empty);  // the track (dark on the highlight too: the extent of the range stays readable)
+        const Color fill = sel ? Color::SelText : (dimmed ? Color::TextDim : Color::Instr);
+        if (g.fill_w > 0) {
+          r.panel({g.fill_x, area.y, g.fill_w, area.h}, fill);
+        }
+        if (g.bipolar) {  // the zero tick, after the fill so a zero-length fill does not hide it
+          r.panel({g.zero_x, area.y, 2, area.h}, sel ? Color::SelText : Color::TextDim);
+        }
+        if (g.has_default && !dimmed) {  // the default marker: SelText on the selected row unless that is the fill colour, then Text
+          Color mark = sel ? Color::SelText : Color::Text;
+          if (mark == fill) {
+            mark = Color::Text;
+          }
+          r.panel({g.default_x, area.y, 2, area.h}, mark);
+        }
+      }
     }
   }
 
-  // The mini-curve under the rows: the filter's response, the envelope's shape.
-  const int plot_y = row_y(rows.n) + 2 * m.pad + 8;
-  const Rect plot_area = {l.plot_x, plot_y, l.plot_w, f.pane.y + f.pane.h - plot_y - 24};
-  if (module_slot && !is_mix_page(model, view)) {  // the module's own views, side by side in the room under the rows (ADR 0002 amendment 1)
-    const unsigned views = model.modules != nullptr && model.project != nullptr ? model.modules->view_count(*model.project, target) : 0u;
+  // The SENDS page holds two kinds of row: the two sends (they feed the delay and the reverb) and the two voice processors (overdrive, bit depth). A rule between them says so.
+  if (group == ip::GroupSends && !module_slot && !chooser && rows.n > 2 && !hidden({0, row_y(2) - 1, l.card_x, 2})) {
+    r.panel({l.name_x, row_y(2) - 1, l.card_x - 2 * m.pad - l.name_x, 1}, Color::TextDim);
+  }
+
+  // The graph block: under the table AND under the context card (whose height is fixed by its lines, so nothing moves with the cursor), across the pane's whole useful width.
+  // One graph takes the width, several share it equally; each has a caption strip on top. A module's views, the sampler's curves and the source waveform all use it.
+  const int card_y = f.pane.y + m.pad;
+  const bool source_graph = group == ip::GroupSource && src.in != nullptr;
+  const int label_pitch = t.geometry(Face::Label).cell_h + 2;
+  const int card_h = source_graph ? t.geometry(Face::Display).cell_h + 2 * m.pad + 3 * label_pitch  // the play mode and up to three lines of what it plays
+                                  : 2 * t.geometry(Face::Display).cell_h + 3 * m.pad + 4 * label_pitch;  // the parameter's name, value and four lines
+  const int plot_y = graph_top(row_y(rows.n), card_y + card_h, 2 * m.pad);
+  const Rect region = {l.graph_x, plot_y, l.graph_w, f.pane.y + f.pane.h - m.pad - 4 - plot_y};  // (4 px of air above the footer: the graphs do not sit on it)
+  const int head_h = t.geometry(Face::Label).cell_h + 4;
+  const bool native_graph = !chooser && (group == ip::GroupFilter || group == ip::GroupEnvelope);
+  const bool module_graph = module_slot && !is_mix_page(model, view);
+  const unsigned views = module_graph && model.modules != nullptr && model.project != nullptr ? model.modules->view_count(*model.project, target) : 0u;
+  const char* view_stem = module_graph && views != 0u ? model.modules->view_stem(*model.project, target) : nullptr;
+  unsigned weights[4] = {0, 0, 0, 0};
+  const bool weighted = module_graph && view_weights(view_stem, module_page(model, view), views, weights);  // the page's leading graph gets the larger share
+  const GraphBlock blocks = graph_block(region, module_graph ? views : ((source_graph || native_graph) ? 1u : 0u), head_h, 2 * m.gap, module::kViewMinSize, 40,
+                                        weighted ? weights : nullptr);
+  if (module_graph) {  // the module's own views, side by side in the block (ADR 0002 amendment 1)
     if (views != 0u) {
       model.modules->begin_view_frame();  // the views of this page share the display-list words module::kViewMaxWords gives them
     }
-    for (unsigned v = 0; v < views && plot_area.h > 40; ++v) {
-      const int w = plot_area.w / static_cast<int>(views);
-      const Rect area = {plot_area.x + static_cast<int>(v) * w, plot_area.y, w - 2 * m.gap, plot_area.h};
-      if (!hidden(area)) {
-        (void)model.modules->draw_slot_view(r, *model.project, target, v, area);
+    const char* stem = view_stem;
+    // what the cursor edits, as the module's own parameter number + 1 (0: none): a view may emphasise it (o3m_canvas.focus)
+    unsigned focus = 0;
+    const unsigned first_field = insert_target(view) ? 0u : static_cast<unsigned>(ip::kModuleFirst);
+    if (rows.n != 0u && rows.field[cursor] >= first_field) {
+      focus = rows.field[cursor] - first_field + 1u;
+    }
+    for (unsigned k = 0; k < blocks.n; ++k) {
+      const GraphSlot& gs = blocks.slot[k];
+      const unsigned v = gs.view;
+      if (!hidden(gs.area) && model.modules->draw_slot_view(r, *model.project, target, v, gs.area, focus) && !hidden(gs.head)) {
+        const ViewCaption* cap = view_caption(stem, v);
+        core::FixedString<24> generic;
+        if (cap == nullptr) {  // a module the table does not know: the index, which is always true
+          generic.assign("VIEW ");
+          append_uint(generic, v + 1u);
+          if (views > 1u) {
+            generic.append("/");
+            append_uint(generic, views);
+          }
+        }
+        draw_graph_head(r, gs.head, cap != nullptr ? cap->title : generic.c_str(), cap);
       }
     }
-  } else if (!chooser && (group == ip::GroupFilter || group == ip::GroupEnvelope) && plot_area.h > 40 && !hidden({0, plot_y - 4, l.card_x, plot_area.h + 32})) {
+  } else if (source_graph && blocks.n != 0u) {
+    if (!hidden(region)) {
+      draw_graph_head(r, blocks.slot[0].head, "SAMPLE WAVEFORM", nullptr);
+      draw_source_wave(r, model, src, slot, blocks.slot[0].area);
+    }
+  } else if (native_graph && blocks.n != 0u && !hidden(region)) {
+    const Rect plot_area = {blocks.slot[0].area.x + 30, blocks.slot[0].area.y + 2, blocks.slot[0].area.w - 36, blocks.slot[0].area.h - 22};  // (room left and below for the axis labels)
     const auto at = [&](unsigned field) {
       const core::ParamId id = id_of(view, field);
       const core::ParamDesc* d = model::param_desc(id);
       bool lv = false;
       return d != nullptr ? value_of(model, id, *d, lv) : 0.0f;
     };
+    const unsigned cur_field = rows.n != 0 ? rows.field[cursor] : 0xFFFFu;  // the row the cursor is on: the plot marks what it edits
+    core::FixedString<40> title;
+    core::FixedString<48> note;
     if (group == ip::GroupFilter) {
-      draw_filter(r, plot_area, at(ip::FilterEnable) >= 0.5f, static_cast<unsigned>(at(ip::FilterType) + 0.5f), at(ip::Cutoff),
-                  at(ip::Resonance));
+      static constexpr const char* kFilterTypes[3] = {"LOW-PASS", "HIGH-PASS", "BAND-PASS"};
+      const bool on = at(ip::FilterEnable) >= 0.5f;
+      const unsigned type = static_cast<unsigned>(at(ip::FilterType) + 0.5f);
+      title.assign("FILTER RESPONSE  ");
+      title.append(on ? kFilterTypes[type < 3u ? type : 0u] : "OFF (BYPASS)");
+      if (on) {  // the cutoff in Hz, from the function the curve is drawn with
+        note.assign("CUTOFF ");
+        append_uint(note, static_cast<unsigned>(filter_cutoff_hz(at(ip::Cutoff)) + 0.5f));
+        note.append(" HZ");
+      }
+      draw_graph_head(r, blocks.slot[0].head, title.c_str(), nullptr, on ? note.c_str() : nullptr);
+      draw_filter(r, plot_area, on, type, at(ip::Cutoff), at(ip::Resonance), cur_field == ip::Cutoff || cur_field == ip::Resonance);
     } else {
       const auto env = [&](unsigned f2) { return at(ip::envelope(envelope, f2)); };
       const unsigned plot_source = mod_source_of(inst, envelope);
-      if (plot_source == ip::SourceWtEnv || plot_source == ip::SourceWtLfo) {
+      core::FixedString<24> dest;  // the destination, in capitals ("VOLUME")
+      for (const char* c = model::envelope_name(envelope); *c != '\0'; ++c) {
+        const char up[2] = {static_cast<char>(*c >= 'a' && *c <= 'z' ? *c - 32 : *c), '\0'};
+        dest.append(up);
+      }
+      const bool is_wt = plot_source == ip::SourceWtEnv || plot_source == ip::SourceWtLfo;
+      title.assign(plot_source == ip::SourceOff ? "" : (plot_source == ip::SourceLfo ? "LFO -> " : (is_wt ? "WAVETABLE CONTOUR -> " : "ENVELOPE -> ")));
+      title.append(dest.c_str());
+      if (plot_source == ip::SourceOff) {
+        title.append(": SOURCE OFF");
+      }
+      const bool is_env = plot_source != ip::SourceOff && plot_source != ip::SourceLfo && !is_wt;
+      if (is_env) {  // the programmed times and the level, the numbers the curve is drawn from
+        note.assign("A ");
+        append_uint(note, static_cast<unsigned>(env(ip::EnvAttack) + 0.5f));
+        note.append("  D ");
+        append_uint(note, static_cast<unsigned>(env(ip::EnvDecay) + 0.5f));
+        note.append("  S ");
+        append_uint(note, static_cast<unsigned>(env(ip::EnvSustain) * 100.0f + 0.5f));
+        note.append("%  R ");
+        append_uint(note, static_cast<unsigned>(env(ip::EnvRelease) + 0.5f));
+        note.append("  MS");
+      }
+      draw_graph_head(r, blocks.slot[0].head, title.c_str(), nullptr, is_env ? note.c_str() : nullptr);
+      if (plot_source == ip::SourceOff) {  // nothing runs: a quiet frame and the reason, not a curve that looks like modulation
+        r.frame({plot_area.x - 1, plot_area.y - 1, plot_area.w + 2, plot_area.h + 2}, Color::Empty);
+        const char* why = "THIS DESTINATION IS NOT MODULATED";
+        r.text(plot_area.x + (plot_area.w - r.text_width(why, Face::Label)) / 2, plot_area.y + plot_area.h / 2 - 6, why, Color::TextDim, Face::Label);
+      } else if (is_wt) {
         // OS-CEWTENV W7b: the contour with its warps (a WT ENV runs over its duration: the slot's decay, 1 or less plays 1000 ms)
         const unsigned dur = static_cast<unsigned>(model::wt_param_value(*inst, ip::wt(envelope, ip::WtDuration)) + 0.5f);
         const unsigned bend = (static_cast<unsigned>(ip::wt_nibble_of(static_cast<int>(model::wt_param_value(*inst, ip::wt(envelope, ip::WtWarpX))))) << 4) |
@@ -1356,7 +1607,12 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
         draw_lfo(r, plot_area, static_cast<unsigned>(at(ip::mod(envelope, ip::LfoShape)) + 0.5f), at(ip::mod(envelope, ip::LfoAmount)),
                  audio::kLfoRate[rate + amp * audio::kAmpRateBase]);
       } else {
-        draw_envelope(r, plot_area, env(ip::EnvAmount), env(ip::EnvAttack), env(ip::EnvDecay), env(ip::EnvSustain), env(ip::EnvRelease));
+        const unsigned phase = cur_field == ip::envelope(envelope, ip::EnvAttack)    ? 1u
+                               : cur_field == ip::envelope(envelope, ip::EnvDecay)   ? 2u
+                               : cur_field == ip::envelope(envelope, ip::EnvSustain) ? 3u
+                               : cur_field == ip::envelope(envelope, ip::EnvRelease) ? 4u
+                                                                                      : 0u;
+        draw_envelope(r, plot_area, env(ip::EnvAmount), env(ip::EnvAttack), env(ip::EnvDecay), env(ip::EnvSustain), env(ip::EnvRelease), phase);
       }
     }
   }
@@ -1364,12 +1620,29 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
   // OS-INSTUI S8a / S8b, the MIDI pages: what the instrument does, under the rows.
   if (midi_page && inst != nullptr) {
     const int pitch = t.geometry(Face::Label).cell_h + 2;
-    const Rect lines = {l.name_x, plot_y, l.card_x - l.name_x - 2 * m.pad, 3 * pitch};
+    const Rect lines = {l.name_x, plot_y, l.graph_w, 3 * pitch};
     if (!hidden(lines)) {
       if (group == kMidiGroup) {
-        r.text(lines.x, plot_y, "NOTES OF THE PADS AND THE STEPS GO ON THIS CHANNEL,", Color::TextDim, Face::Label);
-        r.text(lines.x, plot_y + pitch, "TO THE PORT OUT NAMES (CONFIG = MIDI OUT OF CONFIG).", Color::TextDim, Face::Label);
-        r.text(lines.x, plot_y + 2 * pitch, "PROGRAM IS SENT WHEN IT CHANGES AND AFTER A LOAD.", Color::TextDim, Face::Label);
+        // what is set, in one sentence each: the channel and the port the notes go to, and the program that is sent (the rows' own texts)
+        const auto text_of = [&](unsigned field) -> const char* {
+          for (unsigned i = 0; i < rows.n; ++i) {
+            if (rows.field[i] == field) {
+              return texts[i];
+            }
+          }
+          return "";
+        };
+        core::FixedString<72> sum;
+        sum.assign("NOTES OF THE PADS AND STEPS: CHANNEL ");
+        append_uint(sum, inst->midi_channel);
+        sum.append(" TO PORT ");
+        sum.append(text_of(ip::MidiOut));
+        r.text(lines.x, plot_y, sum.c_str(), Color::Text, Face::Label);
+        sum.assign("PROGRAM ");
+        sum.append(text_of(ip::MidiProgram));
+        sum.append(": SENT WHEN IT CHANGES AND AFTER A LOAD");
+        r.text(lines.x, plot_y + pitch, sum.c_str(), Color::Text, Face::Label);
+        r.text(lines.x, plot_y + 2 * pitch, "PORT CONFIG = THE MIDI OUT OF THE CONFIG SCREEN", Color::TextDim, Face::Label);
       } else {
         r.text(lines.x, plot_y, "FX 8..12 AND 37 ARE CC A..F: THEIR VALUE GOES TO THE", Color::TextDim, Face::Label);
         r.text(lines.x, plot_y + pitch, "CONTROLLER SET HERE (CONFIG = THE NUMBER IN CONFIG),", Color::TextDim, Face::Label);
@@ -1414,27 +1687,23 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
     }
   }
 
-  // The card: everything the descriptor says about the row under the cursor.
-  const int card_y = f.pane.y + m.pad;
-  const Rect card = {l.card_x, card_y, l.card_w, f.pane.y + f.pane.h - card_y};
+  // The card, top right: the row under the cursor read large (name, value, unit), then its range, its reset value, how it steps, what it can do and the controller that moves it.
+  // Its height is fixed (card_h), so the graph block under it does not move with the cursor. The table's own bar carries the position: there is no second bar here.
+  const Rect card = {l.card_x, card_y, l.card_w, card_h};
   const core::ParamDesc* cd = rows.n != 0 ? descs[cursor] : nullptr;
-  if (group == ip::GroupSource && src.in != nullptr) {
+  if (source_graph) {
     if (!hidden(card)) {
-      draw_source_visual(r, model, src, slot, card);  // O8: the context visual takes the card's room; the range and the default are on the info line
+      draw_source_info(r, model, src, slot, card);  // the play mode and what it plays in words; the waveform they refer to is in the graph block
     }
   } else if (cd != nullptr && !hidden(card)) {
     const core::ParamId cid = id_at(cursor);
     core::FixedString<48> line;
-    r.text(card.x, ui::caps_y(t, Face::Label, card_y, 16), "SELECTED", Color::TextDim, Face::Label);
-    r.text(card.x, card_y + 20, cd->name, Color::Text, Face::Display);
-    const int value_y = card_y + 20 + t.geometry(Face::Display).cell_h + m.pad;
-    r.text(card.x, value_y, texts[cursor], Color::Text, Face::Display);
+    r.text(card.x, card_y, cd->name, Color::Text, Face::Display);
+    const int value_y = card_y + t.geometry(Face::Display).cell_h + m.pad;
+    r.text(card.x, value_y, texts[cursor], Color::Instr, Face::Display);
     r.text(card.x + r.text_width(texts[cursor], Face::Display) + 2 * m.gap, value_y + t.geometry(Face::Display).cap_h - t.geometry(Face::Label).cap_h + 6,
            cd->unit_text, Color::TextDim, Face::Label);
-    const int bar_y = value_y + t.geometry(Face::Display).cell_h + m.pad;
-    ui::bar(r, {card.x, bar_y, card.w, l.bar_h}, static_cast<unsigned>(core::param_norm(*cd, values[cursor]) * 1000.0f + 0.5f), 1000, Color::Empty,
-            Color::Instr);
-    int y = bar_y + l.bar_h + 2 * m.pad;
+    int y = value_y + t.geometry(Face::Display).cell_h + 2 * m.pad;
     const int pitch = t.geometry(Face::Label).cell_h + 2;
     char lo[core::kParamTextChars + 1], hi[core::kParamTextChars + 1], df[core::kParamTextChars + 1];
     value_text(*cd, cd->min, lo);
@@ -1454,17 +1723,23 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
     line.append(cd->unit_text);
     r.text(card.x, y, line.c_str(), Color::Text, Face::Label);
     y += pitch;
+    // how it steps (dim) and, after it on the same line, what it can do (the FX colour): one line, the detail a player needs without a second block
     line.assign("STEP 1/");
     append_uint(line, cd->detents);
-    line.append("  COARSE x");
+    line.append("  SHIFT x");
     append_uint(line, cd->coarse);
     r.text(card.x, y, line.c_str(), Color::TextDim, Face::Label);
-    y += pitch;
-    line.clear();
-    line.append((cd->flags & core::kParamLearnable) != 0 ? "LEARN " : "");
-    line.append((cd->flags & core::kParamModulatable) != 0 ? "MOD " : "");
-    line.append((cd->flags & core::kParamSmooth) != 0 ? "SMOOTH" : "");
-    r.text(card.x, y, line.c_str(), Color::Fx, Face::Label);
+    core::FixedString<24> caps;
+    caps.append((cd->flags & core::kParamLearnable) != 0 ? "LEARN " : "");
+    caps.append((cd->flags & core::kParamModulatable) != 0 ? "MOD " : "");
+    caps.append((cd->flags & core::kParamSmooth) != 0 ? "SMOOTH" : "");
+    const int caps_x = card.x + r.text_width(line.c_str(), Face::Label) + 2 * t.geometry(Face::Label).cell_w;
+    if (caps_x + r.text_width(caps.c_str(), Face::Label) <= card.x + card.w) {
+      r.text(caps_x, y, caps.c_str(), Color::Fx, Face::Label);
+    } else {  // (it would run off the card, and the screen, at the widest step text: it takes the next line)
+      y += pitch;
+      r.text(card.x, y, caps.c_str(), Color::Fx, Face::Label);
+    }
     y += pitch;
     const core::LearnBinding* slots = model.project != nullptr ? model.project->settings().learn_slots() : nullptr;
     const int bound = slots != nullptr ? core::learn_find_param(slots, core::kLearnSlots, cid) : -1;
@@ -1478,11 +1753,7 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
       }
       line.append("  ");
       line.append(kModes[slots[bound].mode % core::kLearnModeCount]);
-    } else {
-      line.assign("NO CONTROLLER BOUND");
-    }
-    if ((cd->flags & core::kParamLearnable) != 0u) {  // OS-INSTUI S8a: CHANNEL is not learnable (a controller cannot move a note onto another channel), nor is any other row of the MIDI pages or VEL>: nothing to say about them
-      r.text(card.x, y, line.c_str(), bound >= 0 ? Color::Instr : Color::TextDim, Face::Label);
+      r.text(card.x, y, line.c_str(), Color::Instr, Face::Label);  // only a real binding is worth a line: FX1 + FX2 (the key row) learns one
     }
   }
 
@@ -1579,12 +1850,12 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
     if (!chooser) {
       r.text(l.name_x, cap_y, "PARAMETER", Color::ChromeDim, Face::Label);
       r.text(l.value_x + l.value_w - r.text_width("VALUE", Face::Label), cap_y, "VALUE", Color::ChromeText, Face::Label);
-      r.text(l.bar_x, cap_y, "LEVEL", Color::ChromeDim, Face::Label);
+      r.text(l.bar_x, cap_y, "POSITION", Color::ChromeDim, Face::Label);
     } else {
       r.text(l.name_x, cap_y, "EMPTY SLOT: CHOOSE WHAT GOES HERE", Color::ChromeDim, Face::Label);
     }
     core::FixedString<40> head;
-    if (!chooser && group == ip::GroupEnvelope) {
+    if (!chooser && !module_slot && group == ip::GroupEnvelope) {
       head.assign("DEST ");  // OS-INSTUI S6: the destination of the modulation (the six envelope slots)
       append_uint(head, envelope + 1u);
       head.append("/6 ");
@@ -1719,9 +1990,14 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
       if (ink_of(sel, dimmed ? Color::TextDim : Color::Text) == pass && !hidden({l.name_x, y, static_cast<int>(core::kParamNameChars) * cell_w, t.geometry(Face::Data).cell_h})) {
         r.text(l.name_x, y, d->name, pass);
       }
-      const int tw = r.text_width(texts[i], Face::Data);
-      if ((sel ? Color::AccentText : (dimmed ? Color::TextDim : Color::Instr)) == pass && !hidden({l.value_x + l.value_w - tw, y, tw, t.geometry(Face::Data).cell_h})) {
-        r.text(l.value_x + l.value_w - tw, y, texts[i], pass);
+      const Color value_ink = sel ? Color::AccentText : (dimmed ? Color::TextDim : Color::Instr);
+      if (value_ink == pass) {  // the value, right-aligned, shortened to stay clear of the name
+        char fitted[core::kParamTextChars + 1];
+        fit_text(r, texts[i], (l.value_x + l.value_w) - (l.name_x + r.text_width(d->name, Face::Data) + m.gap), fitted);
+        const int tw = r.text_width(fitted, Face::Data);
+        if (!hidden({l.value_x + l.value_w - tw, y, tw, t.geometry(Face::Data).cell_h})) {
+          r.text(l.value_x + l.value_w - tw, y, fitted, pass);
+        }
       }
       if (d->unit_text[0] != '\0' && ink_of(sel, Color::TextDim) == pass) {
         r.text(l.unit_x, ui::caps_y(t, Face::Label, row_y(i), f.row_pitch), d->unit_text, pass, Face::Label);
@@ -1734,6 +2010,13 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
         tag.assign("CC");
         append_uint(tag, slots[bound].cc);
         r.text(l.tag_x, ui::caps_y(t, Face::Label, row_y(i), f.row_pitch), tag.c_str(), pass, Face::Label);
+      }
+      if (d->unit == core::ParamUnit::Pan && ink_of(sel, Color::TextDim) == pass) {  // the pan bar's two ends, named (the middle is its tick); the right one gives way to a CC tag
+        const int ly = ui::caps_y(t, Face::Label, row_y(i), f.row_pitch);
+        r.text(l.bar_x - t.geometry(Face::Label).cell_w - m.gap, ly, "L", pass, Face::Label);
+        if (bound < 0) {
+          r.text(l.bar_x + l.bar_w + m.gap, ly, "R", pass, Face::Label);
+        }
       }
     }
   }

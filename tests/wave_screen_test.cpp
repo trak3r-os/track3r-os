@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -933,6 +934,8 @@ TEST_CASE("wave: a granular live voice publishes its grain as the LIVE span") {
   in.sampler.play_mode = 7;  // GRANULAR
   in.sampler.grain_position = 32768;
   in.sampler.grain_length = 441;
+  in.sampler.start = 16384;  // a stored start point, which a granular instrument ignores: its descriptor's data is the whole sample, so the head is the phase as published, with no start offset added
+  NEED(app::point_to_frame(in.sampler.start, kFrames) > 0u);
   NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
   rig.bank.rebind_now(kSlot);
   rig.pass(40);
@@ -998,6 +1001,140 @@ TEST_CASE("params: the Instrument screen gets a head only for the LIVE interval 
   rig.pass(40);
   CHECK(rig.app->model().head.frame == 0u);
   CHECK(rig.app->model().head.span_begin == 30000u);
+}
+
+TEST_CASE("params: LIVE retains the low digits when a grain moves within one waveform pixel") {
+  Rig rig;
+  model::Instrument in = rig.inst();
+  in.sampler.play_mode = 7;
+  in.sampler.grain_length = 441;
+  in.sampler.grain_position = 32768;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.go(ScreenId::Instrument);
+  rig.tap(Button::F1);
+  rig.expire();
+  const std::uint32_t slot = (kSlot + 1u) << 24;
+  rig.preview.position = audio::VoicePool::kLivePlaying | slot | 30100u;
+  rig.preview.slen = slot | 441u;
+  const auto show = [&](unsigned frame) {
+    rig.preview.span = audio::VoicePool::kLivePlaying | slot | frame;
+    rig.pass(40);
+    return rig.display.last_frame();
+  };
+  const auto first = show(30000u);
+  CHECK(show(30000u) == first);
+  CHECK(show(30002u) != first);
+  CHECK(show(30000u) == first);
+  CHECK(rig.app->failed_frames() == 0u);
+}
+
+TEST_CASE("params: a pattern voice of the displayed slot is followed without a live note, and its LIVE span moves the graph") {
+  Rig rig;
+  model::Instrument in = rig.inst();
+  in.sampler.play_mode = 6;  // WAVETABLE
+  in.sampler.wavetable_window_size = 2048;
+  in.sampler.wavetable_window = 23;   // mid stack (96000 frames / 2048 = 46 windows)
+  in.sampler.envelope[3].enable = 1;   // the WT position destination (slot 3, bit 0x01)
+  in.sampler.envelope[3].loop = 1;     // LFO-based modulator
+  in.sampler.lfo[3].speed = 8;         // 8 steps, so the window moves at once
+  in.sampler.lfo[3].amount = 0.5f;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.go(ScreenId::Instrument);
+  rig.tap(Button::F1);  // the source page: the WT POS row
+  rig.expire();
+  auto& p = *rig.voices;
+  p.set_tempo_x100(12000);
+  p.restart_clock();
+  p.transport_stopped();
+  NEED(p.note_on(0, 60, kSlot, audio::kVelocityDefault));  // a sequencer's note: no mark_live
+  const auto render = [&](unsigned blocks) {
+    for (unsigned b = 0; b < blocks; ++b) {
+      p.begin_block();
+      p.render(0, audio::VoicePool::kBlock);
+      p.end_block();
+    }
+  };
+  const auto feed = [&] {
+    rig.preview.position = p.live_position();
+    rig.preview.span = p.live_span();
+    rig.preview.slen = p.live_slen();
+    rig.pass(40);
+  };
+  render(4);
+  feed();
+  CHECK((rig.preview.position & audio::VoicePool::kLivePlaying) != 0u);  // the engine followed the pattern voice
+  CHECK(((rig.preview.position >> 24) & 0x7Fu) == kSlot + 1u);
+  CHECK((rig.preview.span & audio::VoicePool::kLivePlaying) != 0u);
+  const auto& head = rig.app->model().head;
+  CHECK(head.on);
+  CHECK(head.slot == kSlot);
+  CHECK(head.span_on);
+  const std::uint32_t first_begin = head.span_begin;
+  const auto first_frame = rig.display.last_frame();
+  // the window travels under the LFO: the published span moves and the drawn frame changes with it
+  std::set<std::uint32_t> begins;
+  bool moved_frame = false;
+  for (unsigned i = 0; i < 60 && begins.size() < 3u; ++i) {
+    render(8);
+    feed();
+    const std::uint32_t b = rig.app->model().head.span_begin;
+    if (b != first_begin && begins.insert(b).second && rig.display.last_frame() != first_frame) {
+      moved_frame = true;
+    }
+  }
+  CHECK(begins.size() > 1u);   // the LIVE interval really moves
+  CHECK(moved_frame);          // and the screen shows it
+  CHECK(rig.app->failed_frames() == 0u);
+  // the voice stops: the head goes off
+  p.cut(0);
+  render(2);
+  feed();
+  CHECK_FALSE(rig.app->model().head.on);
+  CHECK_FALSE(rig.app->model().head.span_on);
+}
+
+TEST_CASE("wave and params: a wavetable span that covers a whole one-window table, one frame long, or empty is drawn on both screens (the window number divides by the span's size)") {
+  Rig rig;
+  model::Instrument in = rig.inst();
+  in.sampler.play_mode = 6;  // WAVETABLE
+  in.sampler.wavetable_window_size = 2048;
+  in.sampler.wavetable_window = 0;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.pass(40);
+  const std::uint32_t slot = (kSlot + 1u) << 24;
+  struct Span { std::uint32_t begin; std::uint32_t size; };
+  // (0, 2048): a one-window table's whole span (window 0); size 1 and 0: not published by the engine (wt_size is at least 32), but the readouts must hold if a word ever says so
+  const Span spans[] = {{0u, 2048u}, {0u, 1u}, {7u, 1u}, {5u, 0u}};
+  const auto feed = [&](const Span& s) {
+    rig.preview.position = audio::VoicePool::kLivePlaying | slot | 10u;
+    rig.preview.span = audio::VoicePool::kLivePlaying | slot | s.begin;
+    rig.preview.slen = slot | s.size;
+    rig.pass(40);
+  };
+  const auto check = [&](const Span& s) {
+    const auto& head = rig.app->model().head;
+    CHECK(head.on);
+    CHECK(head.span_on);
+    CHECK(head.span_begin == s.begin);
+    CHECK(head.span_end == s.begin + s.size);
+    CHECK(rig.app->failed_frames() == 0u);
+  };
+  for (const Span& s : spans) {  // the Wave screen's LIVE badge and its WAVETABLE page's help row
+    INFO("wave: begin " << s.begin << " size " << s.size);
+    feed(s);
+    check(s);
+  }
+  rig.go(ScreenId::Instrument);
+  rig.tap(Button::F1);  // the source page: the WT POS row shows the LIVE readout
+  rig.expire();
+  for (const Span& s : spans) {
+    INFO("params: begin " << s.begin << " size " << s.size);
+    feed(s);
+    check(s);
+  }
 }
 
 // ---- OS-INSTPICK: the held Instr's list of the samples ---------------------------------------------------------------------------------------------------------------------------

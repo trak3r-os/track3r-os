@@ -288,7 +288,7 @@ bool ViewHost::charge(std::uint32_t words) noexcept {
 }
 
 ViewStatus ViewHost::draw(const o3m_module& mod, void* state, std::uint16_t fault_id, std::uint32_t view, int w, int h, const float* params,
-                          std::uint32_t count, std::uint32_t max_words) noexcept {
+                          std::uint32_t count, std::uint32_t max_words, std::uint32_t focus) noexcept {
   reset();
   max_words_ = max_words < kViewMaxWords ? max_words : kViewMaxWords;
   if (mod.ui == nullptr || mod.ui->view_draw == nullptr || view >= mod.view_count || view >= O3M_VIEWS_MAX || w < kViewMinSize || w > kViewMaxW ||
@@ -305,6 +305,7 @@ ViewStatus ViewHost::draw(const o3m_module& mod, void* state, std::uint16_t faul
   canvas_.pub.param_count = count;
   canvas_.pub.params = params_;
   canvas_.pub.draw = draw_api();
+  canvas_.pub.focus = focus;
   canvas_.host = this;
   canvas_.magic = kMagic;
   open_ = true;

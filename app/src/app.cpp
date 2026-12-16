@@ -237,10 +237,6 @@ void App::run_once() noexcept {
       state_.edit.enc_said = false;
       sync_take();
     }
-    if (event.kind == core::InputKind::Encoder && state_.dj.filt_pad && state_.overlay == OverlayId::None && state_.dj_page()) {
-      (void)invoke(core::action_id("dj.filter"), event.value);  // the DJ page's FILT pad held + the encoder: the filter, ahead of the bindings (a pad has no HoldEncoder; OS-DJ A2)
-      continue;
-    }
     if (event.kind == core::InputKind::Encoder && state_.dj.scr == DjScr::Tape && state_.overlay == OverlayId::None && state_.dj_page()) {
       (void)invoke(core::action_id("dj.stop_len"), event.value);  // the TAPE STOP pad held + the encoder: the stop's length, ahead of the bindings (OS-DJSTOPLEN)
       continue;
@@ -281,7 +277,7 @@ void App::run_once() noexcept {
       perform_->pads &= ~perform_bit;  // let go: the next press of this pad starts afresh
     }
     if (event.kind == core::InputKind::Pad && event.value == 0 && state_.dj.pad_held()) {
-      (void)invoke(core::action_id("dj.pad_up"), event.id);  // the DJ page's FILT pad let go (whatever is in view now): the filter springs back (OS-DJ A2); a KILL pad: its kill ends (A3); a row 2 pad: its REP / ECHO / CUT ends (B1)
+      (void)invoke(core::action_id("dj.pad_up"), event.id);  // the DJ page's pad let go (whatever is in view now): a KILL pad's kill ends (A3), an ISOLATE pad's isolate (A3b), a TAPE STOP pad's stop (C1), a row 2 pad's REP / ECHO / CUT ends (B1)
     }
     if (event.kind == core::InputKind::Button && event.value == 0 && state_.dj.nudge_keys != 0u && (event.id == static_cast<std::uint8_t>(Button::Left) || event.id == static_cast<std::uint8_t>(Button::Right))) {
       (void)invoke(core::action_id("dj.nudge_up"), event.id);  // an arrow let go (whatever is in view now): the DJ page's tempo nudge ends (OS-DJ A4)

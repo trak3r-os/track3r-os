@@ -107,6 +107,9 @@
  *        frames": the OS then offers a RATE row (FULL, 1/2, 1/4) on the instrument and, below FULL, calls render() for frames/2 (frames/4) at a host->sample_rate of 22050 (11025) and holds each sample
  *        2x (4x) into the output, with no filter (the Amiga sound). The module is shut down and initialised again when RATE changes. No layout changed (the descriptor stays 100 bytes, the host table
  *        60): every module of 1.0..1.12 loads and runs unchanged and never gets a RATE row; an OS of 1.12 refuses a 1.13 file (minor above its own).
+ *   1.14 PARAMSUI-6 (VIEWS): o3m_canvas appends `focus` (1 + the index of the parameter under the params page's cursor, 0 none), so a view can emphasise what the user edits; the canvas is 32 bytes from
+ *        1.14 (struct_size says which a host hands: read focus only when struct_size covers it). Nothing else changed: the descriptor stays 100 bytes, the host table 60. A module declares the lowest
+ *        minor it needs; one that reads focus behind the struct_size test still loads on an OS of 1.13 (it gets no focus there), and an OS of 1.13 refuses a file that declares 1.14.
  */
 
 #include <stdint.h>
@@ -116,7 +119,7 @@ extern "C" {
 #endif
 
 #define O3M_ABI_MAJOR 1
-#define O3M_ABI_MINOR 13
+#define O3M_ABI_MINOR 14
 
 /* What the module is. The instrument (no input, one mono output) and the effect (one mono input, one mono output) since 1.0; the app
  * since 1.1 (it makes no sound: it owns the body of an OS page, draws a view and takes input; render, set_param, note_on and note_off
@@ -329,6 +332,8 @@ typedef struct o3m_canvas {
   uint32_t param_count;  /* the module's parameters... */
   const float* params;   /* ...and their current values, in descriptor order (param_count floats) */
   const struct o3m_draw_api* draw; /* the drawing functions (the same table as o3m_host.draw), so that a view needs nothing from its state */
+  /* ABI 1.14 tail: read it only when struct_size >= O3M_OFFSET(o3m_canvas, focus) + 4 (a host of 1.13 hands the shorter, 28-byte struct; a host that does not know the page hands 0). */
+  uint32_t focus;        /* 1 + the index of the parameter the params page has selected (the row under its cursor), 0 when none or unknown: a view may emphasise what the user edits */
 } o3m_canvas;
 
 /* One curve: the series (x, y) of n points mapped through two axes into the canvas (or the data area of it, with O3M_CURVE_AXES), reduced and clipped by
@@ -982,6 +987,7 @@ O3M_ABI_ASSERT(module_1_11, O3M_OFFSET(o3m_module, importer) == 80 && O3M_OFFSET
 O3M_ABI_ASSERT(module_1_12, O3M_OFFSET(o3m_module, render_st) == 84 && O3M_OFFSET(o3m_module, fx_flags) == 88 && O3M_OFFSET(o3m_module, presets) == 92 && O3M_OFFSET(o3m_module, preset_count) == 96 &&
                             sizeof(o3m_module) == 100);  /* 1.12 appends render_st, fx_flags, presets, preset_count (100 bytes) */
 O3M_ABI_ASSERT(host_1_12, O3M_OFFSET(o3m_host, get_clock) == 52 && O3M_OFFSET(o3m_host, track_level) == 56 && sizeof(o3m_host) == 60);  /* 1.12 appends get_clock and track_level to the 52-byte table */
+O3M_ABI_ASSERT(canvas_1_14, O3M_OFFSET(o3m_canvas, draw) == 24 && O3M_OFFSET(o3m_canvas, focus) == 28 && sizeof(o3m_canvas) == 32);  /* 1.0..1.13: 28 bytes, 1.14 appends focus */
 O3M_ABI_ASSERT(preset_pod, sizeof(o3m_preset) == 12 && O3M_OFFSET(o3m_preset, values) == 4 && O3M_OFFSET(o3m_preset, count) == 8);
 O3M_ABI_ASSERT(clock_pod, sizeof(o3m_clock) == 16 && O3M_OFFSET(o3m_clock, flags) == 4 && O3M_OFFSET(o3m_clock, tempo_x100) == 8 && O3M_OFFSET(o3m_clock, beat) == 12);
 O3M_ABI_ASSERT(importer_pods, sizeof(o3m_format_desc) == 4 && sizeof(o3m_file_window) == 16 && sizeof(o3m_importer) == 32);  /* 1.11: the importer's table is eight words */

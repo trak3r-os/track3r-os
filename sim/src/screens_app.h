@@ -89,7 +89,7 @@ extern const ScreenState kExtremeStates[5];
 extern const ScreenState kMixerStates[20];
 // The Perform screen (screens_mixer.cpp, OS-011b): slots with FX latched on three tracks and a pad down, the EDIT state, no board, and the worst case (every slot at its widest, EDIT on,
 // every track affected and muted, swept over the edit place).
-extern const ScreenState kPerformStates[5];
+extern const ScreenState kPerformStates[6];
 
 // The Record screen (screens_record.cpp, OS-011c): idle, a take recording, a take under review with its trim window, RESAMPLE on a track, the RADIO page with a chip and without,
 // no recorder, and the worst case (a take under review on every page, swept over the rows, every meter hot).

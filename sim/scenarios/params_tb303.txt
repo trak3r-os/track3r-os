@@ -1,0 +1,17 @@
+# The real TB-303 module on the Params screen: its two views (filter response with the envelope's open response over it, then the cutoff envelope),
+# under the table and the context card, the captions above each. WAVEFORM first, then CUTOFF moved (the filter views follow it), then the MODS page.
+document tb303
+card e2e_card
+apps on
+wait 20
+tap params
+wait 5
+snap tb303_waveform
+tap down
+wait 2
+encoder 30
+wait 3
+snap tb303_cutoff
+tap f2
+wait 5
+snap tb303_mods

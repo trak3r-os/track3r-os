@@ -3,6 +3,7 @@
 
 #include <o3os/app/actions.h>
 #include <o3os/app/app_export.h>
+#include <o3os/app/curve_area.h>
 #include <o3os/app/key_prompt.h>
 #include <o3os/app/model.h>
 #include <o3os/app/screens/params_screen.h>
@@ -178,10 +179,12 @@ const o3m_edit_api kEditApi = {O3M_EDIT_API_VERSION, sizeof(o3m_edit_api), tramp
 ui::Color to_color(std::uint8_t v) noexcept { return static_cast<ui::Color>(v < O3M_COLOR_COUNT ? v : static_cast<std::uint8_t>(ui::Color::Text)); }
 ui::Face to_face(std::uint8_t v) noexcept { return static_cast<ui::Face>(v < ui::kFaceCount ? v : static_cast<std::uint8_t>(ui::Face::Data)); }
 
-// The renderer behind a record's replay. Everything is in canvas pixels; `area` is where the canvas sits in the frame.
+// The renderer behind a record's replay. Everything is in canvas pixels; `area` is where the canvas sits in the frame. `axes_ref` is the key of the record's first
+// O3M_CURVE_AXES curve (null when there is none): every curve with the same key is mapped into the same inset data area, so overlaid curves line up whatever order the
+// view drew them in.
 class RenderSink final : public module::ViewSink {
  public:
-  RenderSink(ui::Renderer& r, const ui::Rect& area) noexcept : r_(r), area_(area) {}
+  RenderSink(ui::Renderer& r, const ui::Rect& area, const CurveAxesKey* axes_ref = nullptr) noexcept : r_(r), area_(area), axes_ref_(axes_ref) {}
 
   void fill(int x, int y, int w, int h, std::uint8_t color) noexcept override { r_.panel({area_.x + x, area_.y + y, w, h}, to_color(color)); }
 
@@ -204,7 +207,7 @@ class RenderSink final : public module::ViewSink {
   }
 
   void curve(const module::CurveCall& c) noexcept override {
-    const ui::Rect data = (c.flags & O3M_CURVE_AXES) != 0u
+    const ui::Rect data = curve_uses_inset(c, axes_ref_)
                               ? ui::Rect{area_.x + O3M_CURVE_MARGIN_LEFT, area_.y + O3M_CURVE_MARGIN_TOP,
                                          area_.w - O3M_CURVE_MARGIN_LEFT - O3M_CURVE_MARGIN_RIGHT, area_.h - O3M_CURVE_MARGIN_TOP - O3M_CURVE_MARGIN_BOTTOM}
                               : area_;
@@ -217,8 +220,13 @@ class RenderSink final : public module::ViewSink {
     style.line = to_color(c.color);
     style.fill = to_color(c.color);
     style.max_vertices = 128;
-    if ((c.flags & O3M_CURVE_AXES) != 0u) {
+    // The grid is drawn once per replay for the reference key: a second AXES curve with the same axes and ranges must not draw it again.
+    const bool same_as_ref = axes_ref_ != nullptr && curve_axes_key_equal(c, *axes_ref_);
+    if ((c.flags & O3M_CURVE_AXES) != 0u && !(same_as_ref && axes_drawn_)) {
       plot::draw_axes(r_, data, xa, ya, style);
+      if (same_as_ref) {
+        axes_drawn_ = true;
+      }
     }
     plot::CurveSeries series;
     series.x = c.x;
@@ -236,6 +244,8 @@ class RenderSink final : public module::ViewSink {
   }
   ui::Renderer& r_;
   ui::Rect area_;
+  const CurveAxesKey* axes_ref_;
+  bool axes_drawn_ = false;
 };
 
 // Keeps the app's answer line out of a record (OS-PTOOLS2 S6): the last label-face text at the page's left edge in the accent or play colour (draw_page's `answer`; the rows, title and facts are in
@@ -537,6 +547,11 @@ unsigned ModuleUi::view_count(const model::Project& project, ParamTarget target)
   return m->view_count;
 }
 
+const char* ModuleUi::view_stem(const model::Project& project, ParamTarget target) const noexcept {
+  int idx = -1;
+  return bound_module(project, target, &idx) != nullptr ? set_->at(static_cast<unsigned>(idx))->name : nullptr;
+}
+
 static_assert(model::kMaxInstruments <= 64, "ModuleUi::diag_slots_ is one bit a slot");
 
 void ModuleUi::sync_slots(const model::Project& project) noexcept {
@@ -612,12 +627,15 @@ void ModuleUi::fault(int set_index, module::ViewStatus verdict) noexcept {
 }
 
 void ModuleUi::replay(ui::Renderer& r, const ui::Rect& area) noexcept {
-  RenderSink sink(r, area);
+  CurveScanSink scan;
+  views_.replay(scan);
+  RenderSink sink(r, area, scan.key());
   views_.replay(sink);
   ++drawn_;
 }
 
-bool ModuleUi::draw_slot_view(ui::Renderer& r, const model::Project& project, ParamTarget target, unsigned view, const ui::Rect& area) noexcept {
+bool ModuleUi::draw_slot_view(ui::Renderer& r, const model::Project& project, ParamTarget target, unsigned view, const ui::Rect& area,
+                              unsigned focus) noexcept {
   int idx = -1;
   const o3m_module* m = bound_module(project, target, &idx);
   if (m == nullptr || area.w < module::kViewMinSize || area.h < module::kViewMinSize || view >= m->view_count) {
@@ -662,7 +680,7 @@ bool ModuleUi::draw_slot_view(ui::Renderer& r, const model::Project& project, Pa
   if (room < kMinViewWords) {
     return false;  // the page's share is spent by the views before this one: nothing is drawn, nothing is blamed
   }
-  const module::ViewStatus verdict = views_.draw(*m, state, module::fault_id(lm->name), view, w, h, values, count, room);
+  const module::ViewStatus verdict = views_.draw(*m, state, module::fault_id(lm->name), view, w, h, values, count, room, focus);
   if (verdict != module::ViewStatus::Ok) {
     fault(idx, verdict);
     return false;

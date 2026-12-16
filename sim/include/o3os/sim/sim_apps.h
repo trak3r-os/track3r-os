@@ -27,6 +27,7 @@
 #include <o3os/hal/clock.h>
 #include <o3os/hal/storage.h>
 #include <o3os/midi/monitor.h>
+#include <o3os/model/project.h>
 #include <o3os/module/loader.h>
 
 #include <cstddef>
@@ -42,7 +43,8 @@ class SimApps {
  public:
   // Opens the shipped apps over `card` (mounted, with `root` as its directory: the placeholders are written there) and the simulator's `clock`. nullptr: `error` says which object did not open or
   // which check refused it.
-  static std::unique_ptr<SimApps> create(hal::storage::Storage& card, const std::string& root, const hal::Clock& clock, std::string& error);
+  // `project`: the document the real instrument modules (tb303, chip, sid, fm) are registered for: only the ones it names go native into the set (the set holds at most 16).
+  static std::unique_ptr<SimApps> create(hal::storage::Storage& card, const std::string& root, const hal::Clock& clock, std::string& error, const model::Project* project = nullptr);
   ~SimApps();
   SimApps(const SimApps&) = delete;
   SimApps& operator=(const SimApps&) = delete;
@@ -51,10 +53,13 @@ class SimApps {
   // The apps the rig carries (the build's list), and their stems in the order of the list.
   unsigned count() const noexcept { return static_cast<unsigned>(stems_.size()); }
   const char* stem(unsigned i) const noexcept { return i < stems_.size() ? stems_[i].c_str() : ""; }
+  // Binds the project's module instruments to the rig's voices, slot by slot (the UI rig's counterpart of SimAudio::bind_modules), so a Params page finds its slot BOUND instead of
+  // "NOT LOADED". Returns how many slots bound.
+  unsigned bind_instruments(const model::Project& project);
 
  private:
   SimApps() = default;
-  bool open(hal::storage::Storage& card, const std::string& root, const hal::Clock& clock, std::string& error);
+  bool open(hal::storage::Storage& card, const std::string& root, const hal::Clock& clock, std::string& error, const model::Project* project);
 
   struct AlignedDelete {
     void operator()(std::uint8_t* p) const noexcept { ::operator delete[](p, std::align_val_t{64}); }
