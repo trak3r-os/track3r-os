@@ -63,7 +63,7 @@ void ModulesScreen::render(const Model& model, const ViewState& view, Renderer& 
   const ui::Theme& t = r.theme();
   const ui::Metrics& m = t.metrics;
   const Frame f = make_frame(t, kFrameRows);
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const ModuleUi* mu = model.modules;
   const int apps = mu != nullptr ? static_cast<int>(mu->app_entry_count()) : 0;
   const int cursor = view.modules.apps < apps ? view.modules.apps : 0;
@@ -172,7 +172,7 @@ void ModuleAppScreen::render(const Model& model, const ViewState& view, Renderer
   const ui::Theme& t = r.theme();
   const ui::Metrics& m = t.metrics;
   const Frame f = make_frame(t, kFrameRows);
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   ModuleUi* mu = model.modules;
   if (view.modules.panel) {  // OS-PTOOLS2 S6: a small tool app runs in the TOOLS panel beside the narrowed Pattern grid (the app's own page is not drawn); its F-key row is the app's (ViewState::overlay_keys)
     kPatternScreen.render(model, view, r, ui::Rect{0, 0, 0, 0});

@@ -1864,6 +1864,30 @@ void VoicePool::end_block() noexcept {
     live = kLivePlaying | ((static_cast<std::uint32_t>(v_[live_idx_].slot) + 1u) << 24) | (pos > 0xFFFFFFu ? 0xFFFFFFu : static_cast<std::uint32_t>(pos));
   }
   live_pos_.store(live, std::memory_order_relaxed);
+  publish_live_span();  // flash (O3OS_AUDIO_COLD): the sounding window / grain, once a block, kept out of .ramfunc_l
+}
+
+// The live voice's sounding span (voices.h, live_span / live_slen): the window a wavetable voice reads, the grain a granular one sounds, published once a block from end_block(). Flash
+// (O3OS_AUDIO_COLD), so the span's arithmetic stays out of .ramfunc_l; the two stores are the only hot-path cost (the call's).
+O3OS_AUDIO_COLD void VoicePool::publish_live_span() noexcept {
+  std::uint32_t span = 0, slen = 0;
+  if (live_idx_ < kMaxVoices && v_[live_idx_].playing && v_[live_idx_].age == live_age_) {
+    const Voice& lv = v_[live_idx_];
+    const std::uint32_t slot1 = (static_cast<std::uint32_t>(lv.slot) + 1u) << 24;
+    const SampleDesc& ls = samples_[lv.slot];
+    if (lv.mode == kModeGranular) {
+      span = kLivePlaying | slot1 | (lv.gstart > 0xFFFFFFu ? 0xFFFFFFu : lv.gstart);
+      slen = slot1 | (lv.gl2 > 65535u ? 65535u : lv.gl2) | (lv.gpend ? 1u << 16 : 0u);
+    } else if (ls.wt_size != 0u && ls.wt_windows > 1u) {
+      // the window's first frame in the instrument's sample: the descriptor's offset (its data's start in the PCM) plus how far the voice's window sits from the descriptor's
+      const std::int64_t begin = static_cast<std::int64_t>(ls.offset) + (lv.data - ls.data);
+      const std::uint32_t b = begin < 0 ? 0u : (begin > 0xFFFFFF ? 0xFFFFFFu : static_cast<std::uint32_t>(begin));
+      span = kLivePlaying | slot1 | b;
+      slen = slot1 | ls.wt_size;  // wt_size is a u16: it fits the length's 16 bits
+    }
+  }
+  live_span_.store(span, std::memory_order_relaxed);
+  live_slen_.store(slen, std::memory_order_relaxed);
 }
 
 // ---- Notes ---------------------------------------------------------------------------------------------------------------
@@ -3341,7 +3365,10 @@ bool VoicePool::apply_position(unsigned slot, unsigned field, float value) noexc
     for (unsigned i = 0; i < kMaxVoices; ++i) {
       Voice& v = v_[i];
       if ((v.playing || v.resid != 0) && v.slot == slot && v.mode != kModeGranular) {
-        v.data = d.data;  // (a window of its own under the position modulator is re-made at its next block)
+        // a voice under the position modulator (kMmPos) is left alone: mod_block re-makes its window from the new base at the next block, so the base moves without a jump to the unmodulated window
+        if ((v.mmask & kMmPos) == 0u) {
+          v.data = d.data;
+        }
       }
     }
   } else {
@@ -3352,8 +3379,10 @@ bool VoicePool::apply_position(unsigned slot, unsigned field, float value) noexc
     for (unsigned i = 0; i < kMaxVoices; ++i) {
       Voice& v = v_[i];
       if (v.playing && v.slot == slot && v.mode == kModeGranular) {
-        v.gnew = d.gr_pos;
-        v.gpend = v.gnew != v.gpos;
+        if ((v.mmask & kMmPos) == 0u) {  // a modulated voice takes the new base through the modulator at its next block (mod_block), not as a pending jump to the unmodulated position
+          v.gnew = d.gr_pos;
+          v.gpend = v.gnew != v.gpos;
+        }
       }
     }
   }

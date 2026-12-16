@@ -154,3 +154,39 @@ power_6	power: off dry: the stages 0 to E, USB off, the lights out, then a resta
 power_7	power: off: the stages 0 to F, USB off, the lights out, then the VLPR off after Power is released (a press boots the unit)\n
 power_8	power: off: the stages 0 to F, USB off, the lights out, then a restart after Power is released (built without the VLPR off)\n
 power_9	usage: power [press|release|pin|off [dry]]\n
+boot_inserts_unbound	boot: inserts NOT bound (the load ended before the module binder), saved
+boot_wt_pool_kept	boot: WT bake pool kept, a voice still sounds
+boot_samples_not_loaded	boot: samples NOT loaded (the folder is not a path)
+mod_crashed_unloaded	 was running when the last run crashed: not loaded
+boot_demo_kit	boot: the project has no sample instrument: demo kit
+load_no_sound	load: more instruments without sound
+load_arena_full	load: sample arena full, instruments silent
+load_stereo_lost	load: stereo samples without a usable side file, loaded mono
+load_one_shot	load: instruments played one shot (a play mode the voices lack)
+boot_load_refused	boot: project load REFUSED, the document is untouched
+boot_settle_timeout	boot: Settle timed out, a voice or a module instance is still winding down
+boot_claims_full	boot: card claims table full, a card user is not registered
+boot_disk_taken	boot: USB DISK: the card is already taken, nothing handed over
+boot_disk_left_risk	boot: USB DISK left by a key (second press), restarting
+boot_disk_left	boot: USB DISK left by a key, restarting
+mod_loaded_sdram	 B in SDRAM (the slab had no room), cold 
+why_slot_midi	that slot holds a MIDI instrument (bind a free slot or a module slot)
+why_slot_sample	that slot holds a sample instrument (bind a free slot or a module slot)
+why_bind_failed	bind failed (no free instance, or init() refused)
+why_values_unsaveable	values not saveable (a parameter is not a number)
+why_disk_out	the boot disk is already out (restart to leave it)
+why_disk_handover	a hand-over is already running or the disk is out
+why_card_in_use	the card is in use (a load, a save, an export, an upload)
+boot_modsamples_not_loaded	boot: module samples NOT loaded
+boot_snapshot_refused	boot: session snapshot REFUSED, opening the project's saved file
+inst_no_table	inst: this image has no sample table
+ogexp_started	ogexp: started by the console
+mod_another_kind	 is another kind than built-in 
+mod_not_newer	 not newer than built-in 
+why_not_loaded	not loaded (`mod load <name>` first)
+why_not_instrument	not an instrument this build can run
+why_bound_already	that instrument is bound already
+why_update_card	firmware update has the card: try again
+mod_over_budget	, OVER BUDGET (forced to dry)
+sd_card_removed	sd: card removed, volume released
+why_no_card	no card for the unit to give

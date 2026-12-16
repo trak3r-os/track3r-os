@@ -49,6 +49,8 @@ struct WaveMarks {
   Frame loop_start = 0, loop_end = 0;
   bool has_playhead = false;
   Frame playhead = 0;
+  bool has_live = false;  // the LIVE interval of the live voice (the wavetable window / granular grain it sounds now), a translucent band with its edges
+  Frame live_begin = 0, live_end = 0;
   unsigned slice_count = 0;  // at most kWaveMaxSlices are drawn
   Frame slices[kWaveMaxSlices] = {};
 };
@@ -85,11 +87,13 @@ constexpr unsigned wave_line_max_words(unsigned max_vertices, unsigned lane_widt
 inline constexpr unsigned kWaveBitmapMaxWords = 4 + 2 + 5 + 5;
 // The marks: the raw section (4, and the END that closes the rectangles drawn inside it), its scissor (2), the BEGIN of the
 // rectangles, the translucent group (zero line: COLOR_A, colour, a rule; the clip bands: COLOR_A, colour, 2 words a run;
-// the selection and the loop tint: COLOR_A, colour, a rectangle each), COLOR_A, and the opaque group (selection edges: a colour
-// and two rules; loop: a colour, two rules and two flags; slices: a colour and 2 words each; playhead: a colour, a rule and
-// its head).
-inline constexpr unsigned kWaveMarksMaxWords = 4 + 1 + 2 + 1 + 4 + (2 + 2 * kMaxClipRuns) + 4 + 4 + 1 + (1 + 4) + (1 + 8) +
-                                               (1 + 2 * kWaveMaxSlices) + (1 + 4);
+// the selection, loop and live tints: COLOR_A, colour, a rectangle each), COLOR_A, and the opaque group (selection edges: a
+// colour and two rules; loop: a colour, two rules and two flags; slices: a colour and 2 words each; playhead: a colour, a rule and
+// its head; live edges: two rules of 2 words (a rule is one filled rectangle). The live edges are drawn in the playhead's colour, right
+// after the playhead: the renderer drops a colour that is already set, so they add no colour word (with no playhead the playhead's
+// own 5 words are absent and the edges' colour word is there instead, which is never more).
+inline constexpr unsigned kWaveMarksMaxWords = 4 + 1 + 2 + 1 + 4 + (2 + 2 * kMaxClipRuns) + 4 + 4 + 4 + 1 + (1 + 4) + (1 + 8) +
+                                               (1 + 2 * kWaveMaxSlices) + (1 + 4) + 4;
 
 // Words the lane's wave (not the marks) costs at most in `mode`.
 constexpr unsigned wave_max_words(WaveMode mode, unsigned max_vertices, unsigned lane_width) noexcept {

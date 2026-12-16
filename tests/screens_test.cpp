@@ -70,9 +70,9 @@ struct Rig {
     release(Button::Shift);
     pass(1);
   }
-  // OS-UXF-PAT 7: the pads' modes are the PADS picker's (Shift + F2, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); `old` is the former Shift key of the mode (F2 NOTES .. F7 VU).
+  // OS-UXF-PAT 7: the pads' modes are the PADS picker's (Shift + F1, OS-PADKEYS, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); `old` is the former Shift key of the mode (F2 NOTES .. F7 VU).
   void pad_mode(Button old) {
-    shift_tap(Button::F2);
+    shift_tap(Button::F1);
     tap(static_cast<Button>(static_cast<unsigned>(old) - 1u));
   }
   // OS-APPSNAV: the Navigator opens with the chord Song + Pattern (the other order and Master + Song are tested apart), and it stays open after both keys are let go.
@@ -931,7 +931,7 @@ TEST_CASE("navigator: the grid moves by cell and by row and nothing moves past e
 
 // ---- jumps and the navigation keys ---------------------------------------------------------------------------------------
 
-TEST_CASE("pads mode keys: Shift + F2..F7 choose the pads' mode on Pattern (F2 NOTES, F3 PIANO, F4 ISO, F5 TRACKS, F6 PATS, F7 VU; F1 is the octave, OS-PADOCT), none of them jumps; plain F-keys still say their labels") {
+TEST_CASE("pads mode keys: Shift + F1 opens the PADS picker on Pattern and its F1..F6 choose the mode (NOTES, PIANO, ISO, TRACKS, PATS, VU; Shift + F2 / F3 are the octave, F4 KEY, F5 SCALE: OS-PADKEYS), none of them jumps; plain F-keys still say their labels") {
   Rig rig;
   const auto fixed = [&] { return rig.app->state().padmode.fixed(); };
   CHECK(fixed() == app::PadMode::Notes);
@@ -943,8 +943,6 @@ TEST_CASE("pads mode keys: Shift + F2..F7 choose the pads' mode on Pattern (F2 N
   CHECK(fixed() == app::PadMode::Notes);
   rig.pad_mode(Button::F4);
   CHECK(fixed() == app::PadMode::Iso);
-  rig.shift_tap(Button::F1);
-  CHECK(fixed() == app::PadMode::Iso);  // OS-PADOCT: Shift + F1 is the octave, the mode stays
   rig.pad_mode(Button::F6);
   CHECK(fixed() == app::PadMode::Patterns);
   rig.pad_mode(Button::F5);
@@ -1145,7 +1143,7 @@ TEST_CASE("shift: a Shift held down survives a mode change, a screen change and 
   rig.press(Button::Shift);
   rig.pass(1);
   CHECK(rig.screen() == ScreenId::Pattern);
-  rig.tap(Button::F2);  // on Pattern Shift + F2 opens the PADS picker (OS-UXF-PAT 7); its F4 is TRACKS (the plain key: Shift is let go for it and taken again)
+  rig.tap(Button::F1);  // on Pattern Shift + F1 opens the PADS picker (OS-UXF-PAT 7, OS-PADKEYS); its F4 is TRACKS (the plain key: Shift is let go for it and taken again)
   CHECK(rig.state().overlay == OverlayId::PadsPicker);
   rig.release(Button::Shift);
   rig.pass(1);
@@ -1172,7 +1170,7 @@ TEST_CASE("shift: a Shift held down survives a mode change, a screen change and 
   rig.release(Button::Vol);
   rig.pass(1);
   CHECK_FALSE(rig.app->learn());
-  rig.tap(Button::F2);  // the PADS picker (Shift is still held after Learn came and went), its F2 is PIANO
+  rig.tap(Button::F1);  // the PADS picker (Shift is still held after Learn came and went), its F2 is PIANO
   rig.release(Button::Shift);
   rig.pass(1);
   rig.tap(Button::F2);
@@ -1188,7 +1186,7 @@ TEST_CASE("shift: a Shift held down survives a mode change, a screen change and 
   rig.tap(Button::Pattern);
   CHECK(rig.state().overlay == OverlayId::None);
   CHECK(rig.screen() == ScreenId::Pattern);
-  rig.tap(Button::F2);  // (OS-UXF-PAT 7: Shift + F2 opens the PADS picker, its F1 is NOTES; Shift + F1 is the octave)
+  rig.tap(Button::F1);  // (OS-UXF-PAT 7, OS-PADKEYS: Shift + F1 opens the PADS picker, its F1 is NOTES)
   rig.release(Button::Shift);
   rig.pass(1);
   rig.tap(Button::F1);

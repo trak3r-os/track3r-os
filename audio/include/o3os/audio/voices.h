@@ -1134,6 +1134,15 @@ class VoicePool {
   }
   std::uint32_t live_position() const noexcept { return live_pos_.load(std::memory_order_relaxed); }
 
+  // ---- The live voice's sounding span (the window a wavetable voice reads, the grain a granular one sounds) ----
+  // The same live voice as live_position(), as TWO more lock-free words the render publishes once a block in end_block(), relaxed, no loop, main loop reads whenever it wants. For a wavetable
+  // voice (wt_size != 0, wt_windows > 1): live_span()'s bits 0..23 are the window's first frame in the instrument's sample (saturating at 16 Mi), live_slen()'s bits 0..15 the window's size (wt_size).
+  // For a granular voice: live_span()'s bits 0..23 are the grain's start (gstart), live_slen()'s bits 0..15 its far loop point from there (gl2, at most 65535), bit 16 the pending flag (a position or
+  // length is queued for the grain's next wrap). live_span(): bit 31 the voice is sounding (live_slen() has no bit 31); both words: bits 24..30 the descriptor slot + 1 (the reader checks both: the two words are separate relaxed stores). 0: no live voice of these kinds is sounding (a plain sampler voice
+  // publishes no span: its playhead is live_position()'s). The Wave / Params screens draw the LIVE interval from these.
+  std::uint32_t live_span() const noexcept { return live_span_.load(std::memory_order_relaxed); }
+  std::uint32_t live_slen() const noexcept { return live_slen_.load(std::memory_order_relaxed); }
+
   // OS-PIANOBEND (docs/specs/OS-PIANOBEND.md): the live pitch bend of the PIANO pad strip, `semitones` -2..+2 (0 ends it) on the tracks of `tracks` (bit t: the live notes) and those it already bends. The sounding
   // voice of each moves by the difference (offset and target alike, as a TUNE change: layer_event), a note that starts on a bent track starts bent (tune_base_q16), and 0 puts every bent track back.
   // Flash, once an event; render context (Engine::play_live) only. Sampler voices only: Amiga and module notes do not follow the offset.
@@ -1478,6 +1487,7 @@ class VoicePool {
   O3OS_AUDIO_COLD void st_drop(Voice& v) noexcept;                                          // the voice gives its block back at once (the gate: once per span of a gated voice that holds one)
   O3OS_AUDIO_COLD void st_retrigger(Voice& v) noexcept;                                     // tracker_retrigger: S's last carries into its residual (once a retrigger)
   O3OS_AUDIO_COLD void end_block_st(std::uint32_t fed) noexcept;                            // end_block, once a block while a voice holds a block or the last block fed one: the blocks to the tracks, finished tails released
+  O3OS_AUDIO_COLD void publish_live_span() noexcept;                                      // end_block, once a block: the live_span_ / live_slen_ stores (flash, kept out of .ramfunc_l)
   O3OS_AUDIO_COLD std::int16_t* st_block(const Voice& v) noexcept;                          // the voice's side block, zeroed at its first use in the block
   O3OS_AUDIO_COLD static void st_residual(StSide& d, std::int16_t* sout, std::uint32_t n) noexcept;
 
@@ -1532,6 +1542,8 @@ class VoicePool {
   std::uint8_t live_idx_ = 0xFF;              // the voice of the last live note (mark_live), 0xFF none
   std::uint32_t live_age_ = 0;                // its note-on counter
   std::atomic<std::uint32_t> live_pos_{0};    // see live_position()
+  std::atomic<std::uint32_t> live_span_{0};   // see live_span()
+  std::atomic<std::uint32_t> live_slen_{0};   // see live_slen()
   std::atomic<std::uint32_t> pub_in_use_{0};  // see voice_snapshot(): render writes, main loop reads
   std::atomic<std::uint32_t> pub_peak_{0};
   std::atomic<std::uint32_t> pub_steals_{0};

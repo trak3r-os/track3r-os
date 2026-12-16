@@ -603,9 +603,9 @@ release shift
 playhead 14
 snap qa_pat_528
 
-# OS-UXF-PAT item 7 (QA-PAT-529): Shift+F2 opens the PADS picker over Pattern; F3 picks ISO.
+# OS-UXF-PAT item 7 (QA-PAT-529): Shift+F1 opens the PADS picker over Pattern (OS-PADKEYS); F3 picks ISO.
 press shift
-tap f2
+tap f1
 release shift
 snap qa_pat_529_open
 tap f3
@@ -776,15 +776,15 @@ wait 3500
 snap qa_pat_287
 wait 3000
 
-# OS-PADOCT: QA-PAT-313 / 314. Shift held shows the key row: F1 reads the octave (C3), F2 PADS. Shift + F1 moves the octave up (C4, the key reads it, the mode stays); Shift + F2 opens the PADS picker (OS-UXF-PAT item 7) and F4 in it is TRACKS.
+# OS-PADOCT, OS-PADKEYS: QA-PAT-313 / 314. Shift held shows the key row: F1 PADS, F2 OCT -, F3 OCT +, F4 KEY, F5 SCALE. Shift + F3 moves the octave up (OCTAVE 4 on the strip, the mode stays); Shift + F1 opens the PADS picker (OS-UXF-PAT item 7) and F4 in it is TRACKS.
 document
 wait 3000
 action view.mode 0
 press shift
-tap f1
+tap f3
 wait 20
 snap qa_pat_313
-tap f2
+tap f1
 release shift
 wait 20
 tap f4

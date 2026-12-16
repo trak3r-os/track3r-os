@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <o3os/app/screens/sample_edit_screen.h>
 
+#include "../sample_layout.h"
 #include "../sample_text.h"
 
 #include <o3os/app/chrome.h>
@@ -22,11 +23,15 @@ using ui::Renderer;
 
 namespace {
 
-constexpr int kLaneX = 16;
-constexpr int kLaneW = 768;
-constexpr int kLaneTop = 18;
-constexpr int kLaneH = 224;
-constexpr int kLaneHFx = 96;  // the FX page: the waveform and its selection are smaller, the rows of the parameters take the room (OS-AUDIT-15)
+// The kit's geometry (build-sample-ui/kit/IMPLEMENTACION.md): the selection page's lane is 12..788 x 68..280 with the
+// thumbnail at 286..315 and the value cells at 325..399; the FX and PLUGINS pages' lane is 12..788 x 65..190, the
+// summary row at y=204, the separators at y=221 and x=366, the two areas from y=233 down.
+constexpr int kLaneX = 12;
+constexpr int kLaneW = 776;
+constexpr int kLaneTop = 10;    // the lane starts at y = 68 (the pane starts at 58)
+constexpr int kLaneH = 212;     // 68..280: the SELECTION page's lane
+constexpr int kLaneHFx = 125;   // 65..190: the FX and PLUGINS pages' lane
+constexpr int kFxLaneTop = 7;   // the FX pages' lane starts at y = 65
 
 // A signed number (the FX page's dB).
 void append_signed(core::FixedString<40>& s, int v) noexcept {
@@ -84,11 +89,14 @@ constexpr PlugTag kPlugTags[] = {{module::kPtfxFlagGenerator, "GEN"}, {module::k
 
 constexpr unsigned kPlugListRows = 7;  // the list's rows under its header (the parameters use six, the author line the seventh)
 
-// The PLUGINS page under the readout: the list (left, 300 px), the plugin's parameters (right, two columns of six), the author and the scratch under them. Reads what the App's pass loaded: nothing here touches the card.
-void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, Renderer& r, const Frame& f, const Rect& covered, int top) noexcept {
-  constexpr int kListW = 300;
-  constexpr int kParamX = kLaneX + 312;
-  constexpr int kColW = 228;
+// The PLUGINS page's two areas under the summary row (the kit's geometry): the list (left, 342 px, seven rows from
+// y=272), the plugin's parameters (right of the x=366 separator, two columns of six from x=376), the author and the
+// scratch under them. Reads what the App's pass loaded: nothing here touches the card.
+void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, Renderer& r, const Frame& f, const Rect& covered) noexcept {
+  constexpr int kListW = 342;
+  constexpr int kParamX = 376;
+  constexpr int kColW = 206;
+  constexpr int kListTop = 272;  // the first row under the "PLUGINS n" caption at y=244
   const ui::FontGeometry& g = r.theme().geometry(Face::Data);
   const int cell_w = g.cell_w;
   const int ty_off = (f.row_pitch - g.cell_h) / 2;
@@ -109,8 +117,8 @@ void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, R
     append_uint(head, cat->skipped_long());
     head.append(" SKIPPED)");
   }
-  if (!covers(covered, kLaneX, top, kListW, f.row_pitch)) {
-    r.text(kLaneX + 6, top + ty_off, head.c_str(), Color::Accent);
+  if (!covers(covered, kLaneX, 236, kListW, f.row_pitch)) {
+    r.text(kLaneX + 8, 236 + ty_off, head.c_str(), Color::Instr, Face::Data);
   }
 
   if (n == 0u) {
@@ -119,8 +127,8 @@ void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, R
       const unsigned s = static_cast<unsigned>(cat->state());
       why = kPtfxWhy[s < kPtfxWhyCount ? s : kPtfxWhyCount - 1u];
     }
-    if (!covers(covered, kLaneX, top + f.row_pitch, kListW, f.row_pitch)) {
-      r.text(kLaneX + 6, top + f.row_pitch + ty_off, why, Color::TextDim);
+    if (!covers(covered, kLaneX, kListTop, kListW, f.row_pitch)) {
+      r.text(kLaneX + 8, kListTop + ty_off, why, Color::TextDim);
     }
     return;
   }
@@ -128,7 +136,7 @@ void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, R
   const unsigned first = sel < kPlugListRows ? 0u : sel - kPlugListRows + 1u;
   for (unsigned i = 0; i < kPlugListRows && first + i < n; ++i) {
     const module::PtfxEntry& e = cat->entry(first + i);
-    const Rect cell = {kLaneX, top + static_cast<int>(i + 1u) * f.row_pitch, kListW, f.row_pitch};
+    const Rect cell = {kLaneX, kListTop + static_cast<int>(i) * f.row_pitch, kListW, f.row_pitch};
     if (covers(covered, cell.x, cell.y, cell.w, cell.h)) {
       continue;
     }
@@ -136,19 +144,22 @@ void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, R
     const bool here = first + i == sel;
     if (here && list_focus) {
       r.highlight_row(cell);
+      r.panel({cell.x, cell.y, 4, cell.h}, Color::Accent);
+    } else if (here) {
+      r.frame(cell, Color::Instr);  // the plugin in view keeps its outline while the parameters have the focus
     }
     const bool dim = refused || (!valid && (e.flags & module::kPtfxFlagGenerator) == 0u);  // 3.7: with no sample only a generator can run
     const Color ink = here ? (list_focus ? Color::SelText : Color::Accent) : (dim ? Color::TextDim : Color::Text);
     if (here && refused) {
-      r.text(cell.x + 6, cell.y + ty_off, ptfx_refusal_text(e), ink);
+      r.text(cell.x + 10, cell.y + ty_off, ptfx_refusal_text(e), ink);
       continue;
     }
     core::FixedString<32> name;
-    append_clipped(name, e.display_name, 16);
-    r.text(cell.x + 6, cell.y + ty_off, name.c_str(), ink);
+    append_clipped(name, e.display_name, 20);
+    r.text(cell.x + 10, cell.y + ty_off, name.c_str(), ink);
     // The tags are whole words that fit what is left of the list's width ("GEN WT ST MONO" in full when it has the room).
     core::FixedString<14> tags;
-    const unsigned fit = static_cast<unsigned>((kListW - 6 - 17 * cell_w) / cell_w);
+    const unsigned fit = static_cast<unsigned>((kListW - 10 - 21 * cell_w) / cell_w);
     for (unsigned k = 0; !refused && k < sizeof kPlugTags / sizeof kPlugTags[0]; ++k) {
       if ((e.flags & kPlugTags[k].bit) != 0u) {
         const bool first_tag = tags.size() == 0;
@@ -159,43 +170,48 @@ void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, R
         tags.append(kPlugTags[k].name);
       }
     }
-    r.text(cell.x + 6 + 17 * cell_w, cell.y + ty_off, tags.c_str(), here ? ink : Color::TextDim);
+    r.text(cell.x + 10 + 21 * cell_w, cell.y + ty_off, tags.c_str(), here ? ink : Color::TextDim);
   }
 
-  // The plugin in view: its name, then its parameters.
+  // The plugin in view: its name and its place in the list, then its parameters.
   const module::PtfxEntry& e = cat->entry(sel);
   const bool refused = e.status != module::PtfxStatus::Ok || e.quarantined;
   const bool ready = page != nullptr && page->loaded(sel) && page->ready();
   core::FixedString<48> title;
-  append_clipped(title, ready ? page->info().name : e.display_name, 24);
+  append_clipped(title, ready ? page->info().name : e.display_name, 18);
+  title.append("  ");
+  append_dec(title, sel + 1u, 2);
+  title.append(" / ");
+  append_uint(title, n);
   if (!refused && !valid && (e.flags & module::kPtfxFlagGenerator) == 0u) {
     title.append("  NO SAMPLE");
   }
-  if (!covers(covered, kParamX, top, kLaneX + kLaneW - kParamX, f.row_pitch)) {
-    r.text(kParamX + 6, top + ty_off, title.c_str(), refused ? Color::TextDim : Color::Accent);
+  if (!covers(covered, kParamX, 236, kLaneX + kLaneW - kParamX, f.row_pitch)) {
+    r.text(kParamX + 10, 236 + ty_off, title.c_str(), refused ? Color::TextDim : Color::Instr, Face::Data);
   }
   if (!ready) {
-    if (!refused && !covers(covered, kParamX, top + f.row_pitch, kLaneX + kLaneW - kParamX, f.row_pitch)) {
-      r.text(kParamX + 6, top + f.row_pitch + ty_off, page != nullptr && page->loaded(sel) ? "CARD ERROR: RESCAN" : "READING...", Color::TextDim);
+    if (!refused && !covers(covered, kParamX, kListTop, kLaneX + kLaneW - kParamX, f.row_pitch)) {
+      r.text(kParamX + 10, kListTop + ty_off, page != nullptr && page->loaded(sel) ? "CARD ERROR: RESCAN" : "READING...", Color::TextDim);
     }
     return;
   }
   const module::PtfxInfo& info = page->info();
   for (unsigned p = 0; p < page->params(); ++p) {
-    const Rect cell = {kParamX + static_cast<int>(p / 6u) * kColW, top + static_cast<int>(p % 6u + 1u) * f.row_pitch, kColW - 6, f.row_pitch};
+    const Rect cell = {kParamX + static_cast<int>(p / 6u) * kColW, kListTop + static_cast<int>(p % 6u) * f.row_pitch, kColW - 6, f.row_pitch};
     if (covers(covered, cell.x, cell.y, cell.w, cell.h)) {
       continue;
     }
     const bool here = !list_focus && st.plug_param == p;
     if (here) {
       r.highlight_row(cell);
+      r.panel({cell.x, cell.y, 4, cell.h}, Color::Accent);
     }
-    r.text(cell.x + 6, cell.y + ty_off, info.params[p].label, here ? Color::SelText : Color::TextDim);
+    r.text(cell.x + 10, cell.y + ty_off, info.params[p].label, here ? Color::SelText : Color::TextDim);
     core::FixedString<PtfxPage::kValueChars> value;
     page->format_value(p, value);
-    r.text(cell.x + 6 + 9 * cell_w, cell.y + ty_off, value.c_str(), here ? Color::SelText : Color::Text);
+    r.text(cell.x + 10 + 9 * cell_w, cell.y + ty_off, value.c_str(), here ? Color::SelText : Color::Text);
   }
-  const Rect line = {kParamX, top + 7 * f.row_pitch, kLaneX + kLaneW - kParamX, f.row_pitch};
+  const Rect line = {kParamX, 404, kLaneX + kLaneW - kParamX, f.row_pitch};
   if (!covers(covered, line.x, line.y, line.w, line.h)) {
     core::FixedString<48> by;
     if (info.author[0] != '\0') {
@@ -210,7 +226,7 @@ void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, R
       append_uint(by, (info.scratch_size + 1023u) / 1024u);
       by.append(" KB");
     }
-    r.text(line.x + 6, line.y + ty_off, by.c_str(), Color::TextDim);
+    r.text(line.x + 10, line.y + ty_off, by.c_str(), Color::TextDim);
   }
 }
 
@@ -419,11 +435,15 @@ void SampleEditScreen::render(const Model& model, const ViewState& view, Rendere
   const Window w = sedit_window(st, frames);
   const bool has_sel = valid && st.b > st.a;
   const unsigned rate = inst != nullptr ? inst->sample_rate : 0u;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const bool fx_only = sedit_fx_page(view);
   const bool plug = sedit_plug_page(view);
-  const bool fx = fx_only || plug;  // both pages have the small waveform and none of the edit page's lines
-  const Rect lane = {kLaneX, f.pane.y + kLaneTop, kLaneW, fx ? kLaneHFx : kLaneH};
+  const bool fx = fx_only || plug;  // both pages have the small waveform and the summary row, none of the edit page's cells
+  const unsigned page = view.page[screen_index(ScreenId::SampleEdit)];
+  const Rect lane = {kLaneX, f.pane.y + (fx ? kFxLaneTop : kLaneTop), kLaneW, fx ? kLaneHFx : kLaneH};
+  const Rect wave = {kLaneX, lane.y + kKitMarkStrip, kLaneW, lane.h - kKitMarkStrip - kKitRulerH};
+  const int mark_y = lane.y + 2;
+  const bool peaks_ok = model.peaks != nullptr && model.peaks->valid() && model.peaks->built() && model.peaks->samples() == pcm.data && model.peaks->frames() == frames;
 
   draw_chrome_bands(r, f, covered);
 
@@ -446,32 +466,33 @@ void SampleEditScreen::render(const Model& model, const ViewState& view, Rendere
     row.field("LENGTH", Face::Data, text.c_str(), Color::ChromeDim, Color::ChromeText);
     strip.cpu(model.load);
   }
+  // The header always shows the three pages, the one in view underlined (the kit: "representa las páginas SELECTION,
+  // FX y PLUGINS en todo momento"), and the gestures at the right.
   if (!hidden(f.header)) {
     const int cap_y = ui::caps_y(t, Face::Label, f.header.y, f.header.h);
-    r.text(kLaneX, cap_y, "SELECTION", Color::ChromeText, Face::Label);
-    r.panel({kLaneX, f.header.y + f.header.h - 2 * m.border, r.text_width("SELECTION", Face::Label), 2 * m.border}, Color::Sel);
-    // OS-QAFIX-27: the instrument being edited, in words, and how to change it (the strip's INS field is small).
-    core::FixedString<40> head;
-    head.assign("INSTRUMENT ");
-    append_dec(head, slot + 1u, 2);
-    if (inst != nullptr && inst->name[0] != '\0') {
-      head.append(" ");
-      append_clipped(head, inst->name, 12);
+    static constexpr const char* kTabs[3] = {"SELECTION", "FX", "PLUGINS"};
+    int x = kLaneX;
+    for (unsigned p = 0; p < 3; ++p) {
+      r.text(x, cap_y, kTabs[p], p == page ? Color::ChromeText : Color::ChromeDim, Face::Label);
+      if (p == page) {
+        r.panel({x, f.header.y + f.header.h - 2 * m.border, r.text_width(kTabs[p], Face::Label), 2 * m.border}, Color::Sel);
+      }
+      x += r.text_width(kTabs[p], Face::Label) + 4 * m.gap;
     }
-    const char* hint = "pad / Shift+F7/F8: change";
-    const int hint_x = ui::kScreenW - 2 * m.pad - r.text_width(hint, Face::Label);
-    r.text(hint_x, cap_y, hint, Color::ChromeDim, Face::Label);
-    r.text(hint_x - 3 * m.gap - r.text_width(head.c_str(), Face::Label), cap_y, head.c_str(), Color::ChromeText, Face::Label);
+    core::FixedString<48> hint;
+    hint.assign("SAMPLE EDIT next page   SHIFT+F7/F8 instrument");
+    r.text(ui::kScreenW - 2 * m.pad - r.text_width(hint.c_str(), Face::Label), cap_y, hint.c_str(), Color::ChromeDim, Face::Label);
   }
 
+  // The lane: the marker strip with the A / B badges, the waveform with the selection, the ruler.
   if (!hidden(lane)) {
     r.frame({lane.x - 1, lane.y - 1, lane.w + 2, lane.h + 2}, Color::TextDim);
     if (!valid) {
       const char* none = frames == 0u ? "NO SAMPLE IN THIS INSTRUMENT" : "NOT A SAMPLE INSTRUMENT";
-      r.text(lane.x + (lane.w - r.text_width(none, Face::Data)) / 2, lane.y + lane.h / 2 - 10, none, Color::TextDim, Face::Data);
-    } else if (model.peaks == nullptr || !model.peaks->valid() || !model.peaks->built() || model.peaks->samples() != pcm.data || model.peaks->frames() != frames) {
+      r.text(lane.x + (lane.w - r.text_width(none, Face::Data)) / 2, wave.y + wave.h / 2 - 10, none, Color::TextDim, Face::Data);
+    } else if (!peaks_ok) {
       const char* wait = "BUILDING THE WAVEFORM";
-      r.text(lane.x + (lane.w - r.text_width(wait, Face::Data)) / 2, lane.y + lane.h / 2 - 10, wait, Color::TextDim, Face::Data);
+      r.text(lane.x + (lane.w - r.text_width(wait, Face::Data)) / 2, wave.y + wave.h / 2 - 10, wait, Color::TextDim, Face::Data);
     } else {
       ui::plot::WaveMarks marks;
       marks.zero_line = true;
@@ -483,114 +504,182 @@ void SampleEditScreen::render(const Model& model, const ViewState& view, Rendere
       marks.has_selection = has_sel;
       marks.sel_begin = st.a;
       marks.sel_end = st.b;
-      (void)ui::plot::draw_wave(r, lane, *model.peaks, 0, ui::plot::WaveWindow{w.first, w.span}, ui::plot::WaveMode::Vector, nullptr, 0, 0, marks,
+      (void)ui::plot::draw_wave(r, wave, *model.peaks, 0, ui::plot::WaveWindow{w.first, w.span}, ui::plot::WaveMode::Vector, nullptr, 0, 0, marks,
                                 ui::plot::WaveStyle{});
-      if (has_sel) {
+      draw_kit_ruler(r, wave, w.first, w.span, rate);
+      if (has_sel) {  // the two edges: a line each, the active one wider and in the playing colour; A / B badges in the strip
         for (unsigned e = 0; e < 2; ++e) {
           const int x = lane_x(w, e == 0u ? st.a : st.b);
-          if (x >= 0) {
-            const bool sel = e == st.edge;
-            r.panel({x - (sel ? 2 : 1), lane.y, sel ? 4 : 2, lane.h}, sel ? Color::Play : Color::Accent);
+          if (x < 0) {
+            continue;
           }
+          const bool sel = e == st.edge;
+          r.panel({x - (sel ? 2 : 1), wave.y, sel ? 4 : 2, wave.h}, sel ? Color::Play : Color::Accent);
+          draw_marker(r, x, mark_y, e == 0u ? "A" : "B", sel ? Color::Accent : Color::Instr, sel ? Color::AccentText : Color::Pane);
         }
       }
     }
   }
-  if (valid && !hidden({kLaneX, lane.y + lane.h + 3, kLaneW, 12})) {
-    core::FixedString<16> a;
-    core::FixedString<16> b;
-    append_seconds(a, w.first, rate);
-    append_seconds(b, w.first + w.span, rate);
-    r.text(kLaneX, lane.y + lane.h + 3, a.c_str(), Color::TextDim, Face::Micro);
-    r.text(kLaneX + kLaneW - r.text_width(b.c_str(), Face::Micro), lane.y + lane.h + 3, b.c_str(), Color::TextDim, Face::Micro);
+
+  // The SELECTION page: the thumbnail, the four value cells, the state row at y=421.
+  if (!fx && valid) {
+    if (peaks_ok && !hidden({kLaneX, 286, kLaneW, 29})) {
+      ui::plot::WaveStyle ost;
+      ost.max_vertices = 64;  // the thumbnail's vertex cost is capped (the kit's budget rule)
+      ui::plot::WaveMarks om;
+      om.zero_line = true;
+      (void)ui::plot::draw_wave(r, {kLaneX, 286, kLaneW, 29}, *model.peaks, 0, ui::plot::WaveWindow{0, frames != 0u ? frames : 1u}, ui::plot::WaveMode::Vector,
+                                nullptr, 0, 0, om, ost);
+      if (w.span != 0u) {
+        const int x0 = kLaneX + static_cast<int>(static_cast<std::uint64_t>(w.first) * static_cast<std::uint64_t>(kLaneW - 1) / frames);
+        const int x1 = kLaneX + static_cast<int>(static_cast<std::uint64_t>(w.first + w.span) * static_cast<std::uint64_t>(kLaneW - 1) / frames);
+        r.frame({x0, 286, x1 > x0 ? x1 - x0 : 1, 29}, Color::Text);
+      }
+      r.frame({kLaneX - 1, 285, kLaneW + 2, 31}, Color::TextDim);
+    }
+    core::FixedString<16> va, vb, vs, vamp, sa, sb, ss;
+    append_seconds(va, has_sel ? st.a : 0u, rate);
+    append_uint(sa, has_sel ? st.a : 0u);
+    sa.append(" fr");
+    append_seconds(vb, has_sel ? st.b : frames, rate);
+    append_uint(sb, has_sel ? st.b : frames);
+    sb.append(" fr");
+    append_seconds(vs, has_sel ? st.b - st.a : frames, rate);
+    append_uint(ss, has_sel ? st.b - st.a : frames);
+    ss.append(" fr");
+    append_uint(vamp, st.amp);
+    vamp.append("%");
+    const Rect cells[4] = {{kLaneX, 325, 192, 74}, {kLaneX + 194, 325, 192, 74}, {kLaneX + 388, 325, 192, 74}, {kLaneX + 582, 325, 192, 74}};
+    if (!hidden(cells[0])) {
+      draw_value_cell(r, cells[0], "A   START", va.c_str(), sa.c_str(), has_sel && st.edge == 0u, !has_sel);
+    }
+    if (!hidden(cells[1])) {
+      draw_value_cell(r, cells[1], "B   END", vb.c_str(), sb.c_str(), has_sel && st.edge == 1u, !has_sel);
+    }
+    if (!hidden(cells[2])) {
+      draw_value_cell(r, cells[2], "SELECTION", vs.c_str(), ss.c_str(), false, !has_sel);
+    }
+    if (!hidden(cells[3])) {
+      draw_value_cell(r, cells[3], "AMPLIFY", vamp.c_str(), "SHIFT + UP/DOWN", false, false);
+    }
+    // The state row at y=421: while a job runs, the operation and F8 CANCEL; with Shift, the conversion keys; else zoom and history.
+    if (st.running) {
+      if (!hidden({kLaneX, 413, kLaneW, 24})) {
+        draw_marker(r, kLaneX + 45, 413, "PROCESSING", Color::Sel, Color::SelText);
+        static constexpr const char* kOpNames[] = {"CROP", "NORMALIZE", "REVERSE", "FADE IN", "FADE OUT", "AMPLIFY", "AMIGA", "DC REMOVE", "FILTER", "COMPRESSOR"};
+        core::FixedString<48> op;
+        op.assign(kOpNames[static_cast<unsigned>(st.op) < 10u ? static_cast<unsigned>(st.op) : 0u]);
+        op.append("     ");
+        append_uint(op, has_sel ? st.b - st.a : frames);
+        op.append(" frames");
+        r.text(120, 415, op.c_str(), Color::Text, Face::Data);
+        const char* cancel = "F8 CANCEL";
+        r.text(ui::kScreenW - 2 * m.pad - r.text_width(cancel, Face::Data), 415, cancel, Color::Text, Face::Data);
+      }
+    } else if (view.shift) {
+      const char* keys[4] = {"AMIGA", "AMIGA", "8-BIT", "MOVE"};
+      core::FixedString<16> vals[4];
+      Color cols[4] = {Color::Text, Color::Text, Color::Text, Color::Instr};
+      vals[0].assign("8287 Hz");
+      vals[1].assign("16574 Hz");
+      vals[2].assign(st.q8 ? "ON" : "OFF");
+      vals[3].assign("COARSE");
+      const char* vptrs[4] = {vals[0].c_str(), vals[1].c_str(), vals[2].c_str(), vals[3].c_str()};
+      if (!hidden({kLaneX, 421, kLaneW, 20})) {
+        draw_info_items(r, 421, 4, keys, vptrs, cols);
+      }
+    } else {
+      const char* keys[4] = {"ZOOM", "UNDO", "REDO", "FREE"};
+      core::FixedString<16> vals[4];
+      Color cols[4] = {Color::Text, Color::Text, Color::Text, Color::Text};
+      vals[0].assign("x");
+      append_uint(vals[0], w.span == 0u || w.span >= frames ? 1u : frames / w.span);
+      append_uint(vals[1], model.samples != nullptr ? model.samples->undo_depth(slot) : 0u);
+      append_uint(vals[2], model.samples != nullptr ? model.samples->redo_depth(slot) : 0u);
+      if (model.samples != nullptr) {
+        append_uint(vals[3], sample_kb(model.samples->free_samples()));
+        vals[3].append(" KB");
+      } else {
+        vals[3].assign("--");
+      }
+      const char* vptrs[4] = {vals[0].c_str(), vals[1].c_str(), vals[2].c_str(), vals[3].c_str()};
+      if (!hidden({kLaneX, 421, kLaneW, 20})) {
+        draw_info_items(r, 421, 4, keys, vptrs, cols);
+      }
+    }
   }
 
-  // The readout: the selection, the amplify factor, the history.
-  const int cell_h = t.geometry(Face::Data).cell_h;
-  const int cell_w = t.geometry(Face::Data).cell_w;
-  const int ry = lane.y + lane.h + 22;
-  for (unsigned e = 0; e < 2; ++e) {
-    const Rect cell = {kLaneX + static_cast<int>(e) * 392, ry, 376, f.row_pitch};
-    if (hidden(cell)) {
-      continue;
-    }
-    const bool sel = has_sel && e == st.edge;
-    if (sel) {
-      r.highlight_row(cell);
-    }
-    const int ty = cell.y + (f.row_pitch - cell_h) / 2;
-    r.text(cell.x + 6, ty, e == 0u ? "START" : "END", sel ? Color::SelText : Color::TextDim);
-    core::FixedString<40> text;
+  // The FX and PLUGINS pages: the summary row at y=204, the separators, the two areas from y=233 down.
+  if (fx) {
     if (valid) {
-      const std::uint32_t at = has_sel ? (e == 0u ? st.a : st.b) : (e == 0u ? 0u : frames);
-      append_uint(text, at);
-      text.append(" fr  ");
-      append_seconds(text, at, rate);
-      r.text(cell.x + 6 + 7 * cell_w, ty, text.c_str(), sel ? Color::SelText : (has_sel ? Color::Text : Color::TextDim));
-    }
-  }
-  if (fx_only && valid) {
-    // OS-AUDIT-15: the FX page. FILTER's three rows on the left under its caption, COMPRESSOR's six on the right; the history under the filter's rows.
-    const int top = ry + f.row_pitch + 8;
-    for (unsigned row = 0; row < kFxCount; ++row) {
-      const bool comp = row >= kFxThreshold;
-      const unsigned idx = comp ? row - kFxThreshold : row;
-      const Rect cell = {kLaneX + (comp ? 392 : 0), top + static_cast<int>(idx + 1u) * f.row_pitch, 376, f.row_pitch};
-      if (hidden(cell)) {
-        continue;
+      const char* keys[4] = {"START", "END", "SELECTION", "UNDO"};
+      core::FixedString<16> vals[4];
+      Color cols[4] = {Color::Text, Color::Text, Color::Text, Color::Text};
+      append_seconds(vals[0], has_sel ? st.a : 0u, rate);
+      append_seconds(vals[1], has_sel ? st.b : frames, rate);
+      append_seconds(vals[2], has_sel ? st.b - st.a : frames, rate);
+      append_uint(vals[3], model.samples != nullptr ? model.samples->undo_depth(slot) : 0u);
+      const char* vptrs[4] = {vals[0].c_str(), vals[1].c_str(), vals[2].c_str(), vals[3].c_str()};
+      if (!hidden({kLaneX, 204, kLaneW, 20})) {
+        draw_info_items(r, 204, 4, keys, vptrs, cols);
       }
-      const bool sel = st.fx_sel == row;
-      if (sel) {
-        r.highlight_row(cell);
+    }
+    if (!hidden({kLaneX, 221, kLaneW, 1})) {
+      r.panel({kLaneX, 221, kLaneW, 1}, Color::Empty);
+    }
+    if (!hidden({366, 233, 1, 196})) {
+      r.panel({366, 233, 1, 196}, Color::Empty);
+    }
+    if (fx_only && valid) {
+      // OS-AUDIT-15: the FX page. FILTER's rows on the left under its caption, COMPRESSOR's six on the right; the
+      // selected row is the Sel plate with the Accent bar; the value is right-aligned.
+      const int cell_h = t.geometry(Face::Data).cell_h;
+      const int ty_off = (f.row_pitch - cell_h) / 2;
+      if (!hidden({kLaneX, 236, 342, f.row_pitch})) {
+        r.text(kLaneX + 8, 236 + ty_off, "F1  FILTER", Color::Instr, Face::Data);
       }
-      const int ty = cell.y + (f.row_pitch - cell_h) / 2;
-      r.text(cell.x + 6, ty, kFxParams[row].name, sel ? Color::SelText : Color::TextDim);
-      core::FixedString<40> text;
-      fx_value_text(text, row, st.fx[row]);
-      r.text(cell.x + 6 + 11 * cell_w, ty, text.c_str(), sel ? Color::SelText : Color::Text);
+      if (!hidden({376, 236, 412, f.row_pitch})) {
+        r.text(376 + 10, 236 + ty_off, "F2  COMPRESSOR", Color::Fx, Face::Data);
+      }
+      for (unsigned row = 0; row < kFxCount; ++row) {
+        const bool comp = row >= kFxThreshold;
+        const unsigned idx = comp ? row - kFxThreshold : row;
+        const Rect cell = {kLaneX + (comp ? 364 : 0), 272 + static_cast<int>(idx) * f.row_pitch, comp ? 412 : 342, f.row_pitch};
+        if (hidden(cell)) {
+          continue;
+        }
+        const bool sel = st.fx_sel == row;
+        if (sel) {
+          r.highlight_row(cell);
+          r.panel({cell.x, cell.y, 4, cell.h}, Color::Accent);
+        }
+        r.text(cell.x + 10, cell.y + ty_off, kFxParams[row].name, sel ? Color::SelText : Color::TextDim);
+        core::FixedString<40> text;
+        fx_value_text(text, row, st.fx[row]);
+        r.text(cell.x + cell.w - 10 - r.text_width(text.c_str(), Face::Data), cell.y + ty_off, text.c_str(), sel ? Color::SelText : Color::Text);
+      }
+      if (!hidden({kLaneX, 384, 342, f.row_pitch})) {
+        r.text(kLaneX + 10, 384 + ty_off, has_sel ? "APPLY TO SELECTION" : "APPLY TO ALL", Color::TextDim, Face::Label);
+      }
+      if (!hidden({kLaneX, 408, 342, f.row_pitch})) {
+        core::FixedString<64> hist;
+        hist.assign("UNDO ");
+        append_uint(hist, model.samples != nullptr ? model.samples->undo_depth(slot) : 0u);
+        hist.append("  REDO ");
+        append_uint(hist, model.samples != nullptr ? model.samples->redo_depth(slot) : 0u);
+        if (model.samples != nullptr) {
+          hist.append("   ");
+          append_free_kb(hist, model.samples->free_samples());
+        }
+        r.text(kLaneX + 10, 408 + ty_off, hist.c_str(), Color::Text, Face::Label);
+      }
+      if (!hidden({kLaneX, 424, 342, 14})) {  // the text's own box
+        r.text(kLaneX + 10, 424, "F7 plays the current sample", Color::TextDim, Face::Label);
+      }
     }
-    for (unsigned c = 0; c < 2; ++c) {
-      const char* cap = c == 0u ? "FILTER" : "COMPRESSOR";
-      r.text(kLaneX + static_cast<int>(c) * 392 + 6, top + (f.row_pitch - cell_h) / 2, cap, Color::Accent);
+    if (plug) {
+      draw_plug_page(model, st, valid, r, f, covered);
     }
-    core::FixedString<80> hist;
-    hist.assign("UNDO ");
-    append_uint(hist, model.samples != nullptr ? model.samples->undo_depth(slot) : 0u);
-    hist.append("  REDO ");
-    append_uint(hist, model.samples != nullptr ? model.samples->redo_depth(slot) : 0u);
-    r.text(kLaneX + 6, top + 5 * f.row_pitch + (f.row_pitch - cell_h) / 2, hist.c_str(), Color::Text);
-    if (model.samples != nullptr) {
-      core::FixedString<80> room;
-      append_free_kb(room, model.samples->free_samples());
-      r.text(kLaneX + 6, top + 6 * f.row_pitch + (f.row_pitch - cell_h) / 2, room.c_str(), Color::Text);
-    }
-  }
-  if (plug) {
-    draw_plug_page(model, st, valid, r, f, covered, ry + f.row_pitch + 8);
-  }
-  if (!fx && valid && !hidden({kLaneX, ry + f.row_pitch + 8, kLaneW, f.row_pitch})) {
-    core::FixedString<80> text;
-    text.assign("AMP ");
-    append_uint(text, st.amp);
-    text.append("%     SELECTED ");
-    append_seconds(text, has_sel ? st.b - st.a : frames, rate);
-    text.append("     UNDO ");
-    append_uint(text, model.samples != nullptr ? model.samples->undo_depth(slot) : 0u);
-    text.append("  REDO ");
-    append_uint(text, model.samples != nullptr ? model.samples->redo_depth(slot) : 0u);
-    if (model.samples != nullptr) {  // OS-AUDIT-A3 (E-EDIT-08): what is left of the sample memory, for the next effect or paste
-      text.append("     ");
-      append_free_kb(text, model.samples->free_samples());
-    }
-    r.text(kLaneX + 6, ry + f.row_pitch + 8 + (f.row_pitch - cell_h) / 2, text.c_str(), Color::Text);
-  }
-
-  // OS-AMG1: the AMIGA conversion's keys and its 8-bit option (a line of its own: the info line is full).
-  if (!fx && valid && !hidden({kLaneX, ry + 2 * f.row_pitch + 14, kLaneW, f.row_pitch})) {
-    core::FixedString<96> text;
-    text.assign("AMIGA   Shift+F1: 8287 HZ   Shift+F2: 16574 HZ   Shift+F3: 8-BIT ");
-    text.append(st.q8 ? "ON" : "OFF");
-    r.text(kLaneX + 6, ry + 2 * f.row_pitch + 14 + (f.row_pitch - cell_h) / 2, text.c_str(), Color::TextDim);
   }
 
   if (!hidden(f.info)) {
@@ -604,10 +693,10 @@ void SampleEditScreen::render(const Model& model, const ViewState& view, Rendere
     } else {
       left.assign("selection: ");
       append_uint(left, st.b - st.a);
-      left.append(" frames");
+      left.append(" fr");
     }
     draw_info_line(r, f, left.c_str(),
-                   plug ? "up / down: row   left / right: list, values   encoder: plugin or value" : (fx ? "up / down: row   encoder: value (shift: coarse)   Sample edit: next page" : "left / right: edge   up / down: zoom   shift + up / down: AMP %"));
+                   plug ? "left: list   right: values   up/down: row   encoder: edit" : (fx ? "up/down: row   encoder: value   Sample edit: next page" : "left/right: edge   up/down: zoom   encoder: move   delete: all"));
   }
   if (!hidden(f.keys) && !view.overlay_keys()) {
     const char* const* plain = plug ? (st.running ? kSampleEditPlugBusySoftKeys : kSampleEditPlugSoftKeys)

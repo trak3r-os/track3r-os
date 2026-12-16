@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The pads' mode list (OS-UXF-PAT 7): the six modes a key picks, opened by Shift + F2 PADS on the Pattern screen. The keys are the choice (F1..F6 = padmode.pick, F8 BACK), so there is no cursor.
+// The pads' mode list (OS-UXF-PAT 7): the six modes a key picks, opened by Shift + F1 PADS (OS-PADKEYS) on the Pattern screen. The keys are the choice (F1..F6 = padmode.pick, F8 BACK), so there is no cursor.
 #include <o3os/app/key_prompt.h>
 #include <o3os/app/pad_layer.h>
 #include <o3os/app/screens/overlay.h>
@@ -39,7 +39,7 @@ void PadsPickerOverlay::render(const Model& model, const ViewState& view, ui::Re
   const int right = d.body.x + d.body.w - 2 * m.pad;
   const int pitch = m.row_pitch;
   const int cell = t.geometry(Face::Data).cell_w;
-  r.text(x, ui::caps_y(t, Face::Label, d.body.y, pitch), "What the 48 pads do. Shift + F1 is the octave.", Color::ChromeText, Face::Label);
+  r.text(x, ui::caps_y(t, Face::Label, d.body.y, pitch), "What the 48 pads do. Shift + F2 / F3: octave.", Color::ChromeText, Face::Label);
   for (int k = 0; k < kPickRows; ++k) {
     const int y = d.body.y + (1 + k) * pitch;
     const char key[3] = {'F', static_cast<char>('1' + k), '\0'};

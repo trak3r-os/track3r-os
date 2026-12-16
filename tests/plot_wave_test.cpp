@@ -497,6 +497,9 @@ TEST_CASE("plot wave marks: the worst case stays inside kWaveMarksMaxWords, and 
   m.loop_end = 50000;
   m.has_playhead = true;
   m.playhead = 25000;
+  m.has_live = true;
+  m.live_begin = 20000;
+  m.live_end = 40000;
   m.slice_count = kWaveMaxSlices;
   for (unsigned i = 0; i < kWaveMaxSlices; ++i) {
     m.slices[i] = i * 1800u;

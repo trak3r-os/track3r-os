@@ -60,8 +60,11 @@ R2 | Shift+F5 (learn.follow 0) | Learn | bound key changes nothing and says noth
 # OS-QAFIX-16: TextEntry F6 (automatic name) is for the Save As target only (text_actions.cpp text_auto); on other targets it correctly does nothing.
 R2 | F6 (text.auto 0) | TextEntry | bound key changes nothing and says nothing | OS-QAFIX-16
 R2 | Shift+F6 (text.auto 0) | TextEntry | bound key changes nothing and says nothing | OS-QAFIX-16
-# OS-PADOCT: Shift+F1 on the Pattern pads cycles the note-entry octave. It is an editing aid like the held-Note OCTAVE row, not a sound parameter: it changes no step and no sound, and an undo unit per press would only bury the real edits. The octave is saved with the project as before (OS-PERSIST2), which is why rule 1 sees it.
-R1 | pads.octave | Pattern tap F1 +Shift [demo] | document changed with no question and no undo unit | OS-PADOCT
+# OS-PADOCT, OS-PADKEYS: Shift+F2 / F3 (pads.octave) on the Pattern pads move the note-entry octave, Shift+F4 (pads.root) the root and Shift+F5 (pads.scale) the scale. They are editing aids like the held-Note panel's rows, not sound parameters: they change no step and no sound, and an undo unit per press would only bury the real edits. The settings are saved with the project as before (OS-PERSIST2), which is why rule 1 sees them.
+R1 | pads.octave -1 | Pattern tap F2 +Shift [demo] | document changed with no question and no undo unit | OS-PADKEYS
+R1 | pads.octave 1 | Pattern tap F3 +Shift [demo] | document changed with no question and no undo unit | OS-PADKEYS
+R1 | pads.root | Pattern tap F4 +Shift [demo] | document changed with no question and no undo unit | OS-PADKEYS
+R1 | pads.scale | Pattern tap F5 +Shift [demo] | document changed with no question and no undo unit | OS-PADKEYS
 # OS-MIDIREC S1b: Shift+F8 has no Shift binding, so the resolver's modifier fallback runs plain F8 BACK (core/binding.cpp: holding a modifier must not kill a plain binding) while spec 3.4's Shift row shows "-" at F8.
 R2 | Shift+F8 (events.back 0) | Events | bound key acts or says something and the key row shows no label | OS-MIDIREC
 # OS-MIDIREC S1c: the same fallback on F1 FILTER and F5 PREVIEW, which act since S1c, while the Shift row shows "-" there.

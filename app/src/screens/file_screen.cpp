@@ -240,7 +240,7 @@ void FileScreen::render(const Model& model, const ViewState& view, Renderer& r, 
   const int cell_h = t.geometry(Face::Data).cell_h;
   const int visible = exp ? length : (length - fv.top() < kRows ? length - fv.top() : kRows);
   const int cursor_slot = exp ? static_cast<int>(view.xport.row) : fv.pos() - fv.top();
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const auto row_y = [&](int i) { return f.pane.y + i * f.row_pitch; };
   const auto cell_y = [&](int i) { return row_y(i) + l.grid.cell_dy; };
   const bool scanning = scan != nullptr && scan->state() == DirScan::State::Scanning;

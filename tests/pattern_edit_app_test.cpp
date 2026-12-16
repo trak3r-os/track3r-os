@@ -130,9 +130,9 @@ struct Rig {
     release(Button::Shift);
     pass(1);
   }
-  // OS-UXF-PAT 7: the pads' modes are the PADS picker's (Shift + F2, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); `old` is the former Shift key of the mode (F2 NOTES .. F7 VU).
+  // OS-UXF-PAT 7: the pads' modes are the PADS picker's (Shift + F1, OS-PADKEYS, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); `old` is the former Shift key of the mode (F2 NOTES .. F7 VU).
   void pad_mode(Button old) {
-    shift_tap(Button::F2);
+    shift_tap(Button::F1);
     tap(static_cast<Button>(static_cast<unsigned>(old) - 1u));
   }
   void pad(unsigned index) {
@@ -1364,7 +1364,7 @@ TEST_CASE("pattern edit: F1, F2, F3: a tap of any toggles its chooser (OS-UXF-PA
   rig.pass(1);
   CHECK(rig.state().overlay == OverlayId::LengthChooser);
   rig.tap(Button::F8);
-  // Shift + F3 is the pads' mode key now (OS-PADS-A, OS-PADOCT), and a held Shift does not open a chooser.
+  // Shift + F1 opens the PADS picker (OS-PADKEYS; PIANO through pad_mode), and a held Shift does not open a chooser.
   rig.go(0);
   rig.pad_mode(Button::F3);
   CHECK(rig.state().overlay == OverlayId::None);

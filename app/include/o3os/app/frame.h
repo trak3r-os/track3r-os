@@ -71,4 +71,12 @@ constexpr bool rect_inside(const ui::Rect& inner, const ui::Rect& outer) noexcep
   return covers(outer, inner.x, inner.y, inner.w, inner.h);
 }
 
+// `covers(covered, rect)` behind ONE out-of-line body (chrome.cpp): the `hidden` test of the screens' render functions. A lambda per function was
+// a 72-byte copy each (28 of them, OS-REL146); this struct is a reference and the call. Same result as `covers`.
+bool rect_hidden(const ui::Rect& covered, const ui::Rect& rect) noexcept;
+struct Hidden {
+  const ui::Rect& covered;
+  bool operator()(const ui::Rect& rect) const noexcept { return rect_hidden(covered, rect); }
+};
+
 }  // namespace o3os::app

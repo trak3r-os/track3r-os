@@ -29,6 +29,9 @@ struct FixedStringAccess;
 template <std::size_t N>
 class FixedString {
  public:
+  // Empty: only the terminator and the length are written (OS-REL146: `= {}` on the whole buffer cost a memset or a run of stores at every
+  // declaration, hundreds of them). Nothing reads the bytes past the terminator: c_str() stops at it and every writer keeps len_ and the NUL.
+  FixedString() noexcept : len_(0) { buf_[0] = '\0'; }
   static constexpr std::size_t capacity() noexcept { return N; }
   std::size_t size() const noexcept { return len_; }
   bool empty() const noexcept { return len_ == 0; }
@@ -54,8 +57,8 @@ class FixedString {
 
  private:
   friend struct detail::FixedStringAccess;
-  char buf_[N + 1] = {};
-  std::size_t len_ = 0;
+  char buf_[N + 1];
+  std::size_t len_;
 };
 
 namespace detail {

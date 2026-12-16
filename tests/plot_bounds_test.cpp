@@ -98,6 +98,9 @@ TEST_CASE("plot bounds: the wave marks, every mark on, distinct tokens: exactly 
   m.loop_end = 50000;
   m.has_playhead = true;
   m.playhead = 25000;
+  m.has_live = true;  // the LIVE interval of OS-WAVEPOS: a tint and two edges
+  m.live_begin = 20000;
+  m.live_end = 40000;
   m.slice_count = kWaveMaxSlices;
   for (unsigned i = 0; i < kWaveMaxSlices; ++i) {
     m.slices[i] = i * 1800u;

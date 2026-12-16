@@ -40,32 +40,9 @@ bool collapse(ViewState& view) noexcept {
   return was;
 }
 
-// The Shift row for each octave of the pads (OS-PADOCT): kPatternShiftKeys with F1 saying the octave in force, "C0".."C9" (the C the lowest NOTES pad starts on; the same number as the held-Note OCTAVE row).
-// Built at compile time: 10 rows of 8 pointers, no run-time buffer to keep in step with the view.
-constexpr const char* kOctaveLabels[kEntryOctaves] = {"C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"};
-struct OctaveRows {
-  const char* row[kEntryOctaves][8];
-};
-constexpr OctaveRows make_octave_rows() noexcept {
-  OctaveRows t{};
-  for (unsigned o = 0; o < kEntryOctaves; ++o) {
-    t.row[o][0] = kOctaveLabels[o];
-    for (unsigned k = 1; k < 8u; ++k) {
-      t.row[o][k] = kPatternShiftKeys[k];
-    }
-  }
-  return t;
-}
-constexpr OctaveRows kOctaveRows = make_octave_rows();
-
 }  // namespace
 
 ModeTable PatternScreen::modes() const noexcept { return ModeTable{kModes, kPatternModes}; }
-
-const char* const* PatternScreen::shift_row(const ViewState& view) const noexcept {
-  const unsigned o = view.edit.entry.octave;
-  return kOctaveRows.row[o < kEntryOctaves ? o : kEntryOctaves - 1u];
-}
 
 Context PatternScreen::field_context(const Model&, const ViewState& view) const noexcept {
   switch (view.pattern.column()) {

@@ -39,7 +39,7 @@
   {"keys": ["f1"], "gap": 0.6},
   {"wait": 0.6},
   {"state": {"screen": "RECORD"}, "ne": {"msg": "~^(UNDO_IN_PROGRESS|NO_LAYER)"}, "soft": true},
-  {"shot": "loop_overdub", "non_blank": true, "note": "header REVIEW - LOOP 2 BARS - OVERDUB, card OVERDUB: LAYERING, F1 lit"},
+  {"shot": "loop_overdub", "non_blank": true, "note": "header REVIEW - LOOP 2 BARS - OVERDUB, card badge OVERDUB, F1 lit"},
   {"wait": 8.5, "note": "a little more than two passes of the loop (4 s each at 120 BPM): every frame is written at least once"},
   {"keys": ["f1"], "gap": 0.6, "note": "OVERDUB off: the input and the feedback ramp out over 32 frames, no click"},
   {"say": "by ear: the layer plays from the next pass exactly on the layer under it (both carry the same lag: this is a layer on a layer, not against the bars, which is L4), no click where it began or ended"},

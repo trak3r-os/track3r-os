@@ -40,6 +40,10 @@ TEST_CASE("wave math: a point names the frame floor(point * frames / 65535), the
   CHECK(frame_to_point(441000, 441000) == 65535u);
   CHECK(frame_to_point(500000, 441000) == 65535u);   // past the end: the end
   CHECK(frame_to_point(10, 0) == 0u);
+  // The LIVE readout of the Params screen (a frame of a long sample as a point): frame * 65535 is above 2^32 from frame 65538 on, and must not wrap.
+  CHECK(frame_to_point(65538, 131076) == 32768u);
+  CHECK(frame_to_point(220500, 441000) == 32768u);
+  CHECK(frame_to_point(4000000, 5000000) == 52428u);
   // Back and forth: within one unit's width of frames.
   Lcg g;
   for (int i = 0; i < 2000; ++i) {

@@ -196,7 +196,7 @@ void SongScreen::render(const Model& model, const ViewState& view, Renderer& r, 
   const int visible = !lists ? 0 : (length - sv.top() < kRows ? length - sv.top() : kRows);
   const int slot = sv.pos() - sv.top();
   const int cursor_slot = slot < 0 ? 0 : (slot >= kRows ? kRows - 1 : slot);  // inside the window whatever the view says
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const auto row_y = [&](int i) { return f.pane.y + i * f.row_pitch; };
   const auto cell_y = [&](int i) { return row_y(i) + l.grid.cell_dy; };
 

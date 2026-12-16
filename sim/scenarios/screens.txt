@@ -41,19 +41,19 @@ snap pattern_rec_live
 assert state playing=1 seq=1 play_step=3
 playhead stop
 
-# The pads' mode keys (OS-PADS-A, OS-PADOCT, OS-UXF-PAT 7): Shift held shows the Shift row (F1 says the octave, "C3"; F2 says PADS); Shift + F2 opens the PADS picker and its F4 leaves TRACKS fixed
-# (the info line says it), Shift + F2 and its F1 put NOTES back. They do not jump: the quarter jumps (Shift + F1..F5) are the Song list's and the Navigator's now.
-# (Shift + F1 moves the octave up: the last block of this file, so that the octave stays C3 for the shots between.)
+# The pads' mode keys (OS-PADS-A, OS-PADOCT, OS-UXF-PAT 7, OS-PADKEYS): Shift held shows the Shift row (PADS, OCT -, OCT +, KEY, SCALE, REDO); Shift + F1 opens the PADS picker and its F4 leaves TRACKS fixed
+# (the info line says it), Shift + F1 and its F1 put NOTES back. They do not jump: the quarter jumps (Shift + F1..F5) are the Song list's and the Navigator's now.
+# (Shift + F3 moves the octave up: the last block of this file, so that the octave stays 3 for the shots between.)
 press shift
 wait 20
 snap pattern_picker
-tap f2
+tap f1
 release shift
 tap f4
 snap pattern_picker_tracks
 snap pattern_pads_tracks
 press shift
-tap f2
+tap f1
 release shift
 tap f1
 snap pattern_pads_notes
@@ -158,7 +158,7 @@ tap sampleedit
 snap not_available
 
 # A Shift held down across screen changes is still held afterwards: Shift + Song, then Shift + F2 jumps in the song (a quarter,
-# not the F2 label), and back on the pattern the same key jumps there.
+# not the F2 label), and back on the pattern Shift is still held (F6 is blank there: OS-PADKEYS moved the octave keys onto F2 and F3, which write the strip).
 wait 2100
 press shift
 tap song
@@ -168,7 +168,7 @@ snap shift_song_quarter
 release shift
 tap pattern
 press shift
-tap f2
+tap f6
 snap shift_pattern_quarter
 release shift
 
@@ -234,10 +234,10 @@ press shift
 snap shift_modules
 release shift
 
-# OS-PADOCT: Shift + F1 on Pattern moves the note-entry octave up (the key reads C4, the scale of the info line follows); the mode stays. Last, because the octave stays.
+# OS-PADKEYS: Shift + F3 (OCT +) on Pattern moves the note-entry octave up (the strip says OCTAVE 4, the root of the info line follows); the mode stays. Last, because the octave stays.
 tap pattern
 press shift
-tap f1
+tap f3
 wait 20
 snap pattern_picker_octave
 release shift

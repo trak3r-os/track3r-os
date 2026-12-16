@@ -130,6 +130,7 @@ void EventsOverlay::render(const Model& model, const ViewState& view, ui::Render
   const int x0 = 2 * m.pad;
   const int cell = t.geometry(Face::Data).cell_w;
   const int y0 = cover.y;
+  const int body_y = y0 + m.header_h;  // the grid's first row: the scope line sits in the header band (header_h tall, not a row pitch), the rest on the grid's own row lines
   const bool multi = view.events.scope.multi_track();
 
   const model::Pattern* pat = events_pattern(model, view);
@@ -160,7 +161,7 @@ void EventsOverlay::render(const Model& model, const ViewState& view, ui::Render
     (void)append_uint(line, total);
     line.append(" EVENTS  ");
     line.append(view.events.filter == ev::Filter::All ? "ALL" : (view.events.filter == ev::Filter::Notes ? "NOTES" : "CC"));
-    const int y = ui::caps_y(t, Face::Data, y0, pitch);
+    const int y = ui::caps_y(t, Face::Data, y0, m.header_h);
     r.text(x0, y, line.c_str(), Color::Text, Face::Data);
     core::FixedString<8> pos;
     (void)append_uint(pos, view.events.cursor < total ? view.events.cursor + 1u : 0u);
@@ -171,7 +172,7 @@ void EventsOverlay::render(const Model& model, const ViewState& view, ui::Render
 
   // Row 1: the column captions.
   {
-    const int y = ui::caps_y(t, Face::Data, y0 + pitch, pitch);
+    const int y = ui::caps_y(t, Face::Data, body_y, pitch);
     const Color dim = Color::TextDim;
     r.text(x0 + kColTime * cell, y, "TIME", dim, Face::Data);
     if (multi) {
@@ -189,7 +190,7 @@ void EventsOverlay::render(const Model& model, const ViewState& view, ui::Render
   }
 
   if (n == 0u) {
-    const int y = ui::caps_y(t, Face::Data, y0 + 2 * pitch, pitch);
+    const int y = ui::caps_y(t, Face::Data, body_y + pitch, pitch);
     r.text(x0, y, "NO EVENTS: INSERT ADDS ONE", Color::TextDim, Face::Data);
     return;
   }
@@ -201,7 +202,7 @@ void EventsOverlay::render(const Model& model, const ViewState& view, ui::Render
   const int play = play_row(view.play, view.edit.pattern);
   for (std::uint32_t i = 0; i < n; ++i) {
     const ev::Row& row = rows[i];
-    const int ry = y0 + (2 + static_cast<int>(i)) * pitch;
+    const int ry = body_y + (1 + static_cast<int>(i)) * pitch;
     const bool cursor = view.events.top + i == view.events.cursor;
     const Color ink = !row.midi ? Color::TextDim : (cursor ? Color::SelText : Color::Text);
     if (cursor) {

@@ -15,17 +15,17 @@ The release file is an Intel HEX image under a `.ptf` name, which is what the Tr
 
 > **Unofficial, at your own risk.** track3r-os is community firmware. It is not affiliated with or endorsed by Polyend. Installing it replaces the firmware in your unit. The bootloader that flashes it is separate from the firmware and is not touched by an update (`docs/hw/tracker-hardware-notes.md`, section 3), but nothing here is a guarantee. Read the whole page first.
 
-**Current release: v1.4.5** ([release notes](../release/v1.4.5.md)). The install steps below are the ones that worked for earlier releases.
+**Current release: v1.4.6** ([release notes](../release/v1.4.6.md)). The install steps below are the ones that worked for earlier releases.
 
 This page says what is established by observation on the maintainer's unit and by the repository's own tests. Where a step has had little testing, do it only if you accept that risk and have a way back (see [Going back](#going-back-to-the-official-firmware)).
 
 ## What a release contains
 
-A release (GitHub, "Releases") has four files (v1.4.5):
+A release (GitHub, "Releases") has four files (v1.4.6):
 
-- `track3r-os-v1.4.5.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
-- `track3r-os-v1.4.5-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the twenty-four Sample Editor plugins (`.ptfx`, which go in `Effects/`).
-- `track3r-os-v1.4.5-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
+- `track3r-os-v1.4.6.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
+- `track3r-os-v1.4.6-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the twenty-four Sample Editor plugins (`.ptfx`, which go in `Effects/`).
+- `track3r-os-v1.4.6-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
 - `SHA256SUMS`: the checksums of the three files. Check your download before using it: `sha256sum -c SHA256SUMS`. The release notes also give the CRC-32 that `o3console.py --update --crc` asks for.
 
 **Unzip both zips at the root of the card.** The zips are optional for the firmware to run, but two kinds of file in them matter: the instrument modules (a project that uses the TB-303, Chip, FM or SID says **MODULE NOT ON THE CARD** without its file in `modules/instruments/`) and the importer: module import runs from `modules/importers/tracker.tmod`, and without it IMPORT of a MOD, S3M or OctaMED file says **NO IMPORTER** and changes nothing (your open project stays loaded). Keep these files on the card. Each zip's `README.txt` says what goes where.
@@ -95,7 +95,7 @@ A unit that already runs a track3r-os with the update dialog can also install a 
 
 The bootloader is separate from the application, so a broken or unwanted application does not remove the recovery path. The way back that has been proven on the unit is the hidden reset button with a single good `.ptf` in `Firmware/`.
 
-**Going back from v1.4.5, v1.4.4, v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
+**Going back from v1.4.6, v1.4.5, v1.4.4, v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
 
 **The official firmware** can be installed from the Update screen too: put the `PolyendTracker_<version>.ptf` into `Firmware/`, pick it in Config > INFO > `F8`, and confirm the PAD question (the official file is not padded to 4 KiB either), then INSTALL. The unit only checks that the file is well formed and carries the right flash configuration field; it does not judge the program inside, so the screen installs any such image. If the unit does not start afterwards, the hidden reset button with the one good `.ptf` alone in `Firmware/` is the certain way back. New Community OS behaviour (OS-BUG-UPDFOREIGN).
 
@@ -455,8 +455,9 @@ On Pattern, STEP lets you enter notes at the cursor while the pattern plays. LIV
 | Pads | What they do on Pattern | Ref |
 |---|---|---|
 | the 48 pads, mode NOTES (the default) | preview the sound in WATCH; write a note at the cursor in STEP | QA-PAT-006 |
-| `Shift` + `F1` | the pads' octave: the lowest C of the pads goes up one octave, C9 goes back to C0. The key shows the octave, and the octave is saved with the project. New Community OS behaviour. | QA-PAT-313 |
-| `Shift` + `F2` | PADS: open the list of pad modes. In the list `F1` NOTES, `F2` PIANO, `F3` ISO, `F4` TRACKS, `F5` PATS, `F6` VU, `F8` BACK | QA-PAT-314, QA-PAT-529 |
+| `Shift` + `F1` | PADS: open the list of pad modes. In the list `F1` NOTES, `F2` PIANO, `F3` ISO, `F4` TRACKS, `F5` PATS, `F6` VU, `F8` BACK | QA-PAT-314, QA-PAT-529 |
+| `Shift` + `F2` / `F3` | OCT - / OCT +: the lowest C of the pads goes down or up one octave and stops at C0 and C9. The octave is saved with the project. New Community OS behaviour. | QA-PAT-313 |
+| `Shift` + `F4` / `F5` | KEY / SCALE: the root goes up a semitone (B back to C), the scale to the next of the 39 (the last back to the first). The strip names what you chose. New Community OS behaviour. | QA-PAT-551, QA-PAT-552 |
 | `Shift` + `F8` | redoes | QA-PAT-314 |
 | `Shift` held alone | the pads show the TRACKS layer while you hold it: each column is a track, with rows for track, mute, mute mode and solo. New Community OS behaviour. | - |
 
@@ -1138,7 +1139,7 @@ A scene is a snapshot of the twelve slots: the effect, the chosen row and the th
 
 ## Try it
 
-1. Press `Perform`. If the strip says **PAGE DJ**, press `Perform` again until the slots come up (their strip shows **TRACKS**, not a page). All 12 slots read **OFF** and no track is on.
+1. Press `Perform`. If the strip shows the **DJ** chip, press `Perform` again until the slots come up (their strip shows the **SLOTS** chip and **TRACKS**, not DJ). All 12 slots read **OFF** and no track is on.
 2. Hold `Shift` and press pad 1 and pad 2. Release `Shift`. **T1** and **T2** read **ON**.
 
    (Picture: Perform, SLOTS page: T1 and T2 are ON; the track boxes at the bottom show it.)
@@ -1163,10 +1164,10 @@ A scene is a snapshot of the twelve slots: the effect, the chosen row and the th
 
 | Area | What it shows |
 |---|---|
-| Status line | **PERFORM**, the transport, **TRACKS** with the number of tracks that are on, and **EDIT** while EDIT is on. |
-| Header | The caption **SLOTS** and a hint: whether LATCH keeps the row after you let go. |
+| Status line | **PERFORM**, the transport, the **SLOTS** page chip, **TRACKS** with the number of tracks that are on, **LATCH** while it is on and **EDIT** while EDIT is on. |
+| Header | The contextual band: the **FX** in force with their values and the scene in force; while a pad is held, **HELD** with the slot, its LIVE value and what the release loads back (**RELEASE**); in EDIT, the **EDIT** slot with its saved value; with no track on, **NO TRACKS** and how to select them; with `Shift`, the TRACKS layer's rows. |
 | Main area | 12 slot columns: the slot's number, its effect, and four cells, **OFF** and three values. Under them, the boxes **T1** to **T12**. A box shows **ON**, **OFF** or **MUTED**; a track on another pattern shows that pattern (**07**), and one that waits to change shows **>07**, blinking. |
-| Info line | In EDIT it names the slot. With no track on it tells you to hold `Shift` and use the top row of pads. |
+| Info line | What the keys and pads do now: EDIT's arrows and copy, the TRACKS rows under `Shift`, or `Shift` + top pads when no track is on. |
 | Key row | `F1` to `F3` are the scenes (dim while empty). `F4` to `F8` are in the keys table below. |
 | Marks under the keys | The scene in force, the rate you hold, LATCH on, and NEXT PAT while it waits. |
 | Shift row | **STORE 1**, **STORE 2**, **STORE 3**, then **PICK -**, **PICK +**, **TRK PAT**, **TRK NEXT** and **TRK SONG**. |
@@ -1321,7 +1322,7 @@ The DJ page turns the pattern that plays into something you mix by hand. You put
 
 ## What it is for
 
-Use the DJ page to play a set from one pattern after another: drums on A and a melody on B, a filter sweep into the next pattern, a stutter at the end of a bar. Press `Perform` to open [Perform](perform.md); it opens on the page you left it on, so the strip may already say **PAGE DJ**. If it shows the slots, press `Perform` again. The next press after the DJ page goes back to the slots.
+Use the DJ page to play a set from one pattern after another: drums on A and a melody on B, a filter sweep into the next pattern, a stutter at the end of a bar. Press `Perform` to open [Perform](perform.md); it opens on the page you left it on, so the strip may already show the **DJ** chip. If it shows the slots, press `Perform` again. The next press after the DJ page goes back to the slots.
 
 ## How it works
 
@@ -1367,11 +1368,11 @@ Pressing `Perform`, or any other screen button, ends every effect of this page a
 
 ## Try it
 
-1. Press `Perform`. If the strip does not say **PAGE DJ**, press `Perform` again. The strip says **PAGE DJ**, the twelve track boxes read **THRU**, and the fader is in the middle.
+1. Press `Perform`. If the strip does not show the **DJ** chip, press `Perform` again. The strip shows **DJ**, the pattern row shows the twelve pattern numbers of the bank (**NOW** on the pattern that plays), both group zones read **NONE** with **70%** each, and the fader is in the middle.
 2. Hold `Shift` and tap pads 1 and 2 once, and pads 5 and 6 twice. Release `Shift`. Tracks 1 and 2 are group **A**, tracks 5 and 6 are group **B**.
-3. Tap pad 48, the last pad of the bottom row. The fader jumps to the end of B, and the gains read `A 0%  B 100%`: group A is silent.
+3. Tap pad 48, the last pad of the bottom row. The fader jumps to the end of B, and the big percentages of the two zones read **0%** in A and **100%** in B: group A is silent.
 
-   (Picture: Perform, DJ page: the fader is at the B end, so the gains read A 0% and B 100%.)
+   (Picture: Perform, DJ page: the fader is at the B end, so zone A reads 0% and zone B reads 100%.)
 
 4. Press `F8` (**RESET**). The fader goes back to the middle, and the groups stay.
 5. Hold `F4` (**FILTER**) and turn the encoder right three clicks. The filter row reads **FILTER HP 30**.
@@ -1379,25 +1380,25 @@ Pressing `Perform`, or any other screen button, ends every effect of this page a
    (Picture: Perform, DJ page: the filter row reads FILTER HP 30 with the knob right of the middle, and F4 is marked.)
 
 6. Let go of `F4`. The filter springs back and the row reads **FILTER OFF**.
-7. Hold pad 15 and pad 24. A line under the gains reads `A  REP 1/16` and `B  REP 1/4`. Let go and both end.
+7. Hold pad 15 and pad 24. The cell **1/16** in the A half of the row-2 pads and the cell **1/4** in the B half light up, in the colour of their group. Let go and both end.
 
-   (Picture: Perform, DJ page: while two REP pads are held, the line under the gains names A REP 1/16 and B REP 1/4.)
+   (Picture: Perform, DJ page: while two REP pads are held, the cells 1/16 of A and 1/4 of B are lit.)
 
 With the pattern playing, you hear the filter close and open, and the stutters on tracks 1 and 2 and on tracks 5 and 6.
 
 ## The screen at a glance
 
-(Picture: Perform, DJ page at rest: twelve THRU track boxes, the pattern row, the gains, the filter and kill rows and the crossfader.)
+(Picture: Perform, DJ page at rest: pattern row, group zones with gains, row-2 pad cells, kill and filter rows, crossfader.)
 
 | Area | What it shows |
 |---|---|
-| Status line | **PERFORM**, the transport, **PAGE DJ**, the curve (**SMOOTH** or **CUT**) and the tempo. |
-| Track boxes | **T1** to **T12** with their group: **THRU**, **A** or **B**. |
-| Pattern row | **NOW**, **NEXT** and **BANK**, and the twelve pattern numbers of the bank. |
-| Group lines | The tracks of each group, the gains of A and B, and a line for the pad effects in force. |
-| Filter and kill rows | **FILTER** with its value and a bar from **LP** to **HP**; **KILL** with **LOW**, **MID** and **HI**. |
-| Tape stop line | While **TAPE STOP** is held, its length above the crossfader (`TAPE STOP 1 BEAT`). |
-| Crossfader | The bar from **A** to **B** with its knob. |
+| Status line | **PERFORM**, the transport, the **DJ** page chip, the tempo (**BPM**), **NUDGE** while an arrow is held, **LATCH** while on, and the encoder's function (**ENC CROSSFADE**, FINE XFADE, FILTER, SCRATCH, TAPE STOP). |
+| Pattern row | The twelve patterns of the bank, one cell for each pad of the first row, with **NOW** and **NEXT** marked. Only while `Shift` is held the same cells show **T1** to **T12** with their group **THRU**, **A** or **B**. |
+| Header | The contextual band: **NOW** and **NEXT** (with the **TRANS** sweep and its progress while one runs), and **BANK**. |
+| Group zones | **A** and **B**, each with its tracks, the gain percentage and the gain bar; an empty group reads **NONE**. Below, the twelve row-2 pads (**REP**, **ECHO**, **CUT** of each group, lit in the group's colour while in force). |
+| Global effects | **KILL** with **LOW**, **MID**, **HI**; **FILTER** with its value and the bar from **LP** to **HP** (the knob follows the value, a sweep included); **TRANS** **HP**/**LP**/**ECHO**; **STOP** **TAPE**. |
+| Tape stop line | While **TAPE STOP** is held, its length in the two spare rows below the crossfader (`TAPE STOP  1 BEAT`). |
+| Crossfader | **CROSSFADE**, **CENTER** or **POS** with the percentage, the curve (**SMOOTH**/**CUT**), and the bar from **A** to **B** with its marks and cursor. |
 | Key row | **BANK -**, **BANK +**, **CURVE**, **FILTER**, **SCR**, **LATCH**, blank, **RESET**. The Shift row is blank.  |
 
 ## More tasks
@@ -1406,7 +1407,7 @@ With the pattern playing, you hear the filter close and open, and the stutters o
 
 Start on the DJ page, with tracks in A and B.
 
-1. Press `F3` (**CURVE**). The chip in the strip reads **CUT**.
+1. Press `F3` (**CURVE**). The label row of the crossfader reads **CUT** at the right, and the key is marked.
 2. Turn the encoder from A to B. A group stays at full level until the last step of the fader.
 
 Press `F3` again for **SMOOTH**.
@@ -1416,7 +1417,7 @@ Press `F3` again for **SMOOTH**.
 Start on the DJ page.
 
 1. Press `F6` (**LATCH**). The strip says **LATCH ON: FILTER AND PAD EFFECTS STAY**.
-2. Tap pad 26 (**KILL MID**). The **KILL** row keeps **MID** lit and reads **LATCHED**.
+2. Tap pad 26 (**KILL MID**). The **MID** box stays lit and the **KILL** label reads **LATCHED**.
 3. Tap pad 26 again to bring the band back.
 
 Both hands are free for the fader and the filter. `F8` (**RESET**) ends every kill and filter and keeps **LATCH**.
@@ -1445,7 +1446,7 @@ Start on the DJ page with the pattern playing.
 Start on the DJ page, playing.
 
 1. Tap a pad of the top row to queue the next pattern, or leave it. With nothing queued, the song's next slot is queued for you, so you need a song that holds the pattern that plays. Without one the strip says **SONG IS EMPTY** or **PATTERN IS NOT IN THE SONG**, and nothing starts.
-2. Tap pad 29 (**TRANS HP**) or pad 30 (**TRANS LP**). The **NEXT** line reads `TRANS HP 8 %` and counts up. Stopped or in the count-in, the strip says **TRANS NEEDS PLAY** or **TRANS NEEDS THE COUNT-IN OVER**.
+2. Tap pad 29 (**TRANS HP**) or pad 30 (**TRANS LP**). A chip in the header reads `TRANS HP 8%` and counts up, with a small bar beside it. Stopped or in the count-in, the strip says **TRANS NEEDS PLAY** or **TRANS NEEDS THE COUNT-IN OVER**.
 3. Wait. When the pattern ends the new one starts and the filter opens at once.
 
 Tap the same pad again to cancel. The queued pattern stays queued. If less than a bar is left, the pattern plays once more first.
@@ -1714,8 +1715,9 @@ Use Sample edit to change a loaded sample: crop, normalize, reverse, fade, chang
 
 | Area | What it shows |
 |---|---|
-| Header | **SELECTION**, and at the right the instrument you are editing (**INSTRUMENT 05 BREAK_A**) with the reminder `pad / Shift+F7/F8: change`. |
-| Main area | The sample, the selection, the **AMP** percentage, the length selected, the undo and redo steps left and how much sample memory is free (for example **4908 KB FREE**, rounded down: the same sample memory as the Sample load card and Config show; new in the Community OS). An effect needs a work buffer as big as the sample. When no buffer set aside earlier is free and big enough, the effect sets a new one aside (at most four), and the figure drops by that much, also when you cancel the effect; a cancelled effect's buffer is used again by the next effect. The buffers are given back when a project loads, on New project with **ALL** and at power-on; New project with **KEEP INSTRUMENTS** keeps them.  |
+| Header | The three pages **SELECTION**, **FX** and **PLUGINS**, the one in view underlined; at the right **SAMPLE EDIT next page** and **SHIFT+F7/F8 instrument**. |
+| Main area | The lane with the **A** / **B** markers, the waveform and the ruler; on the SELECTION page the thumbnail and the cells **A START**, **B END**, **SELECTION**, **AMPLIFY**, then the state row (**ZOOM**, **UNDO**, **REDO**, **FREE**; while an effect runs, the operation and **F8 CANCEL**; with `Shift`, the AMIGA conversion keys). On FX and PLUGINS a shorter lane, the summary row (**START**, **END**, **SELECTION**, **UNDO**) and the two areas: FILTER / COMPRESSOR rows, or the plugin list and its parameters. |
+| Memory note | The free sample memory is shown in the state row (for example **1789 KB**, rounded down: the same sample memory as the Sample load card and Config show; new in the Community OS). An effect needs a work buffer as big as the sample. When no buffer set aside earlier is free and big enough, the effect sets a new one aside (at most four), and the figure drops by that much, also when you cancel the effect; a cancelled effect's buffer is used again by the next effect. The buffers are given back when a project loads, on New project with **ALL** and at power-on; New project with **KEEP INSTRUMENTS** keeps them.  |
 | Info line | The selection in frames, or "no selection". |
 | Strip | Messages, for example **EDIT DC REMOVE** or **NOTHING TO NORMALISE**. |
 | Key row and Shift row | See "Keys on this screen". |
@@ -1992,8 +1994,9 @@ Example: load a file of many single-cycle windows, choose WAVETABLE, hold a pad 
 
 | Area | What it shows |
 |---|---|
-| Header | The pages **WAVE** and **CHOP**, then **MODE** and the play mode, then **SHIFT+F1: CHANGE**. |
-| Main area | The sample, with its points or slices, or the window or grain. |
+| Header | The pages **WAVE** and **CHOP** (or the single **WAVETABLE** / **GRANULAR** page), then the play mode, **SHIFT+F1 mode** and **PLAYBACK next page**. |
+| Main area | The lane: a marker strip (the point flags or the slice numbers), the waveform, the time ruler. Under it, on the WAVE page, the thumbnail of the whole sample with the visible window framed, then the value cells **START**, **LOOP START**, **LOOP END**, **END** in seconds and frames; on CHOP the cells **SLICE**, **START**, **LENGTH** and the 48 pads. WAVETABLE and GRANULAR show the **SET**, **LIVE** and **SPAN** readout and their value cells. |
+| Numeric row | **ZOOM**, **ZC**, then **LOOP** and **JUMP** where the mode loops (else **LENGTH** and **LOOP INACTIVE**); on CHOP **EVEN**, **ZC**, **ZOOM**, **PLAYING**. |
 | Info line | The length in frames and the rate in Hz, or a hint. |
 | Strip | Messages, for example **NO SAMPLE INSTRUMENT HERE**. |
 | Key row | `F1` to `F8`, labelled for the view you are on. |
@@ -2198,8 +2201,10 @@ The simulator has no recorder, so its scenario `record_walk.txt` checks only the
 
 | Area | What it shows |
 |---|---|
-| Header | The state of a take or loop, for example **REVIEW - LOOP 4 BARS**. |
-| Rows | The settings of the page. `Up` and `Down` move the cursor; the encoder, or `Left` and `Right`, changes the value. |
+| Header | The pages **SOURCES**, **RESAMPLE**, **RADIO**; at the right the state of a take or loop, for example **REVIEW - LOOP 4 BARS**, or **SAMPLE RECORDER next page**. |
+| Rows | The settings of the page in the left column, the selected row highlighted. `Up` and `Down` move the cursor; the encoder, or `Left` and `Right`, changes the value. |
+| Card | At the right of the rows: the state badge (**READY**, **ARMED**, **RECORDING**, **REVIEW**; under a loop's review **LOOP**, **OVERDUB** while a layer is written, **UNDOING** while a layer is taken back), the clock, what the take waits for or the time left, and the **INPUT LEVEL** meters. |
+| Take | The take's overview with its trim window under review, or the capture conditions when there is no take. |
 | Strip | Short messages, for example **RECORDING IN 4.. 3.. 2.. 1..**. |
 | Key row | `F1` to `F8`. Under a loop review the whole row changes. |
 | Shift row | The labels drawn while `Shift` is held. See the table under "Keys on this screen". |
@@ -2293,7 +2298,7 @@ Start on the **SOURCES**, **RESAMPLE** or **RADIO** page. The loop row is on all
 
 Start on the review of a loop.
 
-1. Press `F1` (or `Rec`). The header gains **- OVERDUB**. The screen says **OVERDUB: LAYERING**, and `F1` is lit.
+1. Press `F1` (or `Rec`). The header gains **- OVERDUB**. The card's badge says **OVERDUB** and its line says that `F1` ends the overdub; `F1` is lit.
 2. Make the sound the loop was recorded from. Each pass adds it on top of the loop, and you hear the new layer from the next pass.
 3. Press `F1` again to end the layer.
 
@@ -3456,7 +3461,7 @@ Start on the PATTERN page.
 2. Turn the encoder until the row reads **5**. The hint reads: Less: rows overlap by 12 - N.
 3. Press `Delete`. The row reads **12**, the default.
 
-You should see the new number on the row. The pads follow at the next press, with no restart: on the Pattern screen, in the pad mode **NOTES** (`Shift` + `F2`, then `F1`), the pads of the upper rows play the notes the new number gives. The root, the scale and the octave are not here. They are in the held Note panel and belong to the project. PAD OFFSET belongs to the unit: it is kept with the other settings on the card, and a settings file from an older build reads **12**.
+You should see the new number on the row. The pads follow at the next press, with no restart: on the Pattern screen, in the pad mode **NOTES** (`Shift` + `F1`, then `F1`), the pads of the upper rows play the notes the new number gives. The root, the scale and the octave are not here. They are in the held Note panel (and on `Shift` + `F2` to `F5` of Pattern) and belong to the project. PAD OFFSET belongs to the unit: it is kept with the other settings on the card, and a settings file from an older build reads **12**.
 
 ### Choose when a picked pattern starts
 
@@ -4286,15 +4291,15 @@ Held at power-on, until the strip shows the mode:
 
 ## Shift combinations
 
-The soft keys with `Shift` held. `-` means the key does nothing. On Pattern, `Shift` + `F1` (OCTAVE) moves the pads' lowest C up an octave, and the labels NOTES, PIANO, ISO, TRACKS, PATS and VU choose what the pads do.
+The soft keys with `Shift` held. `-` means the key does nothing. On Pattern, `Shift` + `F1` (PADS) opens the list that chooses what the pads do (NOTES, PIANO, ISO, TRACKS, PATS, VU), `F2` and `F3` (OCT - and OCT +) move the pads' lowest C down and up an octave, `F4` (KEY) steps the root and `F5` (SCALE) the scale.
 
 | Key | Pattern | Instrument | Sample load | Mixer | File |
 |---|---|---|---|---|---|
-| `Shift` + `F1` | **OCTAVE** | **NAME** | **0/4** | **NAME** | **0/4** |
-| `Shift` + `F2` | **PADS** | **COPY** | **1/4** | - | **1/4** |
-| `Shift` + `F3` | - | **PASTE** | **2/4** | - | **2/4** |
-| `Shift` + `F4` | - | **DELETE** | **3/4** | - | **3/4** |
-| `Shift` + `F5` | - | **SAVE** | **END** | - | **END** |
+| `Shift` + `F1` | **PADS** | **NAME** | **0/4** | **NAME** | **0/4** |
+| `Shift` + `F2` | **OCT -** | **COPY** | **1/4** | - | **1/4** |
+| `Shift` + `F3` | **OCT +** | **PASTE** | **2/4** | - | **2/4** |
+| `Shift` + `F4` | **KEY** | **DELETE** | **3/4** | - | **3/4** |
+| `Shift` + `F5` | **SCALE** | **SAVE** | **END** | - | **END** |
 | `Shift` + `F6` | - | **<USED** | **MARK** | - | **NAME** |
 | `Shift` + `F7` | - | **USED>** | **INST -** | **UNMUTE** | **PURGE** |
 | `Shift` + `F8` | **REDO** | **REDO** | **INST +** | **UNSOLO** | - |
@@ -4873,6 +4878,8 @@ You should see the rows of the new mode. The waveform on the right follows each 
 | GRANULAR | GRAIN POS, GRAIN LENGTH, GRAIN SHAPE, GRAIN LOOP |
 | SLICE, BEAT SLICE | SLICES, SLICE, PLAY THRU |
 
+While a note of this instrument sounds in **WAVETABLE** or **GRANULAR**, the **WT POS** and **GRAIN POS** rows end with `LIVE` and the place the voice is reading right now (the window number, or the grain start on the same 0 to 65535 scale as the row), so you can see a modulated position move. New Community OS behaviour.
+
 In **SLICE** and **BEAT SLICE**, **PLAY THRU** (the row after **SLICE**) turns play-through on: a slice then plays on through the following slices to the end of the sample, until the note ends or the sample does, instead of stopping at the next slice point; a note played in reverse starts at the sample end and runs down. It is `OFF` by default, one click of the encoder turns it `ON` (one undo step), and it is kept with the instrument when the project or the instrument is saved; in the other play modes the row is not there and the setting does nothing.
 
 ### Shape the sound: VOICE, FILTER and SENDS
@@ -5208,7 +5215,7 @@ Start with a new project. To hear the notes, put a sample on instrument 1 (see [
 | Grid | One row per step. Each track has the columns **Note**, **Instr**, **Vol** and **Fx**. The cursor row is always the 8th of the 16 rows, also on the first and last step; the rows past the ends are blank.  |
 | Info line | The record mode chip (**WATCH**, **STEP** or **LIVE**) at the left edge, then the scale and the track, the pattern name such as `P01 intro`, and the pads' mode (`pads NOTES`, `pads TRACKS` and so on). A **METRO** chip and the hint for a block come after them, and `undo` and its depth stand at the right edge. |
 | Key row | `F1` to `F8`. `F1` to `F3` are **PATTERN**, **LENGTH** and **JUMP**. |
-| Shift row | The labels drawn while `Shift` is held: the pad octave and layouts. |
+| Shift row | The labels drawn while `Shift` is held: the pad layouts (PADS), the pad octave (OCT - and OCT +), the root (KEY) and the scale (SCALE). |
 
 ## More tasks
 
@@ -5339,11 +5346,11 @@ The key row, and the row drawn while `Shift` is held. `-` means the key does not
 
 | Key | Label | With `Shift` |
 |---|---|---|
-| `F1` | **PATTERN** | **OCTAVE** |
-| `F2` | **LENGTH** | **PADS** |
-| `F3` | **JUMP** | - |
-| `F4` | **FILL** | - |
-| `F5` | **PREVIEW** | - |
+| `F1` | **PATTERN** | **PADS** |
+| `F2` | **LENGTH** | **OCT -** |
+| `F3` | **JUMP** | **OCT +** |
+| `F4` | **FILL** | **KEY** |
+| `F5` | **PREVIEW** | **SCALE** |
 | `F6` | **EVENTS** | - |
 | `F7` | **TOOLS** | - |
 | `F8` | **UNDO** | **REDO** |
@@ -5378,9 +5385,9 @@ The key row, and the row drawn while `Shift` is held. `-` means the key does not
 
 `F5` (**PREVIEW**) sounds the note under the cursor while you hold it. `F7`, then `F6` (**RE FILL**) repeats the last apply with its settings (the `F6` of the Pattern key row itself opens the event list, **EVENTS**): the last fill of the `F4` dialog (a random fill draws again), or the last `F1` (**APPLY**) of the TOOLS dialog (TRANSPOSE, INSTRUMENT, CLEAR) with the same amount, whichever you ran later; the menu key reads **REPEAT** after a TOOLS apply. A verb of the `F7` menu that has no dialog (ROTATE, INVERT, an export) is never repeated. Before any in the session, and after a new or opened project, the strip says **NOTHING TO REPEAT**; one undo unit, and outside STEP and LIVE with a fill done the strip says **FILL: TURN EDIT ON**.  INVERT is the verb menu's pad 9 (`F7`, then pad 9, or `F7` held + pad 9): with no block the strip says **SELECT A BLOCK TO INVERT**, and outside STEP and LIVE **TURN EDIT ON**.  A tap of `F2` or `F3` opens its chooser, and a second tap closes it. A chooser shows its own name on `F1` to `F3` with the open one inverted and **BACK** on `F8`; in the **PATTERN** chooser `F1` reads **PATTERN**, and in TOOLS `F1` reads **RUN**. The step popup shows **CANCEL** on `F8` alone.
 
-The Shift row sets the pads' octave and opens the PADS picker. The octave is the note-entry octave (saved with the project); the pad mode stays until you change it and is not saved. No key picks the STEP pad layout. New in track3r-os.
+The Shift row opens the PADS picker and sets the pads' octave, root and scale. They are the note-entry octave, root and scale (saved with the project, and the same ones the note panel edits); the pad mode stays until you change it and is not saved. No key picks the STEP pad layout. New in track3r-os.
 
-`Shift` + `F2` (**PADS**) opens the PADS picker, a small dialog over the Pattern screen that changes nothing until you pick. Its keys:
+`Shift` + `F1` (**PADS**) opens the PADS picker, a small dialog over the Pattern screen that changes nothing until you pick. Its keys:
 
 | Key | Pads |
 |---|---|
@@ -5394,9 +5401,11 @@ The Shift row sets the pads' octave and opens the PADS picker. The octave is the
 
 A pick closes the picker. The picker marks the mode now in use.
 
-`Shift` + `F1` (**OCTAVE**) moves the pads' lowest C up one octave; after C9 it goes back to C0. The key shows the octave, for example **C3**. It applies to NOTES, PIANO and ISO.
+`Shift` + `F3` (**OCT +**) moves the pads' lowest C up one octave and `Shift` + `F2` (**OCT -**) down one. They stop at C9 and C0 and do not wrap round. The strip says the octave, for example `OCTAVE 4`, and the info line shows the root and octave. It applies to NOTES, PIANO and ISO.
 
-The octave is also the OCTAVE row of the note panel (hold `Note`) and the octave pads of PIANO: all three agree.  A lone `Shift` held down shows the TRACKS layout until you let go.
+`Shift` + `F4` (**KEY**) steps the root up a semitone, from B back to C, and `Shift` + `F5` (**SCALE**) steps to the next of the 39 scales, in the order of the note panel, from the last back to the first. The strip names the choice (`KEY D#`, `SCALE Dorian`) and the info line and the lit pads follow. With SCALE LOCK on, the NOTES pads lay the scale out. None of these keys is an undo step. New in track3r-os.
+
+The octave, root and scale are also the ROOT, SCALE and OCTAVE rows of the note panel (hold `Note`) and the octave pads of PIANO: all of them agree.  A lone `Shift` held down shows the TRACKS layout until you let go.
 
 ## Good to know
 

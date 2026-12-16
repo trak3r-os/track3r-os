@@ -130,6 +130,8 @@ class SimAudio::Preview final : public app::PreviewSink {
     }
   }
   std::uint32_t live_position() const noexcept override { return voices_.live_position(); }
+  std::uint32_t live_span() const noexcept override { return voices_.live_span(); }
+  std::uint32_t live_slen() const noexcept override { return voices_.live_slen(); }
   void pad_up(unsigned pad) noexcept override {
     if (pad >= app::PadBoard::kPads || (held_ & (std::uint64_t{1} << pad)) == 0u) {
       return;

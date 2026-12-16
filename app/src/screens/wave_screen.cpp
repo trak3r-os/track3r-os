@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <o3os/app/screens/wave_screen.h>
 
+#include "../sample_layout.h"
 #include "../sample_text.h"
 
 #include <o3os/app/chrome.h>
@@ -12,6 +13,8 @@
 #include <o3os/ui/components.h>
 #include <o3os/ui/plot/wave_view.h>
 
+#include <cstring>
+
 namespace o3os::app {
 
 using ui::Color;
@@ -22,10 +25,23 @@ namespace ip = model::instrument_param;
 
 namespace {
 
-constexpr int kLaneX = 16;
-constexpr int kLaneW = 768;  // the width one click of the encoder is measured in (wave_actions.cpp kLaneColumns)
-constexpr int kLaneTop = 18;
-constexpr int kLaneH = 224;
+// The kit's geometry (build-sample-ui/kit/IMPLEMENTACION.md): the lane is 12..788 from y=68, with a 21 px marker strip
+// at its top, the wave under it and an 18 px ruler at its bottom; the thumbnail is 296..325 on the WAVE page; the value
+// cells start at y=336 in four columns of 194. The width one click of the encoder is measured in stays kLaneW
+// (wave_actions.cpp kLaneColumns).
+constexpr int kLaneX = 12;
+constexpr int kLaneW = 776;
+constexpr int kLaneTop = 10;     // the lane starts at y = 68 (the pane starts at 58)
+constexpr int kWaveLaneH = 221;  // 68..289: the WAVE page's lane
+constexpr int kChopLaneH = 229;  // 68..297: the CHOP page's lane
+constexpr int kSrcLaneH = 212;   // 68..280: the WAVETABLE and GRANULAR lanes
+constexpr int kMarkStrip = 21;   // the marker strip at the top of the lane
+constexpr int kRulerH = 18;      // the time ruler under the wave
+constexpr int kOverviewY = 296;  // the WAVE page's thumbnail, 296..325
+constexpr int kOverviewH = 29;
+constexpr int kValuesY = 336;    // the WAVE page's value cells, 336..408
+constexpr int kValuesH = 72;
+constexpr int kInfoItemsY = 421; // the numeric help row of the WAVE page
 
 struct Sample {
   unsigned slot = 0;
@@ -76,6 +92,25 @@ bool peaks_match(const ui::plot::PeakCache* peaks, const SampleBank::Pcm& pcm) n
 
 const char* const kPointNames[kPointCount] = {"START", "LOOP START", "LOOP END", "END"};
 const char* const kPointFlags[kPointCount] = {"S", "LS", "LE", "E"};
+
+// The thumbnail of the whole sample (a low-res envelope: the vertex count is capped, the kit's budget rule) with the
+// frame of the window in view over it.
+void draw_overview(Renderer& r, const Model& model, const Sample& s, const Window& w, const Rect& ov) noexcept {
+  if (!peaks_match(model.peaks, s.pcm)) {
+    return;
+  }
+  ui::plot::WaveStyle st;
+  st.max_vertices = 64;  // the thumbnail is capped well under the lane's budget
+  ui::plot::WaveMarks marks;
+  marks.zero_line = true;
+  (void)ui::plot::draw_wave(r, ov, *model.peaks, 0, ui::plot::WaveWindow{0, s.pcm.frames != 0u ? s.pcm.frames : 1u}, ui::plot::WaveMode::Vector, nullptr, 0, 0, marks, st);
+  if (s.pcm.frames != 0u && w.span != 0u) {  // the visible window's frame (the whole sample when fitted)
+    const int x0 = ov.x + static_cast<int>(static_cast<std::uint64_t>(w.first) * static_cast<std::uint64_t>(ov.w - 1) / s.pcm.frames);
+    const int x1 = ov.x + static_cast<int>(static_cast<std::uint64_t>(w.first + w.span) * static_cast<std::uint64_t>(ov.w - 1) / s.pcm.frames);
+    r.frame({x0, ov.y, x1 > x0 ? x1 - x0 : 1, ov.h}, Color::Text);
+  }
+  r.frame({ov.x - 1, ov.y - 1, ov.w + 2, ov.h + 2}, Color::TextDim);
+}
 
 }  // namespace
 
@@ -297,17 +332,21 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
   const unsigned selected_point = ws.point < kPointCount ? ws.point : 0u;
   const bool looped = s.valid && wave_loops(*s.inst);  // OS-AUDIT E-PLAY-03: the loop points count only in the loop modes (1..3): else they are dimmed and their marks are not drawn
   const unsigned rate = s.inst != nullptr ? s.inst->sample_rate : 0u;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
-  const Rect lane = {kLaneX, f.pane.y + kLaneTop, kLaneW, kLaneH};
+  const Hidden hidden{covered};
+  const int lane_h = chop ? kChopLaneH : (src ? kSrcLaneH : kWaveLaneH);
+  const Rect lane = {kLaneX, f.pane.y + kLaneTop, kLaneW, lane_h};           // 12..788 from y=68
+  const Rect wave = {kLaneX, lane.y + kMarkStrip, kLaneW, lane.h - kMarkStrip - kRulerH};  // under the marker strip, over the ruler
+  const int mark_y = lane.y + 2;                                               // the marker strip's badges
+  const bool live = model.head.on && model.head.slot == wave_slot(view) && model.head.span_on;  // the LIVE band of the voice that sounds now
 
   draw_chrome_bands(r, f, covered);
 
-  // The status strip: the page, the transport, the instrument, then what the page is about.
+  // The status strip: the screen, the transport, the instrument, then what the page is about.
   if (!hidden(f.strip)) {
     StatusStrip strip(r, f);
     ui::FieldRow& row = strip.row();
     core::FixedString<24> text;
-    row.put(Face::Display, wv == WaveView::Wavetable ? "WAVETABLE" : (wv == WaveView::Granular ? "GRANULAR" : (chop ? "CHOP" : "WAVE")), Color::ChromeText);
+    row.put(Face::Display, "PLAYBACK", Color::ChromeText);
     strip.divider();
     strip.transport(view.playing);
     strip.divider();
@@ -324,14 +363,17 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
     } else {
       append_seconds(text, frames, rate);
       row.field("LENGTH", Face::Data, text.c_str(), Color::ChromeDim, Color::ChromeText);
+      text.clear();
+      append_uint(text, rate != 0u ? rate / 1000u : 44u);
+      text.append(".");
+      append_dec(text, (rate != 0u ? rate : 44100u) / 100u % 10u, 1);
+      text.append(" KHZ");
+      row.field("RATE", Face::Data, text.c_str(), Color::ChromeDim, Color::ChromeText);
     }
-    if (!src) {
-      row.field("ZC", Face::Data, ws.zc ? "ON" : "OFF", Color::ChromeDim, Color::ChromeText);
-    }
-    strip.cpu(model.load);
+    strip.cpu(model.load);  // (ZC is not a strip field: it has its place in the numeric info row, the strip's right edge is the CPU's)
   }
 
-  // The header: the two pages, the one in view underlined.
+  // The header: the pages, the one in view underlined; at the right the play mode, its key and the page gesture.
   if (!hidden(f.header)) {
     const int cap_y = ui::caps_y(t, Face::Label, f.header.y, f.header.h);
     const int w_wave = r.text_width("WAVE", Face::Label);
@@ -345,31 +387,34 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
       const int ux = chop ? kLaneX + w_wave + 4 * m.gap : kLaneX;
       r.panel({ux, f.header.y + f.header.h - 2 * m.border, chop ? r.text_width("CHOP", Face::Label) : w_wave, 2 * m.border}, Color::Sel);
     }
-    // The play mode, and the key that changes it (here Shift + F1): the one place the WAVE and CHOP pages say it.
     core::FixedString<48> hint;
-    hint.assign("MODE ");
-    hint.append(s.inst != nullptr && s.inst->kind == model::InstrumentKind::Sample ? kPlayModeNames[s.inst->sampler.play_mode & 7u] : "-");
-    hint.append("   SHIFT+F1: CHANGE");
+    hint.assign(s.inst != nullptr && s.inst->kind == model::InstrumentKind::Sample ? kPlayModeNames[s.inst->sampler.play_mode & 7u] : "-");
+    hint.append("   SHIFT+F1 mode   PLAYBACK next page");
     r.text(ui::kScreenW - 2 * m.pad - r.text_width(hint.c_str(), Face::Label), cap_y, hint.c_str(), Color::ChromeDim, Face::Label);
   }
 
-  // The lane: the waveform, the loop and the selected slice as marks, then the points and the slices as lines.
+  // The lane: the marker strip, the waveform with its marks, the ruler.
   if (!hidden(lane)) {
     r.frame({lane.x - 1, lane.y - 1, lane.w + 2, lane.h + 2}, Color::TextDim);
     if (!s.valid) {
       const char* none = frames == 0u ? "NO SAMPLE IN THIS INSTRUMENT" : "NOT A SAMPLE INSTRUMENT";
-      r.text(lane.x + (lane.w - r.text_width(none, Face::Data)) / 2, lane.y + lane.h / 2 - 10, none, Color::TextDim, Face::Data);
+      r.text(lane.x + (lane.w - r.text_width(none, Face::Data)) / 2, wave.y + wave.h / 2 - 10, none, Color::TextDim, Face::Data);
       const char* how = "load one on SAMPLE LOAD; a pad chooses the instrument";
-      r.text(lane.x + (lane.w - r.text_width(how, Face::Label)) / 2, lane.y + lane.h / 2 + 18, how, Color::TextDim, Face::Label);
+      r.text(lane.x + (lane.w - r.text_width(how, Face::Label)) / 2, wave.y + wave.h / 2 + 18, how, Color::TextDim, Face::Label);
     } else if (!peaks_match(model.peaks, s.pcm)) {
       const char* wait = "BUILDING THE WAVEFORM";
-      r.text(lane.x + (lane.w - r.text_width(wait, Face::Data)) / 2, lane.y + lane.h / 2 - 10, wait, Color::TextDim, Face::Data);
+      r.text(lane.x + (lane.w - r.text_width(wait, Face::Data)) / 2, wave.y + wave.h / 2 - 10, wait, Color::TextDim, Face::Data);
     } else {
       ui::plot::WaveMarks marks;
       marks.zero_line = true;
       if (model.head.on && model.head.slot == wave_slot(view)) {  // the playhead of the last live voice (OS-FU3)
         marks.has_playhead = true;
         marks.playhead = model.head.frame;
+        if (model.head.span_on) {  // ... and the interval it sounds: the LIVE band
+          marks.has_live = true;
+          marks.live_begin = model.head.span_begin;
+          marks.live_end = model.head.span_end;
+        }
       }
       FrameRange range;  // OS-INSTUI S4: the wavetable's window / the grain, marked as the selection
       if (wv == WaveView::Wavetable) {
@@ -389,202 +434,175 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
         marks.has_selection = true;
         marks.sel_begin = point_to_frame(s.inst->sampler.slices[selected_slice], frames);
         marks.sel_end = selected_slice + 1u < slices ? point_to_frame(s.inst->sampler.slices[selected_slice + 1u], frames) : frames;
+        const unsigned n = slices < ui::plot::kWaveMaxSlices ? slices : ui::plot::kWaveMaxSlices;
+        marks.slice_count = n;
+        for (unsigned i = 0; i < n; ++i) {
+          marks.slices[i] = point_to_frame(s.inst->sampler.slices[i], frames);
+        }
       }
-      (void)ui::plot::draw_wave(r, lane, *model.peaks, 0, ui::plot::WaveWindow{w.first, w.span}, ui::plot::WaveMode::Vector, nullptr, 0, 0, marks,
+      (void)ui::plot::draw_wave(r, wave, *model.peaks, 0, ui::plot::WaveWindow{w.first, w.span}, ui::plot::WaveMode::Vector, nullptr, 0, 0, marks,
                                 ui::plot::WaveStyle{});
+      draw_kit_ruler(r, wave, w.first, w.span, rate);
       if (src && range.valid) {  // the window's start / the grain's centre as a line in the playing colour, wider while the position is the row being edited
         const std::uint32_t at = wv == WaveView::Wavetable ? range.begin : range.begin + (range.end - range.begin) / 2u;
         const int x = lane_x(w, at);
         if (x >= 0) {
           const int lw = selected_point == 0u ? 4 : 2;
-          r.panel({x - lw / 2, lane.y, lw, lane.h}, Color::Play);
+          r.panel({x - lw / 2, wave.y, lw, wave.h}, Color::Play);
         }
       }
-      // START and END, always: a line each (the selected one, on the WAVE page, wider and in the playing colour), and its flag over the lane.
+      // The markers in the strip: START and END always as flags (the selected one wider and in the playing colour, as a line through the wave too);
+      // the loop points as badges where the play mode loops, dimmed but still editable otherwise (OS-AUDIT E-PLAY-03).
       for (unsigned i = 0; i < kPointCount && !src; ++i) {
         const bool edge = i == static_cast<unsigned>(PointId::Start) || i == static_cast<unsigned>(PointId::End);
-        if (!edge && (chop || !looped)) {  // the loop flags only where the play mode loops
+        if (!edge && (chop || !looped)) {
           continue;
         }
         const int x = lane_x(w, point_to_frame(get_point(pts, static_cast<PointId>(i)), frames));
-        if (x < 0 || !edge) {
-          if (x >= 0 && !chop) {
-            r.text(x - 4, lane.y - 14, kPointFlags[i], i == selected_point ? Color::Play : Color::Fx, Face::Micro);
-          }
+        if (x < 0) {
           continue;
         }
         const bool sel = !chop && i == selected_point;
-        const int lw = sel ? 4 : 2;
-        r.panel({x - lw / 2, lane.y, lw, lane.h}, sel ? Color::Play : Color::Accent);
-        r.text(x - 3, lane.y - 14, kPointFlags[i], sel ? Color::Play : Color::Accent, Face::Micro);
-      }
-      if (wv == WaveView::Wave && looped) {  // the loop's two edges are the marks' (draw_wave); the selected one gets its line too
-        const unsigned sp = selected_point;
-        if (sp == static_cast<unsigned>(PointId::LoopStart) || sp == static_cast<unsigned>(PointId::LoopEnd)) {
-          const int x = lane_x(w, point_to_frame(get_point(pts, static_cast<PointId>(sp)), frames));
-          if (x >= 0) {
-            r.panel({x - 2, lane.y, 4, lane.h}, Color::Play);
+        if (edge) {
+          const int lw = sel ? 4 : 2;
+          r.panel({x - lw / 2, wave.y, lw, wave.h}, sel ? Color::Play : Color::Accent);
+          r.text(x - 3, mark_y, kPointFlags[i], sel ? Color::Play : Color::Accent, Face::Micro);
+        } else {
+          draw_marker(r, x, mark_y, kPointFlags[i], sel ? Color::Accent : Color::Fx, sel ? Color::AccentText : Color::Pane);
+          if (sel) {
+            r.panel({x - 2, wave.y, 4, wave.h}, Color::Play);
           }
         }
       }
-      if (chop) {  // the slices: a line at each start, the selected one wider; a number under the lane when there is room
-        int last_label_end = -1000;
+      if (chop) {  // the slices' numbers in the strip; with 48 cuts only the selected one keeps its number
+        int last_end = -1000;
         for (unsigned i = 0; i < slices; ++i) {
+          const bool sel = i == selected_slice;
+          if (slices > 16u && !sel) {
+            continue;
+          }
           const int x = lane_x(w, point_to_frame(s.inst->sampler.slices[i], frames));
           if (x < 0) {
             continue;
           }
-          const bool sel = i == selected_slice;
-          r.panel({x - (sel ? 1 : 0), lane.y, sel ? 3 : 1, lane.h}, sel ? Color::Accent : Color::Text);
           core::FixedString<4> num;
-          append_uint(num, i + 1u);
-          const int tw = r.text_width(num.c_str(), Face::Micro);
-          if (x + 2 >= last_label_end + 3 && x + 2 + tw <= lane.x + lane.w) {
-            r.text(x + 2, lane.y + lane.h + 3, num.c_str(), sel ? Color::Accent : Color::TextDim, Face::Micro);
-            last_label_end = x + 2 + tw;
+          append_dec(num, i + 1u, 2);
+          const int tw = r.text_width(num.c_str(), Face::Label);
+          if (!sel && x - tw / 2 < last_end + 3) {
+            continue;
           }
+          draw_marker(r, x, mark_y, num.c_str(), sel ? Color::Accent : Color::Empty, sel ? Color::AccentText : Color::Text);
+          last_end = x + tw / 2;
         }
+      }
+      if (src && live) {  // the LIVE badge at the strip's right: what the voice sounds now
+        core::FixedString<24> lb;
+        lb.assign("LIVE ");
+        if (wv == WaveView::Wavetable) {
+          const unsigned wsize = wt_play_size(s.inst->sampler.wavetable_window_size, frames);
+          append_uint(lb, wsize != 0u ? model.head.span_begin / wsize : 0u);
+        } else {
+          core::FixedString<16> sec;
+          append_seconds(sec, model.head.span_begin, rate);
+          lb.append(sec.c_str());
+        }
+        const int bw = r.text_width(lb.c_str(), Face::Label) + 12;
+        draw_marker(r, kLaneX + kLaneW - bw / 2 - 4, mark_y, lb.c_str(), Color::Play, Color::PlayText);
       }
     }
   }
 
-  // Under the lane: the window's ends in seconds.
-  if (s.valid) {
-    core::FixedString<16> a;
-    core::FixedString<16> b;
-    append_seconds(a, w.first, rate);
-    append_seconds(b, w.first + w.span, rate);
-    if (!chop && !hidden({kLaneX, lane.y + lane.h + 3, kLaneW, 12})) {  // (the WAVE page and the source views)
-      r.text(kLaneX, lane.y + lane.h + 3, a.c_str(), Color::TextDim, Face::Micro);
-      r.text(kLaneX + kLaneW - r.text_width(b.c_str(), Face::Micro), lane.y + lane.h + 3, b.c_str(), Color::TextDim, Face::Micro);
+  // The WAVE page: the thumbnail, the four value cells, the numeric help row.
+  if (!chop && !src) {
+    if (s.valid && peaks_match(model.peaks, s.pcm) && !hidden({kLaneX, kOverviewY, kLaneW, kOverviewH})) {
+      draw_overview(r, model, s, w, {kLaneX, kOverviewY, kLaneW, kOverviewH});
     }
-  }
-
-  // The readout.
-  const int cell_h = t.geometry(Face::Data).cell_h;
-  const int cell_w = t.geometry(Face::Data).cell_w;
-  const int ry = lane.y + lane.h + 22;
-  if (src) {
-    // OS-INSTUI S4: the rows of the WAVETABLE (position, window) and GRANULAR (position, length, shape, loop) views, named and valued as the source page has them (the same descriptors, the same words).
-    const unsigned n = wave_source_rows(wv);
-    static constexpr unsigned kWtFields[2] = {ip::WtPos, ip::WtSize};
-    static constexpr unsigned kGranFields[4] = {ip::GrainPos, ip::GrainLength, ip::GrainShape, ip::GrainLoop};
-    static constexpr const char* kWtNames[2] = {"POSITION", "WINDOW"};
-    static constexpr const char* kGranNames[4] = {"POSITION", "LENGTH", "SHAPE", "LOOP"};
-    for (unsigned i = 0; i < n; ++i) {
-      const Rect cell = {kLaneX + static_cast<int>(i % 2u) * 392, ry + static_cast<int>(i / 2u) * (f.row_pitch + 6), 376, f.row_pitch};
-      if (hidden(cell)) {
-        continue;
-      }
-      const bool sel = i == selected_point;
-      if (sel) {
-        r.highlight_row(cell);
-      }
-      const int ty = cell.y + (f.row_pitch - cell_h) / 2;
-      r.text(cell.x + 6, ty, wv == WaveView::Wavetable ? kWtNames[i] : kGranNames[i], sel ? Color::SelText : Color::TextDim);
-      if (s.valid) {
-        char value[core::kParamTextChars + 1];
-        params_source_text(model, wave_slot(view), wv == WaveView::Wavetable ? kWtFields[i] : kGranFields[i], value);
-        core::FixedString<40> text;
-        text.assign(value);
-        const core::ParamDesc* d = model::param_desc(core::param_id(core::ParamKind::Instrument, wave_slot(view), wv == WaveView::Wavetable ? kWtFields[i] : kGranFields[i]));
-        if (d != nullptr && d->unit_text[0] != '\0') {
-          text.append(" ");
-          text.append(d->unit_text);
+    if (s.valid) {
+      for (unsigned i = 0; i < kPointCount; ++i) {
+        const Rect cell = {kLaneX + static_cast<int>(i) * 194, kValuesY, 192, kValuesH};
+        if (hidden(cell)) {
+          continue;
         }
-        if (wv == WaveView::Wavetable && i == 0u) {  // how far the table goes: the window's number among the windows
-          text.append("  OF 0..");
-          const unsigned windows = wt_windows(frames, wt_play_size(s.inst->sampler.wavetable_window_size, frames));
-          append_uint(text, windows != 0u ? windows - 1u : 0u);
+        const bool sel = i == selected_point;
+        const bool unused = !looped && (i == static_cast<unsigned>(PointId::LoopStart) || i == static_cast<unsigned>(PointId::LoopEnd));  // dim, not hidden
+        core::FixedString<16> val;
+        append_seconds(val, point_to_frame(get_point(pts, static_cast<PointId>(i)), frames), rate);
+        core::FixedString<16> sub;
+        append_uint(sub, point_to_frame(get_point(pts, static_cast<PointId>(i)), frames));
+        sub.append(" fr");
+        draw_value_cell(r, cell, kPointNames[i], val.c_str(), sub.c_str(), sel, unused);
+      }
+      // The numeric help row: ZOOM, ZC, then the loop's span and discontinuity where the mode loops, else the length and "INACTIVE".
+      const char* keys[4] = {"ZOOM", "ZC", "LOOP", "JUMP"};
+      core::FixedString<16> vals[4];
+      Color cols[4] = {Color::Text, Color::Text, Color::Text, Color::Text};
+      vals[0].assign("x");
+      append_uint(vals[0], w.span == 0u || w.span >= frames ? 1u : frames / w.span);
+      vals[1].assign(ws.zc ? "ON" : "OFF");
+      cols[1] = ws.zc ? Color::Vol : Color::Text;
+      if (looped) {
+        const std::uint32_t fls = point_to_frame(pts.loop_start, frames);
+        const std::uint32_t fle = point_to_frame(pts.loop_end, frames);
+        append_seconds(vals[2], fle > fls ? fle - fls : 0u, rate);
+        const std::uint32_t fs = point_to_frame(pts.start, frames);
+        const std::uint32_t fe = point_to_frame(pts.end, frames);
+        const bool loops = fls >= fs && fls < fle && fle <= fe;
+        const LoopLevels lv = loops ? loop_levels(s.pcm.data, frames, fls, fle) : LoopLevels{};
+        if (lv.valid) {
+          char num[7];
+          level_text(num, static_cast<std::int32_t>(lv.jump), false);
+          vals[3].assign(num);
+        } else {
+          vals[3].assign("--");
         }
-        r.text(cell.x + 6 + 11 * cell_w, ty, text.c_str(), sel ? Color::SelText : Color::Text);
-      }
-    }
-  } else if (!chop) {
-    for (unsigned i = 0; i < kPointCount; ++i) {
-      const Rect cell = {kLaneX + static_cast<int>(i % 2u) * 392, ry + static_cast<int>(i / 2u) * (f.row_pitch + 6), 376, f.row_pitch};
-      if (hidden(cell)) {
-        continue;
-      }
-      const bool sel = i == selected_point;
-      if (sel) {
-        r.highlight_row(cell);
-      }
-      const bool unused = s.valid && !looped && (i == static_cast<unsigned>(PointId::LoopStart) || i == static_cast<unsigned>(PointId::LoopEnd));  // OS-AUDIT E-PLAY-03: dim, not hidden
-      const Color c = sel ? Color::SelText : (unused ? Color::TextDim : Color::Text);
-      const int ty = cell.y + (f.row_pitch - cell_h) / 2;
-      r.text(cell.x + 6, ty, kPointNames[i], sel ? Color::SelText : Color::TextDim);
-      if (s.valid) {
-        core::FixedString<40> text;
-        const std::uint16_t pt = get_point(pts, static_cast<PointId>(i));
-        append_dec(text, pt, 5);
-        text.append("  ");
-        append_uint(text, point_to_frame(pt, frames));
-        text.append(" fr");
-        r.text(cell.x + 6 + 11 * cell_w, ty, text.c_str(), c);
-      }
-    }
-    // The loop's levels (OS-REVIEW, new Community OS behaviour): the sample at LOOP START and at LOOP END and the jump between them, as fractions of full scale, to judge a
-    // seamless loop by eye. A row of its own under the points (the cells above are full: 11 columns of name and up to 17 of value in 37). "--" when the instrument does not
-    // loop (play mode 1..3) or its loop is one the engine would play as a one shot (og_samples.cpp: start <= loop start < loop end <= end, in frames). Read here, on the main loop.
-    const Rect lrow = {kLaneX, ry + 2 * (f.row_pitch + 6), 376, f.row_pitch};
-    if (s.valid && !hidden(lrow)) {
-      const std::uint32_t fs = point_to_frame(pts.start, frames);
-      const std::uint32_t fe = point_to_frame(pts.end, frames);
-      const std::uint32_t fls = point_to_frame(pts.loop_start, frames);
-      const std::uint32_t fle = point_to_frame(pts.loop_end, frames);
-      const bool loops = wave_loops(*s.inst) && fls >= fs && fls < fle && fle <= fe;
-      const int ly = lrow.y + (f.row_pitch - cell_h) / 2;
-      r.text(lrow.x + 6, ly, "LOOP LEVEL", Color::TextDim);
-      core::FixedString<40> text;
-      const LoopLevels lv = loops ? loop_levels(s.pcm.data, frames, fls, fle) : LoopLevels{};
-      if (lv.valid) {
-        char num[7];
-        text.append("START ");
-        level_text(num, lv.at_start, true);
-        text.append(num);
-        text.append("   END ");
-        level_text(num, lv.at_end, true);
-        text.append(num);
-        text.append("   JUMP ");
-        level_text(num, static_cast<std::int32_t>(lv.jump), false);
-        text.append(num);
       } else {
-        text.assign("--");
+        keys[2] = "LENGTH";
+        append_seconds(vals[2], frames, rate);
+        keys[3] = "LOOP";
+        vals[3].assign("INACTIVE");
+        cols[3] = Color::TextDim;
       }
-      r.text(lrow.x + 6 + 11 * cell_w, ly, text.c_str(), Color::Text);
-    }
-  } else {
-    const Rect line = {kLaneX, ry, 376, f.row_pitch};
-    if (!hidden(line) && s.valid) {
-      core::FixedString<48> text;
-      text.assign("SLICE ");
-      append_dec(text, selected_slice + 1u, 2);
-      text.append("/");
-      append_uint(text, slices);
-      if (slices != 0u) {
-        const unsigned at = s.inst->sampler.slices[selected_slice];
-        text.append("  START ");
-        append_dec(text, at, 5);
-        text.append("  LEN ");
-        const std::uint32_t from = point_to_frame(at, frames);
-        const std::uint32_t to = selected_slice + 1u < slices ? point_to_frame(s.inst->sampler.slices[selected_slice + 1u], frames) : frames;
-        append_seconds(text, to > from ? to - from : 0u, rate);
-      }
-      r.text(line.x + 6, line.y + (f.row_pitch - cell_h) / 2, text.c_str(), Color::Text);
-    }
-    const char* const hints[3] = {"F1 AUTO: one slice per hit", "F2 EVEN: equal slices (shift + up / down: n)", "pad n = slice n   shift + pad: select"};
-    for (int i = 0; i < 3; ++i) {
-      const int hy = ry + (i + 1) * (f.row_pitch - 2);
-      if (!hidden({kLaneX, hy, 376, 16})) {
-        r.text(kLaneX + 6, hy + 2, hints[i], Color::TextDim, Face::Label);
+      const char* vptrs[4] = {vals[0].c_str(), vals[1].c_str(), vals[2].c_str(), vals[3].c_str()};
+      if (!hidden({kLaneX, kInfoItemsY, kLaneW, 20})) {
+        draw_info_items(r, kInfoItemsY, 4, keys, vptrs, cols);
       }
     }
-    // The pads, as the board has them: 4 rows of 12; a pad that has a slice is filled, the selected one in the hot colour.
-    const int gx = 408;
-    const int pitch = 17;
+  }
+
+  // The CHOP page: three value cells, the pads, the numeric help row.
+  if (chop && s.valid) {
+    const int cy = 311, ch = 75;
+    core::FixedString<16> v0, v1, v2, s0, s1, s2;
+    v0.assign("");
+    append_dec(v0, selected_slice + 1u, 2);
+    v0.append(" / ");
+    append_uint(v0, slices);
+    s0.assign("PAD ");
+    append_dec(s0, selected_slice + 1u, 2);
+    const std::uint32_t from = slices != 0u ? point_to_frame(s.inst->sampler.slices[selected_slice], frames) : 0u;
+    const std::uint32_t to = slices != 0u && selected_slice + 1u < slices ? point_to_frame(s.inst->sampler.slices[selected_slice + 1u], frames) : frames;
+    append_seconds(v1, from, rate);
+    append_uint(s1, from);
+    s1.append(" fr");
+    append_seconds(v2, to > from ? to - from : 0u, rate);
+    append_uint(s2, to > from ? to - from : 0u);
+    s2.append(" fr");
+    const Rect c0 = {kLaneX, cy, 172, ch};
+    const Rect c1 = {kLaneX + 174, cy, 172, ch};
+    const Rect c2 = {kLaneX + 348, cy, 172, ch};
+    if (!hidden(c0)) {
+      draw_value_cell(r, c0, "SLICE", v0.c_str(), s0.c_str(), true, false);
+    }
+    if (!hidden(c1)) {
+      draw_value_cell(r, c1, "START", v1.c_str(), s1.c_str(), false, false);
+    }
+    if (!hidden(c2)) {
+      draw_value_cell(r, c2, "LENGTH", v2.c_str(), s2.c_str(), false, false);
+    }
+    // The pads as the board has them, from x=548: 4 rows of 12; a pad that has a slice is filled, the selected one hot.
+    const int gx = 548, gy = 315;
     for (unsigned n = 0; n < 48u; ++n) {
-      const Rect pad = {gx + static_cast<int>(n % 12u) * pitch, ry + static_cast<int>(n / 12u) * pitch, 14, 14};
+      const Rect pad = {gx + static_cast<int>(n % 12u) * 20, gy + static_cast<int>(n / 12u) * 18, 17, 15};
       if (hidden(pad)) {
         continue;
       }
@@ -594,10 +612,112 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
         r.frame(pad, Color::TextDim);
       }
     }
-    core::FixedString<24> even;
-    even.assign("EVEN ");
-    append_uint(even, ws.even);
-    r.text(gx, ry + 4 * pitch + 2, even.c_str(), Color::TextDim, Face::Label);
+    const char* keys[4] = {"EVEN", "ZC", "ZOOM", "PLAYING"};
+    core::FixedString<16> vals[4];
+    Color cols[4] = {Color::Text, Color::Text, Color::Text, Color::Play};
+    append_uint(vals[0], ws.even);
+    vals[1].assign(ws.zc ? "ON" : "OFF");
+    cols[1] = ws.zc ? Color::Vol : Color::Text;
+    vals[2].assign("x");
+    append_uint(vals[2], w.span == 0u || w.span >= frames ? 1u : frames / w.span);
+    // PLAYING: the slice the voice is in now, from the playhead's frame (the last slice that starts at or before it); "--" with no voice here or no slice
+    unsigned playing = 0;
+    for (unsigned i = 0; i < slices; ++i) {
+      if (point_to_frame(s.inst->sampler.slices[i], frames) <= model.head.frame) {
+        playing = i + 1u;
+      }
+    }
+    if (model.head.on && model.head.slot == wave_slot(view) && playing != 0u) {
+      append_dec(vals[3], playing, 2);
+    } else {
+      vals[3].assign("--");
+      cols[3] = Color::TextDim;
+    }
+    const char* vptrs[4] = {vals[0].c_str(), vals[1].c_str(), vals[2].c_str(), vals[3].c_str()};
+    if (!hidden({kLaneX, 415, kLaneW, 20})) {
+      draw_info_items(r, 415, 4, keys, vptrs, cols);
+    }
+  }
+
+  // The WAVETABLE and GRANULAR pages: the numeric help row under the lane, then the value cells.
+  if (src && s.valid) {
+    const char* keys[4] = {"ZOOM", "SET", "LIVE", "SPAN"};
+    core::FixedString<16> vals[4];
+    Color cols[4] = {Color::Text, Color::Instr, Color::Play, Color::Text};
+    vals[0].assign("x");
+    append_uint(vals[0], w.span == 0u || w.span >= frames ? 1u : frames / w.span);
+    const unsigned n = wave_source_rows(wv);
+    static constexpr unsigned kWtFields[2] = {ip::WtPos, ip::WtSize};
+    static constexpr unsigned kGranFields[4] = {ip::GrainPos, ip::GrainLength, ip::GrainShape, ip::GrainLoop};
+    char value[core::kParamTextChars + 1];
+    params_source_text(model, wave_slot(view), wv == WaveView::Wavetable ? kWtFields[0] : kGranFields[0], value);
+    vals[1].assign(value);
+    if (live) {
+      if (wv == WaveView::Wavetable) {
+        const unsigned wsize = wt_play_size(s.inst->sampler.wavetable_window_size, frames);
+        append_uint(vals[2], wsize != 0u ? model.head.span_begin / wsize : 0u);
+      } else {
+        append_seconds(vals[2], model.head.span_begin, rate);
+      }
+    } else {
+      vals[2].assign("--");
+      cols[2] = Color::TextDim;
+    }
+    if (wv == WaveView::Wavetable) {
+      const unsigned wsize = wt_play_size(s.inst->sampler.wavetable_window_size, frames);
+      append_uint(vals[3], wsize);
+      vals[3].append(" smp");
+      // the edge cases, told apart from an invalid table or an LFO off: one window in the stack, or a depth under one window
+      const unsigned windows = wt_windows(frames, wsize);
+      if (wsize == 0u || windows <= 1u) {
+        vals[1].assign("1 WINDOW ONLY");  // (at most 16 characters: the value buffer, and the width of the item)
+        cols[1] = Color::AccentText;
+      } else if (s.inst->sampler.lfo[3].amount * static_cast<float>(windows) < 1.0f) {
+        vals[1].assign("DEPTH < 1 WINDOW");
+        cols[1] = Color::AccentText;
+      }
+    } else {
+      append_uint(vals[3], s.inst->sampler.grain_length);
+      vals[3].append(" smp");
+      // a sweep that cannot reach a grain's width away from the base: DEPTH < 1 GRAIN
+      const unsigned glen = s.inst->sampler.grain_length >= 44u ? s.inst->sampler.grain_length : 441u;
+      if (frames != 0u && s.inst->sampler.lfo[4].amount * 65535.0f < static_cast<float>(glen) * 65535.0f / static_cast<float>(frames)) {
+        vals[1].assign("DEPTH < 1 GRAIN");
+        cols[1] = Color::AccentText;
+      }
+    }
+    const char* vptrs[4] = {vals[0].c_str(), vals[1].c_str(), vals[2].c_str(), vals[3].c_str()};
+    if (!hidden({kLaneX, 303, kLaneW, 20})) {
+      draw_info_items(r, 303, 4, keys, vptrs, cols);
+    }
+    // The rows of the view as value cells: WAVETABLE two columns, GRANULAR four (the source page's descriptors and words).
+    static constexpr unsigned kWtFieldsAll[2] = {ip::WtPos, ip::WtSize};
+    static constexpr unsigned kGranFieldsAll[4] = {ip::GrainPos, ip::GrainLength, ip::GrainShape, ip::GrainLoop};
+    static constexpr const char* kWtNames[2] = {"POSITION", "WINDOW"};
+    static constexpr const char* kGranNames[4] = {"POSITION", "LENGTH", "SHAPE", "LOOP"};
+    const unsigned cw = wv == WaveView::Wavetable ? 211 : 194;
+    for (unsigned i = 0; i < n; ++i) {
+      const Rect cell = {kLaneX + static_cast<int>(i) * static_cast<int>(cw), 330, static_cast<int>(cw) - 2, 84};
+      if (hidden(cell)) {
+        continue;
+      }
+      const bool sel = i == selected_point;
+      char v[core::kParamTextChars + 1];
+      params_source_text(model, wave_slot(view), wv == WaveView::Wavetable ? kWtFieldsAll[i] : kGranFieldsAll[i], v);
+      core::FixedString<24> val;
+      val.assign(v);
+      const core::ParamDesc* d = model::param_desc(core::param_id(core::ParamKind::Instrument, wave_slot(view), wv == WaveView::Wavetable ? kWtFieldsAll[i] : kGranFieldsAll[i]));
+      core::FixedString<24> sub;
+      if (d != nullptr && d->unit_text[0] != '\0') {
+        sub.assign(d->unit_text);
+      }
+      if (wv == WaveView::Wavetable && i == 0u) {  // how far the table goes: the window's number among the windows
+        sub.assign("INDEX 0..");
+        const unsigned windows = wt_windows(frames, wt_play_size(s.inst->sampler.wavetable_window_size, frames));
+        append_uint(sub, windows != 0u ? windows - 1u : 0u);
+      }
+      draw_value_cell(r, cell, wv == WaveView::Wavetable ? kWtNames[i] : kGranNames[i], val.c_str(), sub.c_str(), sel, false);
+    }
   }
 
   // The info line and the key row.
@@ -608,11 +728,11 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
     } else if (model.samples != nullptr && model.samples->rebind_pending()) {
       left.assign("SOUNDS WHEN STOPPED");
     } else if (chop) {
-      left.assign(s.inst->sampler.play_mode == 5u ? "beat slice: pads play the slices" : "not in beat slice mode: ADD or EVEN switch it on");
+      left.assign(s.inst->sampler.play_mode == 5u ? "beat slice: pads play slices" : "not in beat slice mode: ADD or EVEN");
     } else if (wv == WaveView::Wave && !looped && (selected_point == static_cast<unsigned>(PointId::LoopStart) || selected_point == static_cast<unsigned>(PointId::LoopEnd))) {
       left.assign("LOOP POINTS: LOOP FWD, BWD OR PING-PONG ONLY");  // OS-AUDIT E-PLAY-03 (O8): the row stays, dimmed, and says why
     } else if (src) {
-      left.assign(wv == WaveView::Wavetable ? "wavetable: a window as an oscillator" : "granular: a grain at a position");
+      left.assign(wv == WaveView::Wavetable ? "wavetable: a window oscillator" : "granular: a grain at a position");
     } else {
       append_uint(left, frames);
       left.append(" frames   ");
@@ -620,7 +740,7 @@ void WaveScreen::render(const Model& model, const ViewState& view, Renderer& r, 
       left.append(" Hz");
     }
     draw_info_line(r, f, left.c_str(),
-                   src ? "left / right: row   up / down: zoom   encoder: edit" : (chop ? "left / right: slice   up / down: zoom   encoder: move" : "left / right: point   up / down: zoom   encoder: move"));
+                   src ? "left/right: field   encoder: edit   up/down: zoom" : (chop ? "pad: play  shift+pad: select  left/right: slice  encoder: start" : "left/right: point   up/down: zoom   encoder: move   F6: listen"));
   }
   if (!hidden(f.keys) && !view.overlay_keys()) {
     ui::soft_keys(r, f.keys, key_row(*this, view, wv == WaveView::Wavetable ? kWtSoftKeys : (wv == WaveView::Granular ? kGranSoftKeys : (chop ? kChopSoftKeys : kWaveSoftKeys))), 8);

@@ -188,7 +188,7 @@ void draw_wave_marks(Renderer& r, const Rect& lane, const WaveWindow& window, co
   }
   const bool slices = marks.slice_count > 0;
   const bool any = marks.zero_line || (marks.clip_tint && clip_count > 0) || marks.has_selection || marks.has_loop ||
-                   marks.has_playhead || slices;
+                   marks.has_playhead || marks.has_live || slices;
   if (!any) {
     return;
   }
@@ -246,6 +246,12 @@ void draw_wave_marks(Renderer& r, const Rect& lane, const WaveWindow& window, co
     r.raw(dl::color_a(kAlphaLoop));
     r.panel(loop_rect, style.loop);
   }
+  Rect live_rect{0, 0, 0, 0};
+  const bool live_visible = marks.has_live && span_rect(marks.live_begin, marks.live_end, live_rect);
+  if (live_visible) {
+    r.raw(dl::color_a(kAlphaSelection));
+    r.panel(live_rect, style.playhead);
+  }
   r.raw(dl::color_a(255));
   // Opaque group: one-pixel rules, flags, the playhead.
   if (marks.has_selection) {
@@ -280,6 +286,16 @@ void draw_wave_marks(Renderer& r, const Rect& lane, const WaveWindow& window, co
     const int x = x_of(marks.playhead);
     r.rule(x, lane.y, lane.h, Axis::Vertical, style.playhead);
     r.panel({x - kFlag / 2, lane.y, kFlag + 1, kFlag - 2}, style.playhead);  // the head, centred on the line
+  }
+  if (live_visible) {
+    const Frame a = marks.live_begin < marks.live_end ? marks.live_begin : marks.live_end;
+    const Frame b = marks.live_begin < marks.live_end ? marks.live_end : marks.live_begin;
+    if (in_view(a)) {
+      r.rule(x_of(a), lane.y, lane.h, Axis::Vertical, style.playhead);
+    }
+    if (in_view(b)) {
+      r.rule(x_of(b), lane.y, lane.h, Axis::Vertical, style.playhead);
+    }
   }
   r.end_raw();
 }

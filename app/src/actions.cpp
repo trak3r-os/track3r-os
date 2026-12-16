@@ -244,8 +244,10 @@ constexpr ActionDef kActions[] = {
     make_action("fill.vary", fill_vary, 0),  // OS-PTOOLS2 S1: F2 VARY; not an edit itself (it runs edit.undo and fill.apply, each its own dispatch)
     make_action("pattern.invert", pattern_invert, kStep, pattern_screen_in_view),  // no key since OS-PTOOLS2 S3 (F6 is REPEAT; the verb menu's pad 9 takes it); outside Edit the handler says TURN EDIT ON (OS-QAFIX-12)
     make_action("pads.mode", pads_mode, kFocus),
-    make_action("pads.octave", pads_octave, kFocus),  // OS-PADOCT
-    make_action("pads.picker", pads_picker_open, kFocus),  // OS-UXF-PAT 7: Shift + F2 PADS
+    make_action("pads.octave", pads_octave, kFocus),  // OS-PADOCT; OS-PADKEYS: Shift + F2 OCT - (arg -1) and F3 OCT + (arg 1)
+    make_action("pads.root", pads_root, kFocus),    // OS-PADKEYS: Shift + F4 KEY
+    make_action("pads.scale", pads_scale, kFocus),  // OS-PADKEYS: Shift + F5 SCALE
+    make_action("pads.picker", pads_picker_open, kFocus),  // OS-UXF-PAT 7: Shift + F1 PADS (OS-PADKEYS)
     make_action("pads.pick", pads_picker_pick),            // the list's F1..F6 (no focus: the list owns the input)
     make_action("pads.track", pads_track, kFocus),
     make_action("pads.play", pads_play, kEditOnceRec),  // OS-LIVEREC: a PIANO / ISO pad records into the take (the other modes do not: dispatch)

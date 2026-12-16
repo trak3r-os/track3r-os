@@ -83,7 +83,9 @@ bool pads_step_delta(ActionContext& ctx, core::ActionArg arg) noexcept;     // t
 bool pads_mode(ActionContext& ctx, core::ActionArg arg) noexcept;           // arg = the mode 0..6: the pads' mode that stays (OS-PADS-A; STEP's key, not a key of the PADS picker)
 bool pads_picker_open(ActionContext& ctx, core::ActionArg arg) noexcept;   // Shift + F2 PADS (OS-UXF-PAT 7): the list of the pads' modes over the Pattern screen
 bool pads_picker_pick(ActionContext& ctx, core::ActionArg arg) noexcept;   // the list's F1..F6, arg = the mode 0..6: pick it and close the list
-bool pads_octave(ActionContext& ctx, core::ActionArg arg) noexcept;        // Shift + F1 (OS-PADOCT): the pads' base C goes up an octave, 9 wraps to 0
+bool pads_octave(ActionContext& ctx, core::ActionArg arg) noexcept;        // Shift + F2 / F3 (OS-PADKEYS; OS-PADOCT): arg < 0 the pads' base C goes down an octave, else up; clamped at 0 and 9
+bool pads_root(ActionContext& ctx, core::ActionArg arg) noexcept;          // Shift + F4 KEY (OS-PADKEYS): the note-entry root up a semitone, B wraps to C
+bool pads_scale(ActionContext& ctx, core::ActionArg arg) noexcept;         // Shift + F5 SCALE (OS-PADKEYS): the next of the 39 scales, the last wraps to the first
 bool pad_preview(ActionContext& ctx, core::ActionArg arg) noexcept;         // arg = pad 0..47: Browse (the engine hook is OS-005)
 bool pad_audition(ActionContext& ctx, core::ActionArg arg) noexcept;        // arg = pad 0..47: Sample load (also the target instrument), Mixer, Config, File: the current instrument sounds (OS-AUDIT-40, OS-AUDIT-26)
 bool transport_play(ActionContext& ctx, core::ActionArg arg) noexcept;      // Play: stopped, play the pattern being edited; playing, stop (OS-005d)

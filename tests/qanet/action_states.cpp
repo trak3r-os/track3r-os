@@ -266,6 +266,8 @@ const std::vector<ActionEntry>& action_states() {
       A("pads.pick", {kDemo}),
       A("pads.picker"),
       A("pads.play", {kEdit, kStepPads}),
+      A("pads.root"),
+      A("pads.scale"),
       A("pads.track"),
       A("param.apply"),
       A("param.coarse", {kParamRow}),
@@ -442,8 +444,8 @@ const std::vector<ContextReach>& context_reach() {
       {Context::VerbMenu, "VerbMenu", "tap f7\n", nullptr},  // OS-PTOOLS2 S3: F7 opens the verb menu
       {Context::PatternTools, "PatternTools", "tap rec\npress shift\ntap down 3\nrelease shift\ntap f7\npad 0\n", nullptr},  // OS-PTOOLS2 S2: the menu's pad 1 opens the TOOLS dialog over the block
       {Context::StepPopup, "StepPopup", "press note\nwait 500\n", nullptr},
-      {Context::PadsMode, "PadsMode", "press shift\ntap f2\nrelease shift\ntap f2\n", nullptr},  // (PIANO, through the PADS picker: Shift + F2, then its F2; OS-UXF-PAT 7)
-      {Context::PadsPicker, "PadsPicker", "press shift\ntap f2\nrelease shift\n", nullptr},  // OS-UXF-PAT 7
+      {Context::PadsMode, "PadsMode", "press shift\ntap f1\nrelease shift\ntap f2\n", nullptr},  // (PIANO, through the PADS picker: Shift + F1, then its F2; OS-UXF-PAT 7, OS-PADKEYS)
+      {Context::PadsPicker, "PadsPicker", "press shift\ntap f1\nrelease shift\n", nullptr},  // OS-UXF-PAT 7, OS-PADKEYS
       {Context::PadsTracks, "PadsTracks", "tap song\n", nullptr},
       {Context::Song, "Song", "tap song\n", nullptr},
       {Context::SongAsk, "SongAsk", "tap song\ntap right\ntap delete\nwait 20\n", nullptr},

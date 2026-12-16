@@ -17,7 +17,7 @@ struct KeyLevels {
   static constexpr unsigned kTracks = 16;
   static constexpr std::uint32_t kRan = 0x80000000u;  // the strip ran in this block
   static constexpr std::uint32_t kPeak = 0xFFFFu;     // the peak, 0..32768 (the Q15 magnitude of -32768 is 32768)
-  std::atomic<std::uint32_t> word[kTracks];           // peak | kRan
+  std::atomic<std::uint32_t> word[kTracks] = {};      // peak | kRan (`= {}`: constant initialisation: no guarded dynamic init in every translation unit that includes this, 40 x 36 bytes of flash, OS-REL146)
   std::atomic<std::uint16_t> mask{0};                 // bit t: some running insert names track t as its key
 
   void store(unsigned track, std::uint32_t peak) noexcept { word[track].store((peak & kPeak) | kRan, std::memory_order_relaxed); }

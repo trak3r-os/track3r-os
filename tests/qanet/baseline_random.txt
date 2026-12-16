@@ -96,13 +96,16 @@ audio_probe | auto | pad:fresh:onset | 8@150 | onset -3.2 ms | new
 # OS-UXF-SMP item 18 (2026-11-11): Shift + F6 MARK (the Shift + Right toggle with a label) is a bound F key now; every path of sample.mark says something, the strip is hidden behind the playing transport, as for the other R2 lines.
 R2 | SAMPLE_LOAD | shift+sample.mark 0 | 53@99 | bound key changes nothing and says nothing (sample.mark) while the transport plays | new
 # OS-UXF-PAT merge of dev 927964e7 (2026-11-11): the walk's random stream moved again (Shift + F2 opens the PADS picker; Focus Loop); keys already known by kind (audio_probe after a sample load, a bound key silent while the transport plays) reached new states. None of them is in the pad layer or the picker; not fixed here.
+# OS-PADKEYS: the Pattern Shift row (Shift + F1..F5 now bind pads.picker, pads.octave -1 / 1, pads.root, pads.scale) moved the walk's random stream again: four audio_probe lines left (not fixed) and six new findings of the same kinds (audio_probe pad:fresh:silent on add / even, R2 on the SONG text keys while the transport plays) appeared; none is about the new keys.
 audio_probe | load | pad:fresh:silent | 39@116 | the path is silent, the step sounds | new
 audio_probe | load | pad:settled:silent | 39@116 | the path is silent, the step sounds | new
 R2 | FILE | file.rescan 0 | 59@222 | bound key changes nothing and says nothing (file.rescan) while the transport plays | new
 R2 | WAVE | wave.zc 0 | 61@224 | bound key changes nothing and says nothing (wave.zc) while the transport plays | new
-audio_probe | mode | pad:fresh:shape | 62@150 | shape 0.86 (the first 150 ms of the sound do not line up with the step's) | new
-audio_probe | mode | pad:settled:shape | 62@150 | shape 0.86 (the first 150 ms of the sound do not line up with the step's) | new
-audio_probe | undo | pad:fresh:shape | 62@150 | shape 0.86 (the first 150 ms of the sound do not line up with the step's) | new
-audio_probe | undo | pad:settled:shape | 62@150 | shape 0.86 (the first 150 ms of the sound do not line up with the step's) | new
 R2 | SAMPLE_EDIT | shift+sedit.amp 1 | 29@222 | bound key changes nothing and says nothing (sedit.amp 1) | new
 R2 | PATTERN | shift+events.page 1 | 33@263 | bound key changes nothing and says nothing (events.page 1) while the transport plays | new
+audio_probe | even | pad:fresh:silent | 6@150 | the path sounds, the step is silent | new
+audio_probe | add | pad:fresh:silent | 7@150 | the path sounds, the step is silent | new
+audio_probe | even | pad:fresh:silent | 9@150 | the path sounds, the step is silent | new
+R2 | SONG | text.key 0 | 72@148 | bound key changes nothing and says nothing (text.key) while the transport plays | new
+R2 | SONG | text.caps 0 | 72@154 | bound key changes nothing and says nothing (text.caps) while the transport plays | new
+R2 | SONG | shift+text.key 0 | 72@160 | bound key changes nothing and says nothing (text.key) while the transport plays | new

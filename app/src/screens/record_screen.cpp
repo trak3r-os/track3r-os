@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <o3os/app/screens/record_screen.h>
 
+#include "../sample_layout.h"
+
 #include <o3os/app/chrome.h>
 #include <o3os/app/frame.h>
-#include <o3os/app/pattern_layout.h>
 #include <o3os/app/record_view.h>
 #include <o3os/app/recorder.h>
 #include <o3os/app/sample_bank.h>
@@ -233,7 +234,6 @@ void RecordScreen::render(const Model& model, const ViewState& view, Renderer& r
   const ui::Theme& t = r.theme();
   const ui::Metrics& m = t.metrics;
   const Frame f = make_frame(t, kFrameRows);
-  const PatternLayout grid = make_pattern_layout(t, kFrameRows, PatternView::kVisibleTracks);
   const Recorder* rec = model.rec;
   const RecMode mode = mode_of(view);
   const unsigned page = static_cast<unsigned>(mode);
@@ -244,26 +244,29 @@ void RecordScreen::render(const Model& model, const ViewState& view, Renderer& r
   const unsigned cursor = rec_cursor(view.record, mode, review, looped, level);
   const int cell_h = t.geometry(Face::Data).cell_h;
   const int cell_w = t.geometry(Face::Data).cell_w;
-  const int name_x = m.index_w + 2 * m.gap;
-  const int value_x = name_x + 12 * cell_w;
-  const int card_x = value_x + 16 * cell_w + 3 * m.gap;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
-  const auto row_y = [&](unsigned i) { return f.pane.y + static_cast<int>(i) * f.row_pitch; };
-  const auto cell_y = [&](unsigned i) { return row_y(i) + grid.cell_dy; };
+  // The kit's geometry (build-sample-ui/kit/IMPLEMENTACION.md): the rows are 10..302 from y=66 in nine rows of 24,
+  // the vertical separator at x=314, the capture card 332..780 from y=68, the horizontal rule at y=294 and the take
+  // 12..788 x 302..438.
+  const int name_x = 10;
+  const int row_w = 292;
+  const int card_x = 332;
+  const Hidden hidden{covered};
+  const auto row_rect = [&](unsigned i) { return Rect{name_x, 66 + static_cast<int>(i) * 24, row_w, 24}; };
+  const auto cell_y = [&](unsigned i) { return 66 + static_cast<int>(i) * 24 + (24 - cell_h) / 2; };
   const Recorder::State state = rec != nullptr ? rec->state() : Recorder::State::Idle;
   const bool live = state == Recorder::State::Armed || state == Recorder::State::Recording;
   const bool listening = state == Recorder::State::Armed && rec->wait_align() == audio::RecTap::Align::Level;  // OS-SREC-LEVEL: armed, listening for the THRESHOLD (rec is not null while a take is armed)
-  const Rect lane = {m.pad + 4, row_y(9) + m.pad, ui::kScreenW - 2 * (m.pad + 4), 6 * f.row_pitch - 2 * m.pad};  // OS-RECCOUNT: the card has one row more (nine): the lane gives up one
+  const Rect lane = {kKitLaneX, 302, kKitLaneW, 136};
 
   draw_chrome_bands(r, f, covered);
 
   if (!hidden(f.strip)) {
     StatusStrip strip(r, f);
-    strip.row().put(Face::Display, "RECORD", Color::ChromeText);
+    strip.row().put(Face::Display, "RECORDER", Color::ChromeText);
     strip.divider();
     strip.transport(view.playing);
     strip.divider();
-    const char* badge = state == Recorder::State::Recording ? "REC" : (state == Recorder::State::Armed ? "ARMED" : (state == Recorder::State::Review ? "TAKE" : "READY"));
+    const char* badge = state == Recorder::State::Recording ? "REC" : (state == Recorder::State::Armed ? "ARMED" : (state == Recorder::State::Review ? (looped ? "LOOP" : "TAKE") : "READY"));
     if (state == Recorder::State::Recording) {
       strip.row().field("STATE", Face::Data, badge, Color::ChromeDim, Color::Accent, Color::AccentText);  // (REC on a chip: the orange is not 3:1 on Chrome)
     } else {
@@ -316,7 +319,7 @@ void RecordScreen::render(const Model& model, const ViewState& view, Renderer& r
         head.append(" - TEMPO CHANGED");
       }
     } else {
-      head.assign("input heard only with MONITOR on");
+      head.assign("SAMPLE RECORDER next page");
     }
     r.text(ui::kScreenW - 2 * m.pad - r.text_width(head.c_str(), Face::Label), cap_y, head.c_str(), looped || (rec != nullptr && rec->loop_take()) ? Color::ChromeText : Color::ChromeDim, Face::Label);
   }
@@ -327,14 +330,17 @@ void RecordScreen::render(const Model& model, const ViewState& view, Renderer& r
       r.text(name_x, cell_y(0), none, Color::TextDim);
     }
   } else {
-    // The rows: a name and its value; the selected row is the one strong highlight.
-    const Rect bar = {0, row_y(cursor), card_x - 2 * m.gap, f.row_pitch};
+    // The rows: a name at the left and its value at the right of the 292 px column; the selected row is the one strong
+    // highlight with the Accent bar at its left edge.
+    const Rect bar = row_rect(cursor);
     if (!hidden(bar)) {
       r.highlight_row(bar);
+      r.panel({bar.x, bar.y, 4, bar.h}, Color::Accent);
     }
     core::FixedString<24> text;
     for (unsigned i = 0; i < rows.n; ++i) {
-      if (hidden({name_x, cell_y(i), 30 * cell_w, cell_h})) {
+      const Rect rc = row_rect(i);
+      if (hidden({name_x, rc.y, 30 * cell_w, cell_h})) {
         continue;
       }
       const bool sel = i == cursor;
@@ -346,45 +352,81 @@ void RecordScreen::render(const Model& model, const ViewState& view, Renderer& r
                                                        rows.row[i] != RecRow::LoopVol && rows.row[i] != RecRow::Feedback);
       text.clear();
       row_value(text, *rec, rows.row[i], view.play.playing);
-      r.text(name_x, cell_y(i), row_name(rows.row[i]), sel ? Color::SelText : Color::TextDim);
-      r.text(value_x, cell_y(i), text.c_str(), sel ? Color::SelText : (frozen ? Color::TextDim : Color::Text));
+      r.text(name_x + 10, cell_y(i), row_name(rows.row[i]), sel ? Color::SelText : Color::TextDim);
+      const int vx = name_x + row_w - 10 - r.text_width(text.c_str(), Face::Data);
+      r.text(vx, cell_y(i), text.c_str(), sel ? Color::SelText : (frozen ? Color::TextDim : Color::Text));
+    }
+    if (!hidden({314, 68, 1, 214})) {  // the vertical separator between the rows and the card
+      r.panel({314, 68, 1, 214}, Color::Empty);
     }
 
-    // The card: the clock, the state in words, the input meters and, on the RADIO page, the chip.
-    if (card_x + 20 * cell_w <= ui::kScreenW && !hidden({card_x, row_y(0), ui::kScreenW - card_x, 7 * f.row_pitch})) {
-      core::FixedString<32> line;
-      const int gap = f.row_pitch / 3;  // the clock's Display face is taller than a row: the lines under it are a little lower
-      append_tenths(line, Recorder::tenths(rec->frames()));
-      r.text(card_x, cell_y(0), line.c_str(), state == Recorder::State::Recording ? Color::Accent : Color::Text, Face::Display);
-      const char* what = "NO TAKE";
-      switch (state) {
-        case Recorder::State::Idle: what = rec->settling() ? "SETTLING" : "READY"; break;
-        case Recorder::State::Armed: what = listening ? "WAITING FOR LEVEL" : "WAITING FOR THE START"; break;
-        case Recorder::State::Recording: what = rec->stop_pending() ? "STOPPING AT THE BOUNDARY" : "RECORDING"; break;
-        case Recorder::State::Review: what = looped ? (rec->restoring() ? "UNDOING THE LAYER" : (rec->overdubbing() ? "OVERDUB: LAYERING" : "LOOP: PLAYING IN TIME")) : "TAKE: TRIM, THEN SAVE"; break;
+    // The card: the state badge and what is at the right, the clock, the state in words, the cause of the wait or the
+    // time left, and the input meters at the bottom.
+    if (!hidden({card_x, 66, ui::kScreenW - card_x, 216})) {
+      // A loop in Review is playing in time, layering an overdub, or restoring after an undo (the badge follows the session, as the F-key row and the header do).
+      const bool layering = looped && rec->overdubbing();
+      const char* loop_badge = rec->restoring() ? "UNDOING" : (layering ? "OVERDUB" : "LOOP");
+      const char* badge = state == Recorder::State::Recording ? "RECORDING" : (state == Recorder::State::Armed ? "ARMED" : (state == Recorder::State::Review ? (looped ? loop_badge : "REVIEW") : "READY"));
+      const Color bfill = state == Recorder::State::Recording || layering ? Color::Rec : (state == Recorder::State::Armed ? Color::Accent : Color::Sel);
+      draw_marker(r, card_x + 40, 68, badge, bfill, state == Recorder::State::Armed ? Color::AccentText : Color::SelText);  // the pairs: SelText on Sel/Rec, AccentText on Accent
+      core::FixedString<32> rword;
+      if (state == Recorder::State::Review && !looped) {
+        rword.assign("UNSAVED TAKE");
+      } else if (looped) {
+        rword.assign("LOOP ");
+        append_uint(rword, rec->loop_bars());
+        rword.append(rec->loop_bars() == 1u ? " BAR" : " BARS");
+      } else if (mode == RecMode::Radio) {
+        const hal::capture::RadioStatus& rs0 = rec->radio();
+        if (rs0.state == hal::capture::RadioStatus::State::Ready) {
+          rword.assign("STEREO   SIGNAL ");
+          append_uint(rword, rs0.rssi);
+        } else {
+          rword.assign(radio_state_text(rs0.state));
+        }
+      } else if (mode == RecMode::Resample) {
+        rword.assign("RESAMPLE");
+      } else if (state == Recorder::State::Armed) {
+        rword.assign("LISTENING");
+      } else if (state == Recorder::State::Recording) {
+        rword.assign("MANUAL STOP");
+      } else {
+        rword.assign("FREE START");
       }
-      r.text(card_x, cell_y(1) + gap, what, Color::Text, Face::Label);
-      line.clear();
-      if (state == Recorder::State::Review && looped) {
-        line.assign(rec->loop_muted() ? "LOOP MUTED, STILL IN TIME" : "LOOP ON WITH THE TRANSPORT");
-      } else if (state == Recorder::State::Review) {
-        line.assign("WINDOW ");
+      r.text(ui::kScreenW - 2 * m.pad - r.text_width(rword.c_str(), Face::Data), 70, rword.c_str(), state == Recorder::State::Review && !looped ? Color::Fx : Color::TextDim, Face::Data);
+      core::FixedString<32> line;
+      append_tenths(line, Recorder::tenths(rec->frames()));
+      r.text(card_x, 96, line.c_str(), state == Recorder::State::Recording ? Color::Accent : Color::Text, Face::Display);
+      if (state == Recorder::State::Review && !looped) {
+        line.assign("TRIM ");
         append_secs(line, rec->trim_end() - rec->trim_start());
-      } else if (live || state == Recorder::State::Idle) {
-        line.assign("START ON ");
-        line.append(kRecAlignNames[static_cast<unsigned>(rec->cfg.loop_bars != 0u ? RecAlign::Bar : rec->cfg.align)]);
-        if (!view.play.playing && rec->cfg.align != RecAlign::Free && rec->cfg.align != RecAlign::Level && rec->cfg.loop_bars == 0u) {  // (LEVEL needs no timeline: it stays LEVEL while stopped)
-          line.append(" (STOPPED: FREE)");
+      } else if (looped) {
+        line.assign("IN SYNC");
+      } else if (mode == RecMode::Radio) {
+        line.assign(hal::capture::region_info(rec->cfg.region).name);
+      } else {
+        std::uint32_t room = 0;
+        if (record_room_frames(rec, model.samples, room)) {
+          line.assign("TIME LEFT ");
+          append_tenths(line, Recorder::tenths(room));
+        } else {
+          line.assign("START ON ");
+          line.append(kRecAlignNames[static_cast<unsigned>(rec->cfg.loop_bars != 0u ? RecAlign::Bar : rec->cfg.align)]);
+          if (!view.play.playing && rec->cfg.align != RecAlign::Free && rec->cfg.align != RecAlign::Level && rec->cfg.loop_bars == 0u) {
+            line.append(" (STOPPED: FREE)");
+          }
         }
       }
-      r.text(card_x, cell_y(2) + gap, line.c_str(), Color::TextDim, Face::Label);
-      std::uint32_t room = 0;
-      if (mode != RecMode::Radio && record_room_frames(rec, model.samples, room)) {  // (the RADIO page's lines 3 and 4 are the chip's)
-        line.assign("TIME LEFT ");
-        append_tenths(line, Recorder::tenths(room));
-        r.text(card_x, cell_y(3) + gap, line.c_str(), Color::TextDim, Face::Label);
+      r.text(ui::kScreenW - 2 * m.pad - r.text_width(line.c_str(), Face::Data), 106, line.c_str(), Color::Text, Face::Data);
+      const char* what = "NO TAKE";
+      switch (state) {
+        case Recorder::State::Idle: what = rec->settling() ? "SETTLING" : (rec->cfg.loop_bars != 0u ? "F1 records the loop on the bars" : "F1 starts recording"); break;
+        case Recorder::State::Armed: what = listening ? "waiting for input above the threshold" : "armed: Play starts it on the step"; break;
+        case Recorder::State::Recording: what = rec->stop_pending() ? "stopping at the boundary; F1 stops now" : "F1 stops this take"; break;
+        case Recorder::State::Review: what = looped ? (rec->restoring() ? "undoing the layer" : (rec->overdubbing() ? "F1 ends the overdub; F5 undoes the layer" : "F1 overdubs; F5 undoes the layer")) : "F3 saves to a free instrument; F4 discards"; break;
       }
-      if (mode == RecMode::Radio) {
+      r.text(card_x, 140, what, listening ? Color::Accent : Color::Instr, Face::Data);
+      if (mode == RecMode::Radio) {  // the chip's state line under the description
         const hal::capture::RadioStatus& rs = rec->radio();
         const bool bad = rs.state == hal::capture::RadioStatus::State::Absent || rs.state == hal::capture::RadioStatus::State::Failed;
         line.clear();
@@ -394,44 +436,53 @@ void RecordScreen::render(const Model& model, const ViewState& view, Renderer& r
           line.append(" ");
           line.append(rs.fail);  // the step and the cause of the failure ("OW/N"), for the maintainer's report (si4703.h, `diag radio`)
         }
-        r.text(card_x, cell_y(3) + gap, line.c_str(), bad ? Color::Accent : Color::Text, Face::Label);
-        line.clear();
+        r.text(card_x, 162, line.c_str(), bad ? Color::Accent : Color::Text, Face::Label);
         if (rs.state == hal::capture::RadioStatus::State::Ready) {
           line.assign("SIGNAL ");
           append_uint(line, rs.rssi);
           line.append(rs.stereo ? "  STEREO" : "");
           line.append(rs.band_limit ? "  BAND LIMIT" : "");
+          r.text(card_x, 180, line.c_str(), Color::TextDim, Face::Label);
         }
-        r.text(card_x, cell_y(4) + gap, line.c_str(), Color::TextDim, Face::Label);
+      } else if (state == Recorder::State::Review && looped) {
+        r.text(card_x, 162, rec->loop_muted() ? "LOOP MUTED, STILL IN TIME" : "LOOP ON WITH THE TRANSPORT", Color::TextDim, Face::Label);
+      } else if (state == Recorder::State::Review) {
+        line.assign("WINDOW ");
+        append_secs(line, rec->trim_end() - rec->trim_start());
+        r.text(card_x, 162, line.c_str(), Color::TextDim, Face::Label);
       }
-      // The meters: what is being recorded, two bars. The ballistics are the mixer board's (the App feeds them while this screen is in view).
+      // The meters: what is being recorded, two bars at the card's bottom. The ballistics are the mixer board's (the App feeds them while this screen is in view).
       if (model.mix != nullptr) {
+        r.text(card_x, 196, "INPUT LEVEL", Color::TextDim, Face::Label);
+        const char* ph = "PEAK HOLD";
+        r.text(ui::kScreenW - 2 * m.pad - r.text_width(ph, Face::Label), 196, ph, Color::TextDim, Face::Label);
         const unsigned left = rec->meter_channel();
         ui::Rect rects[2];
         ui::plot::MeterState states[2];
-        const int mw = ui::kScreenW - card_x - 2 * m.pad - 3 * cell_w;
+        const int mw = ui::kScreenW - card_x - 24 - 2 * m.pad;
         for (unsigned k = 0; k < 2; ++k) {
-          rects[k] = {card_x + 2 * cell_w, row_y(5 + k) + 4, mw, f.row_pitch - 8};
+          rects[k] = {card_x + 24, 222 + static_cast<int>(k) * 24, mw, 14};
           states[k] = model.mix->meter[left + k];
         }
         ui::plot::MeterStyle style;
         style.slot = Color::Empty;
         ui::plot::draw_meters(r, rects, states, 2, ui::Axis::Horizontal, model.mix->scale, style);
-        r.text(card_x, cell_y(5), "L", Color::TextDim, Face::Label);
-        r.text(card_x, cell_y(6), "R", Color::TextDim, Face::Label);
+        r.text(card_x, 222, "L", Color::TextDim, Face::Data);
+        r.text(card_x, 246, "R", Color::TextDim, Face::Data);
       }
     }
   }
 
-  // The lane: the take's overview, and its trim window under review.
+  // The lane: the take's overview with its trim window under review, or the capture conditions when there is no take.
   if (!hidden(lane)) {
     r.frame({lane.x - 1, lane.y - 1, lane.w + 2, lane.h + 2}, Color::TextDim);
     r.panel(lane, Color::Pane);
     const bool have = rec != nullptr && rec->view_cache().valid() && rec->view_cache().built();
-    if (!have) {
-      const char* none = state == Recorder::State::Armed ? (listening ? "WAITING FOR LEVEL" : "WAITING FOR THE START") : "NO TAKE";
+    if (!have && !(rec != nullptr && (state == Recorder::State::Armed || state == Recorder::State::Idle))) {
+      // (with no take the capture conditions are drawn as cells below instead of this line)
+      const char* none = "NO TAKE";
       r.text(lane.x + (lane.w - r.text_width(none, Face::Data)) / 2, lane.y + lane.h / 2 - 10, none, Color::TextDim, Face::Data);
-    } else {
+    } else if (have) {
       const TakeOverview& ov = rec->overview();
       ui::plot::WaveMarks marks;
       marks.zero_line = true;
@@ -446,7 +497,54 @@ void RecordScreen::render(const Model& model, const ViewState& view, Renderer& r
       }
       (void)ui::plot::draw_wave(r, lane, rec->view_cache(), 0, ui::plot::WaveWindow{0, ov.samples() != 0u ? ov.samples() : 1u}, ui::plot::WaveMode::Vector, nullptr, 0, 0, marks,
                                 ui::plot::WaveStyle{});
+      core::FixedString<32> cap;
+      if (state == Recorder::State::Recording) {
+        cap.assign("TAKE  /  RECORDING");
+      } else if (looped) {
+        cap.assign(rec->overdubbing() ? "LOOP  /  OVERDUB" : "LOOP");
+      } else if (review) {
+        cap.assign("TAKE  /  TRIM");
+      }
+      if (cap.size() != 0u) {  // an inverse plate (Pane on Text): it sits over the wave and its selection tint, where plain Text has no pair
+        const int cw = r.text_width(cap.c_str(), Face::Label) + 12;
+        r.panel({lane.x + 2, lane.y + 2, cw, 18}, Color::Text);
+        r.text(lane.x + 8, lane.y + 3, cap.c_str(), Color::Pane, Face::Label);
+      }
     }
+    if (!have && rec != nullptr && (state == Recorder::State::Idle || state == Recorder::State::Armed)) {  // no take yet: the capture conditions as three cells over the lane
+      const bool armed = state == Recorder::State::Armed;
+      core::FixedString<24> k0, k1, k2, v0, v1, v2, s0, s1, s2;
+      if (armed) {
+        k0.assign("START ON"); v0.assign("LEVEL"); row_value(s0, *rec, RecRow::Threshold, view.play.playing);  // the threshold as the sub
+        k1.assign("PRE-ROLL"); row_value(v1, *rec, RecRow::PreRoll, view.play.playing); s1.assign("before trigger");
+        k2.assign("STOP AT"); row_value(v2, *rec, RecRow::StopAt, view.play.playing); s2.assign("F1 to stop");
+      } else if (mode == RecMode::Resample) {
+        k0.assign("TAP"); row_value(v0, *rec, RecRow::Tap, view.play.playing); s0.assign("monitor on");
+        k1.assign("START ON"); row_value(v1, *rec, RecRow::Align, view.play.playing); s1.assign("next bar");
+        k2.assign("STOP AT"); row_value(v2, *rec, RecRow::StopAt, view.play.playing); s2.assign("F1 to stop");
+      } else if (mode == RecMode::Radio) {
+        k0.assign("INPUT"); v0.assign("FM"); s0.assign("monitor on");
+        k1.assign("START ON"); row_value(v1, *rec, RecRow::Align, view.play.playing); s1.assign("immediate");
+        k2.assign("STOP AT"); row_value(v2, *rec, RecRow::StopAt, view.play.playing); s2.assign("F1 to stop");
+      } else {
+        k0.assign("SOURCE"); row_value(v0, *rec, RecRow::Source, view.play.playing); s0.assign("monitor on");
+        k1.assign("START ON"); row_value(v1, *rec, RecRow::Align, view.play.playing); s1.assign(view.play.playing ? "on the timeline" : "immediate");
+        k2.assign("STOP AT"); row_value(v2, *rec, RecRow::StopAt, view.play.playing); s2.assign("F1 to stop");
+      }
+      r.text(lane.x + 4, lane.y + 8, armed ? "TRIGGER" : "CAPTURE", Color::Instr, Face::Data);
+      const Rect cells[3] = {{kKitLaneX, 338, 256, 79}, {kKitLaneX + 260, 338, 256, 79}, {kKitLaneX + 520, 338, 256, 79}};
+      const char* keys[3] = {k0.c_str(), k1.c_str(), k2.c_str()};
+      const char* vals[3] = {v0.c_str(), v1.c_str(), v2.c_str()};
+      const char* subs[3] = {s0.c_str(), s1.c_str(), s2.c_str()};
+      for (unsigned i = 0; i < 3; ++i) {
+        if (!hidden(cells[i])) {
+          draw_value_cell(r, cells[i], keys[i], vals[i], subs[i], false, false);
+        }
+      }
+    }
+  }
+  if (!hidden({kKitLaneX, 294, kKitLaneW, 1})) {  // the rule between the card and the take
+    r.panel({kKitLaneX, 294, kKitLaneW, 1}, Color::Empty);
   }
 
   if (!hidden(f.info)) {
@@ -461,7 +559,7 @@ void RecordScreen::render(const Model& model, const ViewState& view, Renderer& r
         case Recorder::State::Review: left = looped ? "F1: overdub  F5: undo  F3: save  F4: discard" : "F3: save to a free instrument  F4: discard"; break;
       }
     }
-    draw_info_line(r, f, left, "up/down: row  encoder: change  Delete: default");
+    draw_info_line(r, f, left, "up/down: row   encoder: edit   F1: record");
   }
   if (!hidden(f.keys) && !view.overlay_keys()) {
     // OS-LOOPER: the key row of a loop under review swaps as a whole (F1 is the overdub, in force while a session is on; F5 undoes the layer, dim while there is none; F8 is the loop's switch, named by its state).

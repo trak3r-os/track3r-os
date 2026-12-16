@@ -378,10 +378,14 @@ TEST_CASE("builtin bindings: every Shift binding is one of these, and none of th
   expected.push_back("chooser tap shift+enc0 chooser.coarse @value\n");
   expected.push_back("chooser tap shift+copy pattern.clip_paste 0\n");  // PAT-OPS-B: with F1 held, Shift + Copy writes the whole clipboard pattern over the chooser's pattern (Copy alone is pattern.clip_copy)
   expected.push_back("fill tap shift+enc0 fill.coarse @value\n");
-  // OS-PADS-A / OS-PADOCT: Shift + F1 cycles the pads' octave; OS-UXF-PAT 7: Shift + F2 opens the PADS picker (its F1..F6 pick the mode: NOTES 0, PIANO 1, ISO 3, TRACKS 2, PATS 5, VU 6; F3..F7 of the Shift row are free);
+  // OS-PADKEYS: Shift + F1 opens the PADS picker (OS-UXF-PAT 7; its F1..F6 pick the mode: NOTES 0, PIANO 1, ISO 3, TRACKS 2, PATS 5, VU 6), F2 / F3 are the pads' octave down / up (OS-PADOCT, clamped), F4 the
+  // note-entry root, F5 its scale; F6 and F7 of the Shift row are free;
   // Shift + pad mute and solo are gone (the TRACKS layer has the pads). STEP (4) has no key (OS-STEPPADOFF).
-  expected.push_back(line("pattern", "tap", "f1", "pads.octave", 0));
-  expected.push_back(line("pattern", "tap", "f2", "pads.picker", 0));
+  expected.push_back(line("pattern", "tap", "f1", "pads.picker", 0));
+  expected.push_back(line("pattern", "tap", "f2", "pads.octave", -1));
+  expected.push_back(line("pattern", "tap", "f3", "pads.octave", 1));
+  expected.push_back(line("pattern", "tap", "f4", "pads.root", 0));
+  expected.push_back(line("pattern", "tap", "f5", "pads.scale", 0));
   // OS-QJUMP: Shift + Note, Instr, Vol (FX1) and Fx (FX2) are the quarter jumps (Shift + Fx was FILL again; pattern.fill has no key now, the F4 dialog is the Fill key).
   expected.push_back(line("pattern", "tap", "note", "select.jump", 0));  // OS-SELSHIFT: in Edit they also select the rows they cross
   expected.push_back(line("pattern", "tap", "instr", "select.jump", 1));
@@ -506,7 +510,7 @@ TEST_CASE("builtin bindings: every Shift binding is one of these, and none of th
     CHECK_MESSAGE(shifted[i] == expected[i], "got " << shifted[i] << " expected " << expected[i]);
   }
 
-  // Resolved in the chains they live in: Shift + F1..F4 jump to 0..3/4, Shift + F5 to the end (on Pattern F1 is pads.octave and F2..F5 are the pads' mode keys: pads.mode 0, 1, 3, 2, OS-PADS-A, OS-PADOCT), and plain F1..F5 are
+  // Resolved in the chains they live in: Shift + F1..F4 jump to 0..3/4, Shift + F5 to the end (on Pattern F1 is pads.picker, F2 / F3 pads.octave -1 / 1, F4 pads.root and F5 pads.scale: OS-PADKEYS), and plain F1..F5 are
   // untouched (the pattern and song F-keys still say their labels, the Navigator's F1 still opens).
   const Chain pattern{"pattern edit", {Context::PatternEdit, Context::Pattern, Context::Global}, false};
   const Chain select{"pattern select", {Context::PatternSelect, Context::Pattern, Context::Global}, false};
@@ -517,12 +521,10 @@ TEST_CASE("builtin bindings: every Shift binding is one of these, and none of th
     for (int n = 0; n < 5; ++n) {
       const core::Resolution with = resolve_in(*c, core::GestureKind::Tap, keys[n], true);
       const bool pads = c == &pattern || c == &select;
-      if (pads && n == 0) {  // OS-PADOCT: Shift + F1 is the octave
-        CHECK_MESSAGE((with.status == core::Resolution::Status::Bound && with.action == core::action_id("pads.octave")), c->what << " Shift+F1");
-      } else if (pads && n == 1) {  // OS-UXF-PAT 7: Shift + F2 is the PADS picker
-        CHECK_MESSAGE((with.status == core::Resolution::Status::Bound && with.action == core::action_id("pads.picker")), c->what << " Shift+F2");
-      } else if (pads) {  // Shift + F3..F5 are free on Pattern: Global's null action
-        CHECK_MESSAGE((with.status == core::Resolution::Status::Bound && with.action == core::action_id("ui.none")), c->what << " Shift+F" << n + 1);
+      if (pads) {  // OS-PADKEYS: Shift + F1 the PADS picker (OS-UXF-PAT 7), F2 / F3 the octave down / up, F4 the root, F5 the scale
+        static constexpr const char* kPadsRow[5] = {"pads.picker", "pads.octave", "pads.octave", "pads.root", "pads.scale"};
+        static constexpr int kPadsArg[5] = {0, -1, 1, 0, 0};
+        CHECK_MESSAGE((with.status == core::Resolution::Status::Bound && with.action == core::action_id(kPadsRow[n]) && with.arg == kPadsArg[n]), c->what << " Shift+F" << n + 1);
       } else if (c == &navigator) {  // OS-SHIFTROW: no jumps in the Navigator; Shift + F2..F5 are nothing (bound to the null action); Shift + F1 is GO as the plain F1 (OS-UXF-KEYS item 5)
         CHECK_MESSAGE((with.status == core::Resolution::Status::Bound && with.action == core::action_id(n == 0 ? "navigator.accept" : "ui.none")), "navigator Shift+F" << n + 1);
       } else {

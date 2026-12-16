@@ -8,7 +8,7 @@ The DJ page turns the pattern that plays into something you mix by hand. You put
 
 ## What it is for
 
-Use the DJ page to play a set from one pattern after another: drums on A and a melody on B, a filter sweep into the next pattern, a stutter at the end of a bar. Press `Perform` to open [Perform](perform.md); it opens on the page you left it on, so the strip may already say **PAGE DJ**. If it shows the slots, press `Perform` again. The next press after the DJ page goes back to the slots.
+Use the DJ page to play a set from one pattern after another: drums on A and a melody on B, a filter sweep into the next pattern, a stutter at the end of a bar. Press `Perform` to open [Perform](perform.md); it opens on the page you left it on, so the strip may already show the **DJ** chip. If it shows the slots, press `Perform` again. The next press after the DJ page goes back to the slots.
 
 ## How it works
 <!-- sync: src=app/src/dj_actions.cpp,app/include/o3os/app/dj.h,audio/src/graph.cpp spec=docs/specs/OS-DJ.md qa=QA-PRF-100,QA-PRF-104,QA-PRF-106,QA-PRF-114,QA-PRF-117,QA-PRF-127,QA-PRF-132,QA-PRF-138,QA-PRF-112,QA-PRF-126,QA-PRF-129,QA-PRF-133,QA-PRF-134,QA-PRF-135,QA-PRF-136,QA-PRF-142,QA-PRF-144,QA-PRF-150 -->
@@ -56,11 +56,11 @@ Pressing `Perform`, or any other screen button, ends every effect of this page a
 ## Try it
 <!-- sync: src=app/src/dj_actions.cpp,app/src/screens/perform_screen.cpp qa=QA-PRF-100,QA-PRF-102,QA-PRF-104,QA-PRF-105,QA-PRF-109,QA-PRF-110,QA-PRF-123 -->
 
-1. Press `Perform`. If the strip does not say **PAGE DJ**, press `Perform` again. The strip says **PAGE DJ**, the twelve track boxes read **THRU**, and the fader is in the middle. <!-- QA-PRF-100 -->
+1. Press `Perform`. If the strip does not show the **DJ** chip, press `Perform` again. The strip shows **DJ**, the pattern row shows the twelve pattern numbers of the bank (**NOW** on the pattern that plays), both group zones read **NONE** with **70%** each, and the fader is in the middle. <!-- QA-PRF-100 -->
 2. Hold `Shift` and tap pads 1 and 2 once, and pads 5 and 6 twice. Release `Shift`. Tracks 1 and 2 are group **A**, tracks 5 and 6 are group **B**. <!-- QA-PRF-104 -->
-3. Tap pad 48, the last pad of the bottom row. The fader jumps to the end of B, and the gains read `A 0%  B 100%`: group A is silent. <!-- QA-PRF-102 -->
+3. Tap pad 48, the last pad of the bottom row. The fader jumps to the end of B, and the big percentages of the two zones read **0%** in A and **100%** in B: group A is silent. <!-- QA-PRF-102 -->
 
-   ![Perform, DJ page: the fader is at the B end, so the gains read A 0% and B 100%.](img/perform_dj_walk_3.png)
+   ![Perform, DJ page: the fader is at the B end, so zone A reads 0% and zone B reads 100%.](img/perform_dj_walk_3.png)
 
 4. Press `F8` (**RESET**). The fader goes back to the middle, and the groups stay. <!-- QA-PRF-105 -->
 5. Hold `F4` (**FILTER**) and turn the encoder right three clicks. The filter row reads **FILTER HP 30**.
@@ -68,26 +68,26 @@ Pressing `Perform`, or any other screen button, ends every effect of this page a
    ![Perform, DJ page: the filter row reads FILTER HP 30 with the knob right of the middle, and F4 is marked.](img/perform_dj_walk_5.png)
 
 6. Let go of `F4`. The filter springs back and the row reads **FILTER OFF**. <!-- QA-PRF-110 -->
-7. Hold pad 15 and pad 24. A line under the gains reads `A  REP 1/16` and `B  REP 1/4`. Let go and both end. <!-- QA-PRF-123 -->
+7. Hold pad 15 and pad 24. The cell **1/16** in the A half of the row-2 pads and the cell **1/4** in the B half light up, in the colour of their group. Let go and both end. <!-- QA-PRF-123 -->
 
-   ![Perform, DJ page: while two REP pads are held, the line under the gains names A REP 1/16 and B REP 1/4.](img/perform_dj_walk_7.png)
+   ![Perform, DJ page: while two REP pads are held, the cells 1/16 of A and 1/4 of B are lit.](img/perform_dj_walk_7.png)
 
 With the pattern playing, you hear the filter close and open, and the stutters on tracks 1 and 2 and on tracks 5 and 6.
 
 ## The screen at a glance
 <!-- sync: src=app/src/screens/perform_screen.cpp qa=QA-PRF-100 -->
 
-![Perform, DJ page at rest: twelve THRU track boxes, the pattern row, the gains, the filter and kill rows and the crossfader.](img/perform_dj_walk_1.png)
+![Perform, DJ page at rest: pattern row, group zones with gains, row-2 pad cells, kill and filter rows, crossfader.](img/perform_dj_walk_1.png)
 
 | Area | What it shows |
 |---|---|
-| Status line | **PERFORM**, the transport, **PAGE DJ**, the curve (**SMOOTH** or **CUT**) and the tempo. |
-| Track boxes | **T1** to **T12** with their group: **THRU**, **A** or **B**. |
-| Pattern row | **NOW**, **NEXT** and **BANK**, and the twelve pattern numbers of the bank. |
-| Group lines | The tracks of each group, the gains of A and B, and a line for the pad effects in force. |
-| Filter and kill rows | **FILTER** with its value and a bar from **LP** to **HP**; **KILL** with **LOW**, **MID** and **HI**. |
-| Tape stop line | While **TAPE STOP** is held, its length above the crossfader (`TAPE STOP 1 BEAT`). |
-| Crossfader | The bar from **A** to **B** with its knob. |
+| Status line | **PERFORM**, the transport, the **DJ** page chip, the tempo (**BPM**), **NUDGE** while an arrow is held, **LATCH** while on, and the encoder's function (**ENC CROSSFADE**, FINE XFADE, FILTER, SCRATCH, TAPE STOP). |
+| Pattern row | The twelve patterns of the bank, one cell for each pad of the first row, with **NOW** and **NEXT** marked. Only while `Shift` is held the same cells show **T1** to **T12** with their group **THRU**, **A** or **B**. |
+| Header | The contextual band: **NOW** and **NEXT** (with the **TRANS** sweep and its progress while one runs), and **BANK**. |
+| Group zones | **A** and **B**, each with its tracks, the gain percentage and the gain bar; an empty group reads **NONE**. Below, the twelve row-2 pads (**REP**, **ECHO**, **CUT** of each group, lit in the group's colour while in force). |
+| Global effects | **KILL** with **LOW**, **MID**, **HI**; **FILTER** with its value and the bar from **LP** to **HP** (the knob follows the value, a sweep included); **TRANS** **HP**/**LP**/**ECHO**; **STOP** **TAPE**. |
+| Tape stop line | While **TAPE STOP** is held, its length in the two spare rows below the crossfader (`TAPE STOP  1 BEAT`). |
+| Crossfader | **CROSSFADE**, **CENTER** or **POS** with the percentage, the curve (**SMOOTH**/**CUT**), and the bar from **A** to **B** with its marks and cursor. |
 | Key row | **BANK -**, **BANK +**, **CURVE**, **FILTER**, **SCR**, **LATCH**, blank, **RESET**. The Shift row is blank. <!-- QA-PRF-141 --> |
 
 ## More tasks
@@ -96,7 +96,7 @@ With the pattern playing, you hear the filter close and open, and the stutters o
 
 Start on the DJ page, with tracks in A and B.
 
-1. Press `F3` (**CURVE**). The chip in the strip reads **CUT**. <!-- QA-PRF-103 -->
+1. Press `F3` (**CURVE**). The label row of the crossfader reads **CUT** at the right, and the key is marked. <!-- QA-PRF-103 -->
 2. Turn the encoder from A to B. A group stays at full level until the last step of the fader.
 
 Press `F3` again for **SMOOTH**.
@@ -106,7 +106,7 @@ Press `F3` again for **SMOOTH**.
 Start on the DJ page.
 
 1. Press `F6` (**LATCH**). The strip says **LATCH ON: FILTER AND PAD EFFECTS STAY**. <!-- QA-PRF-140 -->
-2. Tap pad 26 (**KILL MID**). The **KILL** row keeps **MID** lit and reads **LATCHED**. <!-- QA-PRF-116 -->
+2. Tap pad 26 (**KILL MID**). The **MID** box stays lit and the **KILL** label reads **LATCHED**. <!-- QA-PRF-116 -->
 3. Tap pad 26 again to bring the band back.
 
 Both hands are free for the fader and the filter. `F8` (**RESET**) ends every kill and filter and keeps **LATCH**.
@@ -135,7 +135,7 @@ Start on the DJ page with the pattern playing.
 Start on the DJ page, playing.
 
 1. Tap a pad of the top row to queue the next pattern, or leave it. With nothing queued, the song's next slot is queued for you, so you need a song that holds the pattern that plays. Without one the strip says **SONG IS EMPTY** or **PATTERN IS NOT IN THE SONG**, and nothing starts.
-2. Tap pad 29 (**TRANS HP**) or pad 30 (**TRANS LP**). The **NEXT** line reads `TRANS HP 8 %` and counts up. Stopped or in the count-in, the strip says **TRANS NEEDS PLAY** or **TRANS NEEDS THE COUNT-IN OVER**. <!-- QA-PRF-129 -->
+2. Tap pad 29 (**TRANS HP**) or pad 30 (**TRANS LP**). A chip in the header reads `TRANS HP 8%` and counts up, with a small bar beside it. Stopped or in the count-in, the strip says **TRANS NEEDS PLAY** or **TRANS NEEDS THE COUNT-IN OVER**. <!-- QA-PRF-129 -->
 3. Wait. When the pattern ends the new one starts and the filter opens at once.
 
 Tap the same pad again to cancel. The queued pattern stays queued. If less than a bar is left, the pattern plays once more first. <!-- QA-PRF-130 -->

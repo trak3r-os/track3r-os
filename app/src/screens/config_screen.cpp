@@ -225,7 +225,7 @@ void ConfigScreen::render(const Model& model, const ViewState& view, Renderer& r
   const int name_x = m.index_w + 2 * m.gap;
   const int value_x = name_x + (static_cast<int>(core::kParamNameChars) + 2) * cell_w + 2 * m.gap;
   const int card_x = value_x + 16 * cell_w + 3 * m.gap;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const auto row_y = [&](unsigned i) { return f.pane.y + static_cast<int>(i) * f.row_pitch; };
   const auto cell_y = [&](unsigned i) { return row_y(i) + grid.cell_dy; };
   static constexpr const char* kPageNames[kPages] = {"MIDI", "DISPLAY", "SD", "INFO", "USB", "PATTERN"};

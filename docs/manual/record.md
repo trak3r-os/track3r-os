@@ -70,8 +70,10 @@ The simulator has no recorder, so its scenario `record_walk.txt` checks only the
 
 | Area | What it shows |
 |---|---|
-| Header | The state of a take or loop, for example **REVIEW - LOOP 4 BARS**. |
-| Rows | The settings of the page. `Up` and `Down` move the cursor; the encoder, or `Left` and `Right`, changes the value. |
+| Header | The pages **SOURCES**, **RESAMPLE**, **RADIO**; at the right the state of a take or loop, for example **REVIEW - LOOP 4 BARS**, or **SAMPLE RECORDER next page**. |
+| Rows | The settings of the page in the left column, the selected row highlighted. `Up` and `Down` move the cursor; the encoder, or `Left` and `Right`, changes the value. |
+| Card | At the right of the rows: the state badge (**READY**, **ARMED**, **RECORDING**, **REVIEW**; under a loop's review **LOOP**, **OVERDUB** while a layer is written, **UNDOING** while a layer is taken back), the clock, what the take waits for or the time left, and the **INPUT LEVEL** meters. |
+| Take | The take's overview with its trim window under review, or the capture conditions when there is no take. |
 | Strip | Short messages, for example **RECORDING IN 4.. 3.. 2.. 1..**. |
 | Key row | `F1` to `F8`. Under a loop review the whole row changes. |
 | Shift row | The labels drawn while `Shift` is held. See the table under "Keys on this screen". |
@@ -171,7 +173,7 @@ Start on the **SOURCES**, **RESAMPLE** or **RADIO** page. The loop row is on all
 
 Start on the review of a loop.
 
-1. Press `F1` (or `Rec`). The header gains **- OVERDUB**. The screen says **OVERDUB: LAYERING**, and `F1` is lit. <!-- QA-REC-028 -->
+1. Press `F1` (or `Rec`). The header gains **- OVERDUB**. The card's badge says **OVERDUB** and its line says that `F1` ends the overdub; `F1` is lit. <!-- QA-REC-028 -->
 2. Make the sound the loop was recorded from. Each pass adds it on top of the loop, and you hear the new layer from the next pass. <!-- QA-REC-028 -->
 3. Press `F1` again to end the layer. <!-- QA-REC-028 -->
 

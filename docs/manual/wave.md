@@ -47,8 +47,9 @@ Example: load a file of many single-cycle windows, choose WAVETABLE, hold a pad 
 
 | Area | What it shows |
 |---|---|
-| Header | The pages **WAVE** and **CHOP**, then **MODE** and the play mode, then **SHIFT+F1: CHANGE**. |
-| Main area | The sample, with its points or slices, or the window or grain. |
+| Header | The pages **WAVE** and **CHOP** (or the single **WAVETABLE** / **GRANULAR** page), then the play mode, **SHIFT+F1 mode** and **PLAYBACK next page**. |
+| Main area | The lane: a marker strip (the point flags or the slice numbers), the waveform, the time ruler. Under it, on the WAVE page, the thumbnail of the whole sample with the visible window framed, then the value cells **START**, **LOOP START**, **LOOP END**, **END** in seconds and frames; on CHOP the cells **SLICE**, **START**, **LENGTH** and the 48 pads. WAVETABLE and GRANULAR show the **SET**, **LIVE** and **SPAN** readout and their value cells. |
+| Numeric row | **ZOOM**, **ZC**, then **LOOP** and **JUMP** where the mode loops (else **LENGTH** and **LOOP INACTIVE**); on CHOP **EVEN**, **ZC**, **ZOOM**, **PLAYING**. |
 | Info line | The length in frames and the rate in Hz, or a hint. |
 | Strip | Messages, for example **NO SAMPLE INSTRUMENT HERE**. |
 | Key row | `F1` to `F8`, labelled for the view you are on. |

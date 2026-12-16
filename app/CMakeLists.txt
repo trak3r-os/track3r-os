@@ -98,6 +98,9 @@ endif()
 # the arguments are never negative (the NaN case differs only in errno). Host and simulator builds are untouched.
 if(O3OS_CROSS)
   set_source_files_properties(src/sample_dsp.cpp src/amiga_convert.cpp PROPERTIES COMPILE_OPTIONS "-fno-math-errno")
+  # OS-REL146: the app layer (screens, actions, jobs: main loop only, no ISR and no audio block) is laid out in source order and not rescheduled after
+  # register allocation: -1 to -2 % of its code, the same results (these passes only reorder instructions and blocks).
+  target_compile_options(app PRIVATE -fno-reorder-blocks -fno-schedule-insns2)
 endif()
 # OS-FLASHDIET P6: on the MK66 image the constexpr built-in bindings table is not linked in; the platform unpacks the blob into SDRAM at boot (start_app in app_main.cpp).
 # Host, the simulator and QEMU keep the constexpr table (and the host test holds the blob to it).

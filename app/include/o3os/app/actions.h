@@ -117,6 +117,10 @@ class PreviewSink {
   virtual void app_notes_off() noexcept {}
   // Where the voice of the last live note (pad, MIDI keyboard, Preview, audition) is: audio::VoicePool::live_position() (one lock-free word the render publishes). 0: none sounds.
   virtual std::uint32_t live_position() const noexcept { return 0; }
+  // ... and the interval a wavetable / granular live voice sounds (audio::VoicePool::live_span / live_slen): the window's first frame and size, or the grain's start and far loop point,
+  // in the instrument's sample. 0: none sounds, or the live voice is a plain sampler one.
+  virtual std::uint32_t live_span() const noexcept { return 0; }
+  virtual std::uint32_t live_slen() const noexcept { return 0; }
   // True when no live note is queued, sounding or held on behalf of this sink: the sample bank's handover (sample_bank.h) rewrites a slot's descriptor only then, because a
   // live note reads it in the render. The platform answers from the engine's queue and the render's published table; a fake with no notes keeps the default.
   virtual bool live_idle() const noexcept { return true; }

@@ -292,7 +292,7 @@ if(TARGET o3m_sine_tmod)
   target_compile_definitions(o3os_tests PRIVATE O3M_FIXTURE_DIR="${PROJECT_BINARY_DIR}/modules" O3M_GEN_OUT_DIR="${PROJECT_BINARY_DIR}/modules/gen")
 else()
   # No cross compiler, no fixtures: these files compile their no-fixture path (they skip, or fail under O3_CI=1), whose helpers are then unused.
-  set_source_files_properties(module_fixture_test.cpp module_gen_test.cpp pads_app_test.cpp PROPERTIES COMPILE_OPTIONS "-Wno-unused-function;-Wno-unused-parameter")
+  set_source_files_properties(module_fixture_test.cpp module_gen_test.cpp pads_app_test.cpp module_importer_test.cpp PROPERTIES COMPILE_OPTIONS "-Wno-unused-function;-Wno-unused-parameter")
 endif()
 target_link_libraries(o3os_tests PRIVATE ${CMAKE_DL_LIBS})
 

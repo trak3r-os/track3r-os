@@ -143,6 +143,8 @@ constexpr core::ActionId kEventsOpen = core::action_id("events.open");  // OS-F6
 constexpr core::ActionId kPadsPicker = core::action_id("pads.picker");  // OS-UXF-PAT 7
 constexpr core::ActionId kPadsPick = core::action_id("pads.pick");
 constexpr core::ActionId kPadsOctave = core::action_id("pads.octave");  // OS-PADOCT
+constexpr core::ActionId kPadsRoot = core::action_id("pads.root");  // OS-PADKEYS
+constexpr core::ActionId kPadsScale = core::action_id("pads.scale");  // OS-PADKEYS
 constexpr core::ActionId kPadsTrack = core::action_id("pads.track");
 constexpr core::ActionId kPadsPlay = core::action_id("pads.play");
 constexpr core::ActionId kPadPreview = core::action_id("pad.preview");
@@ -392,8 +394,10 @@ constexpr core::InputRef kMasterKey = button_ref(Button::Master);
 //   Shift + F1..F8       ui.none           Global     (OS-SHIFTROW: Shift + F belongs to the screen; the quarter jumps, cursor.jump_fraction 0..3 and cursor.jump_end, are bound in Song, File and Sample load;
 //                        on Pattern the pads' mode keys, below). Also: Shift + F1 in Mixer mixer.name, Shift + F6 in Song and File song.name / file.name (OS-NAMES), Shift + F7 / F8 in Mixer mixer.mute_none / solo_none, Shift + F1..F3 in Perform perform.key 0x100.. (STORE), Shift + F7 in Config
 //                        config.page_default, Shift + F5 / F6 in Record (RADIO page only) record.seek -10 / 10, Shift + F7 in Song song.pads (OS-SONGPADS: the pads' TRACKS / SLOTS), Shift + F1 in the firmware update dialog ui.none (OS-FWCONFIG: only F1 alone answers)
-//   Shift + F1         pads.octave        Pattern (OS-PADOCT: the pads' base C goes up an octave, 9 wraps to 0)
-//   Shift + F2         pads.picker        Pattern (OS-UXF-PAT 7: the PADS picker; its F1 NOTES, F2 PIANO, F3 ISO, F4 TRACKS, F5 PATS, F6 VU pick through pads.pick, F8 BACK; STEP has no key: OS-STEPPADOFF)
+//   Shift + F1         pads.picker        Pattern (OS-UXF-PAT 7, OS-PADKEYS: the PADS picker; its F1 NOTES, F2 PIANO, F3 ISO, F4 TRACKS, F5 PATS, F6 VU pick through pads.pick, F8 BACK; STEP has no key: OS-STEPPADOFF)
+//   Shift + F2 / F3    pads.octave -1 / 1 Pattern (OS-PADKEYS, OS-PADOCT: the pads' base C down / up an octave, clamped at 0 and 9)
+//   Shift + F4         pads.root          Pattern (OS-PADKEYS: the note-entry root up a semitone, B wraps to C)
+//   Shift + F5         pads.scale         Pattern (OS-PADKEYS: the note-entry scale, the next of 39, wraps)
 //   Shift + Note / Instr / Vol / Fx   cursor.jump_fraction 0..3   Pattern (OS-QJUMP: the quarter jumps, 0, 1/4, 2/4, 3/4 of the pattern; Shift + Fx was pattern.fill, which has no key now: the Fill dialog is F4)
 //   Shift + encoder      param.coarse       Instrument (OS-002d; the plain encoder is param.edit there)
 //   Shift + F6 / F7      ui.none            InsertParams (OS-INSKEYS: an insert's parameter page, where the plain Instrument's instrument.used has no neighbour to go to)
@@ -541,10 +545,14 @@ constexpr core::Binding kBase[] = {
     bind(kPattern, tap(pad_ref(core::kAnyId), button_ref(Button::F7)), kVerbHoldPad, ArgFrom::InputId, 0),  // F7 held + pad 1-16: the verb of that pad (a pad of a verb with parameters opens what it opens today)
     bind(kPattern, tap(button_ref(Button::F8)), kUndo),
     bind(kPattern, tap(button_ref(Button::F8), kShift), kRedo),
-    // OS-PADS-A / OS-PADOCT: Shift + F1 cycles the pads' octave, Shift + F2 opens the PADS picker (OS-UXF-PAT 7); these also shadow Global's quarter jumps on Pattern.
+    // OS-PADKEYS (new Community OS behaviour, maintainer request 2026-12-15): Shift + F1 opens the PADS picker (OS-UXF-PAT 7), F2 / F3 the pads' octave down / up (OS-PADOCT; clamped at 0 and 9), F4 the
+    // note-entry root, F5 its scale (each cycles and wraps); F6 and F7 are free (blank). These also shadow Global's quarter jumps on Pattern.
     // OS-STEPPADOFF: the STEP mode has no key: the mode is silent by design until OS-STEPPAD redesigns it.
-    bind(kPattern, tap(button_ref(Button::F1), kShift), kPadsOctave),
-    bind(kPattern, tap(button_ref(Button::F2), kShift), kPadsPicker),  // OS-UXF-PAT 7: the PADS picker; Shift + F3..F7 are free (blank)
+    bind(kPattern, tap(button_ref(Button::F1), kShift), kPadsPicker),  // OS-UXF-PAT 7: the PADS picker
+    bind(kPattern, tap(button_ref(Button::F2), kShift), kPadsOctave, ArgFrom::Fixed, -1),
+    bind(kPattern, tap(button_ref(Button::F3), kShift), kPadsOctave, ArgFrom::Fixed, 1),
+    bind(kPattern, tap(button_ref(Button::F4), kShift), kPadsRoot),
+    bind(kPattern, tap(button_ref(Button::F5), kShift), kPadsScale),
     // The PADS picker (OS-UXF-PAT 7): one F key picks a mode (the argument is the mode's number, pad_layer.h), F8 goes back.
     bind(kPadsPickerCtx, tap(button_ref(Button::F1)), kPadsPick, ArgFrom::Fixed, 0),  // NOTES
     bind(kPadsPickerCtx, tap(button_ref(Button::F2)), kPadsPick, ArgFrom::Fixed, 1),  // PIANO

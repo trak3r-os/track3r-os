@@ -71,7 +71,7 @@ A scene is a snapshot of the twelve slots: the effect, the chosen row and the th
 ## Try it
 <!-- sync: src=seq/include/o3os/seq/perform.h,app/src/screens/perform_screen.cpp qa=QA-PRF-002,QA-PRF-003,QA-PRF-025 -->
 
-1. Press `Perform`. If the strip says **PAGE DJ**, press `Perform` again until the slots come up (their strip shows **TRACKS**, not a page). All 12 slots read **OFF** and no track is on.
+1. Press `Perform`. If the strip shows the **DJ** chip, press `Perform` again until the slots come up (their strip shows the **SLOTS** chip and **TRACKS**, not DJ). All 12 slots read **OFF** and no track is on.
 2. Hold `Shift` and press pad 1 and pad 2. Release `Shift`. **T1** and **T2** read **ON**.
 
    ![Perform, SLOTS page: T1 and T2 are ON; the track boxes at the bottom show it.](img/perform_walk_2.png)
@@ -99,10 +99,10 @@ A scene is a snapshot of the twelve slots: the effect, the chosen row and the th
 
 | Area | What it shows |
 |---|---|
-| Status line | **PERFORM**, the transport, **TRACKS** with the number of tracks that are on, and **EDIT** while EDIT is on. |
-| Header | The caption **SLOTS** and a hint: whether LATCH keeps the row after you let go. |
+| Status line | **PERFORM**, the transport, the **SLOTS** page chip, **TRACKS** with the number of tracks that are on, **LATCH** while it is on and **EDIT** while EDIT is on. |
+| Header | The contextual band: the **FX** in force with their values and the scene in force; while a pad is held, **HELD** with the slot, its LIVE value and what the release loads back (**RELEASE**); in EDIT, the **EDIT** slot with its saved value; with no track on, **NO TRACKS** and how to select them; with `Shift`, the TRACKS layer's rows. |
 | Main area | 12 slot columns: the slot's number, its effect, and four cells, **OFF** and three values. Under them, the boxes **T1** to **T12**. A box shows **ON**, **OFF** or **MUTED**; a track on another pattern shows that pattern (**07**), and one that waits to change shows **>07**, blinking. |
-| Info line | In EDIT it names the slot. With no track on it tells you to hold `Shift` and use the top row of pads. |
+| Info line | What the keys and pads do now: EDIT's arrows and copy, the TRACKS rows under `Shift`, or `Shift` + top pads when no track is on. |
 | Key row | `F1` to `F3` are the scenes (dim while empty). `F4` to `F8` are in the keys table below. |
 | Marks under the keys | The scene in force, the rate you hold, LATCH on, and NEXT PAT while it waits. |
 | Shift row | **STORE 1**, **STORE 2**, **STORE 3**, then **PICK -**, **PICK +**, **TRK PAT**, **TRK NEXT** and **TRK SONG**. |

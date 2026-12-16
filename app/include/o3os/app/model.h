@@ -43,12 +43,19 @@ namespace o3os::app {
 // The Pattern screen (OS-009 D1) shows the attached document's pattern, and the demo `pattern` while there is none: read-only, no edit
 // runs on it. `undo_depth` is the document's journal depth (the info line's "undo n"); the App refreshes it before every frame.
 // Where the voice of the last live note is in the sample of an instrument (OS-FU3: the playhead of Wave / Chop and Sample edit, and of the Record take), refreshed by the App about 30 times a
-// second from the render's published word (audio::VoicePool::live_position). `frame` is in the instrument's sample (the take's, on the Record screen).
+// second from the render's published word (audio::VoicePool::live_position). `frame` is in the instrument's sample (the take's, on the Record screen). For a wavetable or granular live voice
+// the render also publishes the sounding interval (audio::VoicePool::live_span / live_slen): span_on says it is valid, span_begin..span_end the window / grain in sample frames, span_pend that a
+// granular voice holds a new position or length for its next wrap.
 struct LiveHead {
   bool on = false;
   std::uint8_t slot = 0;  // the instrument slot it plays (the audition's descriptor reports the slot the held Preview is for)
   std::uint32_t frame = 0;
-  bool operator==(const LiveHead& o) const noexcept { return on == o.on && slot == o.slot && frame == o.frame; }
+  bool span_on = false;
+  std::uint32_t span_begin = 0, span_end = 0;
+  bool span_pend = false;
+  bool operator==(const LiveHead& o) const noexcept {
+    return on == o.on && slot == o.slot && frame == o.frame && span_on == o.span_on && span_begin == o.span_begin && span_end == o.span_end && span_pend == o.span_pend;
+  }
   bool operator!=(const LiveHead& o) const noexcept { return !(*this == o); }
 };
 

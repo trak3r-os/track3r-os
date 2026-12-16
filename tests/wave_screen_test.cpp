@@ -64,7 +64,8 @@ class FakePreview final : public app::PreviewSink {
   bool live_idle() const noexcept override { return !busy; }
   std::vector<int> holds;      // OS-FU3: the Preview key's notes: +instrument on, -instrument off
   std::vector<bool> auditions;  // the audition's on and off (Shift + Preview, the take)
-  std::uint32_t position = 0;  // the word the render would publish
+  std::uint32_t position = 0;  // the words the render would publish
+  std::uint32_t span = 0, slen = 0;
   void hold_note(bool on, unsigned, unsigned instrument, unsigned) noexcept override { holds.push_back(on ? static_cast<int>(instrument) : -static_cast<int>(instrument)); }
   void audition(bool on, unsigned) noexcept override { auditions.push_back(on); }
   std::vector<unsigned> slice_pads;  // OS-BUG-SLICEPAD: the slice of every slice-mode pad press
@@ -73,6 +74,8 @@ class FakePreview final : public app::PreviewSink {
     PreviewSink::slice_pad_down(pad, track, instrument, note, slice);
   }
   std::uint32_t live_position() const noexcept override { return position; }
+  std::uint32_t live_span() const noexcept override { return span; }
+  std::uint32_t live_slen() const noexcept override { return slen; }
 };
 
 struct Rig {
@@ -891,6 +894,110 @@ TEST_CASE("wave: the playhead follows the live voice of the instrument in view, 
   rig.preview.position = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 5000u;
   rig.pass(40);
   CHECK_FALSE(rig.app->model().head.on);
+}
+
+TEST_CASE("wave: a wavetable live voice publishes its window as the LIVE span, and the playhead rides inside it") {
+  Rig rig;
+  model::Instrument in = *rig.arena->project.instrument(kSlot);
+  in.sampler.play_mode = 6;  // WAVETABLE
+  in.sampler.wavetable_window_size = 2048;
+  in.sampler.wavetable_window = 3;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.on);
+  // the render's words: the in-window phase 100, the window's first frame 3 x 2048, the window's size 2048
+  rig.preview.position = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 100u;
+  rig.preview.span = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | (3u * 2048u);
+  rig.preview.slen = (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 2048u;
+  rig.pass(40);
+  CHECK(rig.app->model().head.on);
+  CHECK(rig.app->model().head.slot == kSlot);
+  CHECK(rig.app->model().head.frame == 3u * 2048u + 100u);  // the window's start plus the in-window phase
+  CHECK(rig.app->model().head.span_on);
+  CHECK(rig.app->model().head.span_begin == 3u * 2048u);
+  CHECK(rig.app->model().head.span_end == 3u * 2048u + 2048u);
+  CHECK_FALSE(rig.app->model().head.span_pend);
+  // the voice ends: the span goes with the playhead
+  rig.preview.position = 0;
+  rig.preview.span = 0;
+  rig.preview.slen = 0;
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.on);
+  CHECK_FALSE(rig.app->model().head.span_on);
+}
+
+TEST_CASE("wave: a granular live voice publishes its grain as the LIVE span") {
+  Rig rig;
+  model::Instrument in = *rig.arena->project.instrument(kSlot);
+  in.sampler.play_mode = 7;  // GRANULAR
+  in.sampler.grain_position = 32768;
+  in.sampler.grain_length = 441;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.pass(40);
+  // the render's words: the absolute phase 12345, the grain's start 30000, its far loop point 1400, a pending position queued
+  rig.preview.position = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 12345u;
+  rig.preview.span = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 30000u;
+  rig.preview.slen = (static_cast<std::uint32_t>(kSlot + 1u) << 24) | (1u << 16) | 1400u;
+  rig.pass(40);
+  CHECK(rig.app->model().head.on);
+  CHECK(rig.app->model().head.frame == 12345u);  // granular: the descriptor's data is the whole sample
+  CHECK(rig.app->model().head.span_on);
+  CHECK(rig.app->model().head.span_begin == 30000u);
+  CHECK(rig.app->model().head.span_end == 31400u);
+  CHECK(rig.app->model().head.span_pend);
+}
+
+TEST_CASE("wave: a wavetable voice whose span word is not valid (not playing, another slot) shows no playhead: the phase is window-relative") {
+  Rig rig;
+  model::Instrument in = *rig.arena->project.instrument(kSlot);
+  in.sampler.play_mode = 6;  // WAVETABLE
+  in.sampler.wavetable_window_size = 2048;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.pass(40);
+  rig.preview.position = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 100u;
+  rig.preview.span = 0;  // torn / not yet published
+  rig.preview.slen = 0;
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.on);
+  rig.preview.span = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 2u) << 24) | 4096u;  // another slot's span
+  rig.preview.slen = (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 2048u;
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.on);
+}
+
+TEST_CASE("params: the Instrument screen gets a head only for the LIVE interval of a wavetable or granular voice, and never a frame that moves") {
+  Rig rig;
+  rig.go(ScreenId::Instrument);
+  // a plain sampler note: no head, so the Params screen is not redrawn at the poll rate
+  rig.preview.position = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 5000u;
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.on);
+  rig.preview.position = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 6000u;
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.on);
+  // a granular voice with its span: the head carries the span and no frame
+  model::Instrument in = *rig.arena->project.instrument(kSlot);
+  in.sampler.play_mode = 7;  // GRANULAR
+  in.sampler.grain_length = 441;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.pass(40);
+  rig.preview.position = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 12345u;
+  rig.preview.span = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 30000u;
+  rig.preview.slen = (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 1400u;
+  rig.pass(40);
+  CHECK(rig.app->model().head.on);
+  CHECK(rig.app->model().head.span_on);
+  CHECK(rig.app->model().head.span_begin == 30000u);
+  CHECK(rig.app->model().head.frame == 0u);
+  // the voice moves on inside the same span: the head is the same value, so nothing is marked dirty by it
+  rig.preview.position = audio::VoicePool::kLivePlaying | (static_cast<std::uint32_t>(kSlot + 1u) << 24) | 13000u;
+  rig.pass(40);
+  CHECK(rig.app->model().head.frame == 0u);
+  CHECK(rig.app->model().head.span_begin == 30000u);
 }
 
 // ---- OS-INSTPICK: the held Instr's list of the samples ---------------------------------------------------------------------------------------------------------------------------

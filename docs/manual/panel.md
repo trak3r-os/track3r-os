@@ -201,8 +201,9 @@ On Pattern, STEP lets you enter notes at the cursor while the pattern plays. LIV
 | Pads | What they do on Pattern | Ref |
 |---|---|---|
 | the 48 pads, mode NOTES (the default) | preview the sound in WATCH; write a note at the cursor in STEP | QA-PAT-006 |
-| `Shift` + `F1` | the pads' octave: the lowest C of the pads goes up one octave, C9 goes back to C0. The key shows the octave, and the octave is saved with the project. New Community OS behaviour. | QA-PAT-313 |
-| `Shift` + `F2` | PADS: open the list of pad modes. In the list `F1` NOTES, `F2` PIANO, `F3` ISO, `F4` TRACKS, `F5` PATS, `F6` VU, `F8` BACK | QA-PAT-314, QA-PAT-529 |
+| `Shift` + `F1` | PADS: open the list of pad modes. In the list `F1` NOTES, `F2` PIANO, `F3` ISO, `F4` TRACKS, `F5` PATS, `F6` VU, `F8` BACK | QA-PAT-314, QA-PAT-529 |
+| `Shift` + `F2` / `F3` | OCT - / OCT +: the lowest C of the pads goes down or up one octave and stops at C0 and C9. The octave is saved with the project. New Community OS behaviour. | QA-PAT-313 |
+| `Shift` + `F4` / `F5` | KEY / SCALE: the root goes up a semitone (B back to C), the scale to the next of the 39 (the last back to the first). The strip names what you chose. New Community OS behaviour. | QA-PAT-551, QA-PAT-552 |
 | `Shift` + `F8` | redoes | QA-PAT-314 |
 | `Shift` held alone | the pads show the TRACKS layer while you hold it: each column is a track, with rows for track, mute, mute mode and solo. New Community OS behaviour. | - |
 

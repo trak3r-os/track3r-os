@@ -13,3 +13,7 @@ R2 | F2 (sedit.plug_do 2) | SAMPLE_EDIT_page_2 | bound key changes nothing and s
 R2 | F3 (sedit.plug_do 3) | SAMPLE_EDIT_page_2 | bound key changes nothing and says nothing | new
 R2 | F2 (sedit.plug_do 2) | SampleEditPlug | bound key changes nothing and says nothing | new
 R2 | F3 (sedit.plug_do 3) | SampleEditPlug | bound key changes nothing and says nothing | new
+R2 | Left (nav.left 0) | WaveChop | bound key changes nothing and says nothing | new
+R2 | Right (nav.right 0) | WaveChop | bound key changes nothing and says nothing | new
+R2 | Left (nav.left 0) | WAVE_page_1 | bound key changes nothing and says nothing | new
+R2 | Right (nav.right 0) | WAVE_page_1 | bound key changes nothing and says nothing | new

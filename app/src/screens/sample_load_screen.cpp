@@ -132,7 +132,7 @@ void SampleLoadScreen::render(const Model& model, const ViewState& view, Rendere
   const int cell_w = t.geometry(Face::Data).cell_w;
   const int visible = length - lv.top() < kRows ? length - lv.top() : kRows;
   const int cursor_slot = lv.pos() - lv.top();
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const auto row_y = [&](int i) { return f.pane.y + i * f.row_pitch; };
   const auto cell_y = [&](int i) { return row_y(i) + l.grid.cell_dy; };
   const bool scanning = scan != nullptr && scan->state() == DirScan::State::Scanning;

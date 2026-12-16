@@ -7,6 +7,7 @@
 #include <o3os/app/pad_lights.h>
 #include <o3os/app/pad_maps.h>
 #include <o3os/app/pad_note.h>
+#include <o3os/core/fixed_string.h>
 
 #include <cstring>
 
@@ -187,15 +188,48 @@ bool fader_pad(ActionContext& ctx, unsigned pad) noexcept {
 
 }  // namespace
 
-// Shift + F1 on Pattern (OS-PADOCT, new Community OS behaviour, maintainer 2026-10-22): the octave of the pads' base C goes up one, from the last (9) round to 0. It is the note-entry octave
-// (NoteEntry::octave) that the NOTES, PIANO and ISO pads, the held-Note OCTAVE row and the PIANO octave keys share, so the board is laid out again; the key's label shows it ("C3").
-bool pads_octave(ActionContext& ctx, core::ActionArg) noexcept {
+// The strip's word for a note-entry change (OS-PADKEYS: "KEY D#", "SCALE Dorian", "OCTAVE 3"): one entry that the next press rewrites, so a run of presses keeps it on screen.
+bool say_entry(ActionContext& ctx, const char* what, const char* value) noexcept {
+  core::FixedString<32> text;
+  text.assign(what);
+  text.append(value);
+  return ctx.view.notify.upsert(core::Severity::Info, text.c_str(), "padkeys", ViewState::kMessageMs);
+}
+
+// Shift + F2 OCT - and Shift + F3 OCT + on Pattern (OS-PADKEYS, new Community OS behaviour, maintainer request 2026-12-15; OS-PADOCT had one key that cycled and wrapped 9 to 0): the octave of the pads'
+// base C goes one down (arg < 0) or up, clamped at 0 and 9. It is the note-entry octave (NoteEntry::octave) that the NOTES, PIANO and ISO pads, the held-Note OCTAVE row and the PIANO octave keys share,
+// so the board is laid out again. An editing aid with no undo unit; the setting is saved with the project (project_state.cpp), as the panel's pad changes it.
+bool pads_octave(ActionContext& ctx, core::ActionArg arg) noexcept {
   if (ctx.view.screen != ScreenId::Pattern) {
     return false;
   }
-  ViewState& e = ctx.view;
-  e.edit.entry.octave = static_cast<std::uint8_t>((e.edit.entry.octave + 1u) % kEntryOctaves);
-  e.edit.apply_entry();
+  const bool changed = octave_by(ctx.view, arg < 0 ? -1 : 1);
+  const char digit[2] = {static_cast<char>('0' + ctx.view.edit.entry.octave % 10u), '\0'};
+  return say_entry(ctx, "OCTAVE ", digit) || changed;
+}
+
+// Shift + F4 KEY (OS-PADKEYS): the root of the note entry goes up a semitone, B round to C (the held-Note panel's ROOT row, NoteEntry::root, laid out again with apply_entry as its pad does).
+bool pads_root(ActionContext& ctx, core::ActionArg) noexcept {
+  if (ctx.view.screen != ScreenId::Pattern) {
+    return false;
+  }
+  NoteEntry& e = ctx.view.edit.entry;
+  e.root = static_cast<std::uint8_t>(((e.root < 12u ? e.root : 0u) + 1u) % 12u);
+  ctx.view.edit.apply_entry();
+  say_entry(ctx, "KEY ", e.root_name());
+  return true;
+}
+
+// Shift + F5 SCALE (OS-PADKEYS): the next of the 39 scales in the official order, the last round to the first (the ring the held-Note panel's encoder walks, step_popup_actions.cpp bump). With SCALE LOCK
+// off only the info line and the lit pads change; with it on the NOTES board follows (apply_entry).
+bool pads_scale(ActionContext& ctx, core::ActionArg) noexcept {
+  if (ctx.view.screen != ScreenId::Pattern) {
+    return false;
+  }
+  NoteEntry& e = ctx.view.edit.entry;
+  e.scale = static_cast<std::uint8_t>(e.scale < model::kNoteScaleMax ? e.scale + 1u : 0u);
+  ctx.view.edit.apply_entry();
+  say_entry(ctx, "SCALE ", e.scale_name());
   return true;
 }
 

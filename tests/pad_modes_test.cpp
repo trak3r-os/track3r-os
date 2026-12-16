@@ -104,20 +104,31 @@ struct Rig {
   }
   // OS-STEPPADOFF: Shift + F5 no longer picks STEP (the mode is kept, with no key until OS-STEPPAD); the tests of its code pick it through the action.
   void steps_on() { (void)app->invoke(core::action_id("pads.mode"), static_cast<core::ActionArg>(app::PadMode::Steps)); }
-  // OS-UXF-PAT 7: the pads' modes are the PADS picker's (Shift + F2, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); the old Shift + F2..F7 of a test still name the mode, so this opens the picker and
-  // presses the key that is one lower. Shift + F1 (the octave) and the other Shift keys are what they say.
+  // OS-UXF-PAT 7, OS-PADKEYS: the pads' modes are the PADS picker's (Shift + F1, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); the old Shift + F2..F7 of a test still name the mode, so this opens the
+  // picker and presses the key that is one lower. The other Shift keys are what they say (oct_down / oct_up are Shift + F2 / F3).
   void shift_tap(Button b) {
     const unsigned n = static_cast<unsigned>(b);
     const bool mode = n >= static_cast<unsigned>(Button::F2) && n <= static_cast<unsigned>(Button::F7);
     press(Button::Shift);
     pass(1);
-    tap(mode ? Button::F2 : b);
+    tap(mode ? Button::F1 : b);
     release(Button::Shift);
     pass(1);
     if (mode) {
       tap(static_cast<Button>(n - 1u));
     }
   }
+  void shift_key(Button b) {  // a Shift row key as it is, no picker
+    press(Button::Shift);
+    pass(1);
+    tap(b);
+    release(Button::Shift);
+    pass(1);
+  }
+  void oct_down() { shift_key(Button::F2); }
+  void oct_up() { shift_key(Button::F3); }
+  void key_next() { shift_key(Button::F4); }
+  void scale_next() { shift_key(Button::F5); }
   // The note-entry settings through the panel (held Note, then its pads): root 0..11, a scale pad of row 2 (0..11), lock 0 / 1.
   void set_entry(unsigned root, unsigned scale, unsigned lock) {
     hold_open(Button::Note);
@@ -943,16 +954,20 @@ TEST_CASE("PIANO: the octave pads light HIGH in the direction the octave is shif
     unsigned octave;
     PadRole up, down;
   };
-  // Shift + F1 steps the octave up by one, 9 wraps to 0: 3 -> 5 -> 9 -> 0 -> 2 -> 3
+  // Shift + F3 / F2 step the octave up / down by one and clamp at 9 and 0 (OS-PADKEYS): 3 -> 5 -> 9 -> (9) -> 0 -> (0) -> 2 -> 3
   const Want wants[] = {
-      {3, PadRole::Back, PadRole::Back},  {5, PadRole::Front, PadRole::Back}, {9, PadRole::Off, PadRole::Back},
-      {0, PadRole::Back, PadRole::Off},   {2, PadRole::Back, PadRole::Front}, {3, PadRole::Back, PadRole::Back},
+      {3, PadRole::Back, PadRole::Back},  {5, PadRole::Front, PadRole::Back}, {9, PadRole::Off, PadRole::Back}, {9, PadRole::Off, PadRole::Back},
+      {0, PadRole::Back, PadRole::Off},   {0, PadRole::Back, PadRole::Off},   {2, PadRole::Back, PadRole::Front}, {3, PadRole::Back, PadRole::Back},
   };
   NEED(rig.state().edit.entry.octave == app::kEntryDefaultOctave);
-  const unsigned taps[] = {0, 2, 4, 1, 2, 1};
-  for (unsigned i = 0; i < 6; ++i) {
-    for (unsigned t = 0; t < taps[i]; ++t) {
-      rig.shift_tap(Button::F1);
+  const int moves[] = {0, 2, 4, 1, -9, -1, 2, 1};
+  for (unsigned i = 0; i < 8; ++i) {
+    for (int t = 0; t < (moves[i] < 0 ? -moves[i] : moves[i]); ++t) {
+      if (moves[i] < 0) {
+        rig.oct_down();
+      } else {
+        rig.oct_up();
+      }
     }
     NEED(rig.state().edit.entry.octave == wants[i].octave);
     NEED(rig.lights(roles));
@@ -1270,13 +1285,12 @@ TEST_CASE("FADERS: a tap on row n sets the track's volume in four steps through 
   CHECK(level() == 25.0f);  // one undo unit a tap
 }
 
-TEST_CASE("STEP has no key: the PADS picker's F1..F6 pick the other modes, Shift + F1 is the octave (OS-STEPPADOFF, OS-PADOCT, OS-UXF-PAT 7)") {
+TEST_CASE("STEP has no key: the PADS picker's F1..F6 pick the other modes (OS-STEPPADOFF, OS-UXF-PAT 7)") {
   Rig rig;
-  rig.shift_tap(Button::F1);  // the octave leaves the mode as it is: Notes
   CHECK(rig.state().padmode.fixed() == app::PadMode::Notes);
   const app::PadMode expect[6] = {app::PadMode::Notes, app::PadMode::Piano, app::PadMode::Iso, app::PadMode::Tracks, app::PadMode::Patterns, app::PadMode::Vu};
   for (unsigned n = 0; n < 6; ++n) {
-    rig.shift_tap(static_cast<Button>(static_cast<unsigned>(Button::F2) + n));  // Shift + F2, then the picker's F(n+1)
+    rig.shift_tap(static_cast<Button>(static_cast<unsigned>(Button::F2) + n));  // Shift + F1, then the picker's F(n+1)
     CHECK_MESSAGE(rig.state().padmode.fixed() == expect[n], "picker F" << n + 1);
     CHECK(rig.state().padmode.fixed() != app::PadMode::Steps);
     CHECK(rig.state().overlay == app::OverlayId::None);  // a pick closes the picker
@@ -1284,13 +1298,13 @@ TEST_CASE("STEP has no key: the PADS picker's F1..F6 pick the other modes, Shift
   }
 }
 
-TEST_CASE("PADS picker: Shift + F2 opens it over Pattern and changes nothing; F8 closes it with the mode kept; F7 is no key of it; a pick closes it (OS-UXF-PAT 7)") {
+TEST_CASE("PADS picker: Shift + F1 opens it over Pattern and changes nothing; F8 closes it with the mode kept; F7 is no key of it; a pick closes it (OS-UXF-PAT 7, OS-PADKEYS)") {
   Rig rig;
   rig.shift_tap(Button::F4);  // ISO (through the picker)
   NEED(rig.state().padmode.fixed() == app::PadMode::Iso);
   rig.press(Button::Shift);
   rig.pass(1);
-  rig.tap(Button::F2);
+  rig.tap(Button::F1);
   rig.release(Button::Shift);
   rig.pass(1);
   CHECK(rig.state().overlay == app::OverlayId::PadsPicker);
@@ -1301,7 +1315,7 @@ TEST_CASE("PADS picker: Shift + F2 opens it over Pattern and changes nothing; F8
   // F7 is not a key of the picker: it stays open and the mode is unchanged
   rig.press(Button::Shift);
   rig.pass(1);
-  rig.tap(Button::F2);
+  rig.tap(Button::F1);
   rig.release(Button::Shift);
   rig.pass(1);
   rig.tap(Button::F7);
@@ -1310,37 +1324,36 @@ TEST_CASE("PADS picker: Shift + F2 opens it over Pattern and changes nothing; F8
   rig.tap(Button::F6);  // VU
   CHECK(rig.state().padmode.fixed() == app::PadMode::Vu);
   CHECK(rig.state().overlay == app::OverlayId::None);
-  // the key row of the picker names the keys; the Shift row of Pattern says PADS on F2 and is blank on F3..F7
-  CHECK(std::strcmp(app::kPatternShiftKeys[0], "OCTAVE") == 0);
-  CHECK(std::strcmp(app::kPatternShiftKeys[1], "PADS") == 0);
-  for (unsigned n = 2; n < 7; ++n) {
-    CHECK(std::strcmp(app::kPatternShiftKeys[n], "-") == 0);
+  // the Shift row of Pattern (OS-PADKEYS): PADS, OCT -, OCT +, KEY, SCALE, two blanks, REDO
+  const char* const want[8] = {"PADS", "OCT -", "OCT +", "KEY", "SCALE", "-", "-", "REDO"};
+  for (unsigned n = 0; n < 8; ++n) {
+    CHECK(std::strcmp(app::kPatternShiftKeys[n], want[n]) == 0);
+    CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[n], want[n]) == 0);
   }
-  CHECK(std::strcmp(app::kPatternShiftKeys[7], "REDO") == 0);
 }
 
-TEST_CASE("OCTAVE: Shift + F1 cycles the pads' base C through the octaves and wraps, the label says it, the mode stays (OS-PADOCT)") {
+TEST_CASE("OCTAVE: Shift + F3 / F2 move the pads' base C up / down one and clamp at 9 and 0 with no wrap, the strip says it, the mode stays (OS-PADKEYS, OS-PADOCT)") {
   Rig rig;
   CHECK(rig.state().edit.entry.octave == 3);
-  CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[0], "C3") == 0);
-  rig.shift_tap(Button::F1);
+  rig.oct_up();
   CHECK(rig.state().edit.entry.octave == 4);
-  CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[0], "C4") == 0);
   CHECK(rig.state().padmode.fixed() == app::PadMode::Notes);
   CHECK(rig.state().edit.pads.note(36) == 48);  // the lowest NOTES pad is the C of the octave
-  for (unsigned n = 0; n < 5; ++n) {
-    rig.shift_tap(Button::F1);
+  CHECK(std::strcmp(rig.state().notify.last_text(), "OCTAVE 4") == 0);
+  for (unsigned n = 0; n < 9; ++n) {
+    rig.oct_up();
   }
-  CHECK(rig.state().edit.entry.octave == 9);
-  CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[0], "C9") == 0);
-  rig.shift_tap(Button::F1);  // wraps at the end
-  CHECK(rig.state().edit.entry.octave == 0);
-  CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[0], "C0") == 0);
+  CHECK(rig.state().edit.entry.octave == 9);  // clamped: no wrap to 0
+  CHECK(std::strcmp(rig.state().notify.last_text(), "OCTAVE 9") == 0);
+  CHECK(rig.state().edit.pads.note(36) == 108);
+  for (unsigned n = 0; n < 12; ++n) {
+    rig.oct_down();
+  }
+  CHECK(rig.state().edit.entry.octave == 0);  // clamped: no wrap to 9
+  CHECK(std::strcmp(rig.state().notify.last_text(), "OCTAVE 0") == 0);
   CHECK(rig.state().edit.pads.note(36) == 0);
-  CHECK(rig.state().notify.empty());
-  // the other rows of the Shift picker are unchanged by the octave
-  CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[7], "REDO") == 0);
-  CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[1], "PADS") == 0);
+  CHECK(rig.state().padmode.fixed() == app::PadMode::Notes);
+  CHECK(rig.depth() == 0u);  // an editing aid: no undo unit
 }
 
 TEST_CASE("OCTAVE: it moves the PIANO and ISO pads too, and the octave keys of PIANO and the held-Note panel are the same number (OS-PADOCT)") {
@@ -1349,7 +1362,7 @@ TEST_CASE("OCTAVE: it moves the PIANO and ISO pads too, and the octave keys of P
   NEED(rig.state().padmode.fixed() == app::PadMode::Piano);
   rig.tap_pad(37);  // C of the lower octave
   CHECK(rig.state().edit.last_note == 36);
-  rig.shift_tap(Button::F1);
+  rig.oct_up();
   CHECK(rig.state().padmode.fixed() == app::PadMode::Piano);
   rig.tap_pad(37);
   CHECK(rig.state().edit.last_note == 48);
@@ -1359,7 +1372,7 @@ TEST_CASE("OCTAVE: it moves the PIANO and ISO pads too, and the octave keys of P
   NEED(rig.state().padmode.fixed() == app::PadMode::Iso);
   rig.tap_pad(36);
   CHECK(rig.state().edit.last_note == 60);
-  rig.shift_tap(Button::F1);
+  rig.oct_up();
   rig.tap_pad(36);
   CHECK(rig.state().edit.last_note == 72);
   // the held-Note panel's OCTAVE row (pads 36..45 = octaves 0..9) lands on the same octave
@@ -1367,5 +1380,77 @@ TEST_CASE("OCTAVE: it moves the PIANO and ISO pads too, and the octave keys of P
   rig.tap_pad(36 + 2);
   rig.let_go(Button::Note);
   CHECK(rig.state().edit.entry.octave == 2);
-  CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[0], "C2") == 0);
+}
+
+TEST_CASE("KEY: Shift + F4 steps the note-entry root up a semitone and B wraps to C, the NOTES board follows, the strip names it, no undo unit (OS-PADKEYS)") {
+  Rig rig;
+  CHECK(rig.state().edit.entry.root == 0);
+  rig.key_next();
+  CHECK(rig.state().edit.entry.root == 1);
+  CHECK(std::strcmp(rig.state().notify.last_text(), "KEY C#") == 0);
+  CHECK(rig.state().edit.pads.note(36) == 37);  // the lowest NOTES pad is the root in the octave (octave 3)
+  for (unsigned n = 0; n < 10; ++n) {
+    rig.key_next();
+  }
+  CHECK(rig.state().edit.entry.root == 11);
+  CHECK(std::strcmp(rig.state().notify.last_text(), "KEY B") == 0);
+  rig.key_next();  // wraps
+  CHECK(rig.state().edit.entry.root == 0);
+  CHECK(std::strcmp(rig.state().notify.last_text(), "KEY C") == 0);
+  CHECK(rig.state().edit.pads.note(36) == 36);
+  CHECK(rig.depth() == 0u);
+}
+
+TEST_CASE("SCALE: Shift + F5 steps the note-entry scale through the 39 in the official order and the last wraps to the first, the strip names it (OS-PADKEYS)") {
+  Rig rig;
+  const unsigned start = rig.state().edit.entry.scale;
+  CHECK(start == model::kNoteNewProjectScale);
+  rig.scale_next();
+  CHECK(rig.state().edit.entry.scale == start + 1u);
+  CHECK(std::strcmp(rig.state().notify.last_text(), (std::string("SCALE ") + rig.state().edit.entry.scale_name()).c_str()) == 0);
+  for (unsigned n = start + 1u; n < model::kNoteScaleMax; ++n) {
+    rig.scale_next();
+  }
+  CHECK(rig.state().edit.entry.scale == model::kNoteScaleMax);  // the 39th, the last of the ring
+  rig.scale_next();  // wraps
+  CHECK(rig.state().edit.entry.scale == 0);
+  CHECK(std::strcmp(rig.state().notify.last_text(), (std::string("SCALE ") + core::kScaleNames[1]).c_str()) == 0);
+  // a full ring is 39 presses
+  for (unsigned n = 0; n < model::kNoteScaleMax + 1u; ++n) {
+    rig.scale_next();
+  }
+  CHECK(rig.state().edit.entry.scale == 0);
+  // with SCALE LOCK on the NOTES board lays the scale out; off, the board stays chromatic (only the lights and the info line follow)
+  rig.set_entry(0, 0, 0);
+  rig.scale_next();
+  CHECK(rig.state().edit.entry.scale != 0);
+  CHECK(rig.state().edit.pads.scale() == 1);  // lock off: still chromatic
+  rig.set_entry(0, 0, 1);                      // Chromatic, lock on
+  rig.scale_next();
+  CHECK(rig.state().edit.entry.core_scale() != 1);
+  CHECK(rig.state().edit.pads.scale() == rig.state().edit.entry.core_scale());  // lock on: the board follows (apply_entry ran)
+  CHECK(rig.depth() == 0u);
+}
+
+TEST_CASE("KEY / SCALE / OCT keys and the held-Note panel edit the same NoteEntry and agree in both directions (OS-PADKEYS)") {
+  Rig rig;
+  rig.hold_open(Button::Note);
+  rig.tap_pad(5);  // ROOT row: F
+  rig.tap_pad(36 + 7);  // OCTAVE row: 7
+  rig.let_go(Button::Note);
+  CHECK(rig.state().edit.entry.root == 5);
+  CHECK(rig.state().edit.entry.octave == 7);
+  rig.key_next();  // from the panel's F to F#
+  CHECK(rig.state().edit.entry.root == 6);
+  rig.oct_down();
+  CHECK(rig.state().edit.entry.octave == 6);
+  // the panel's pads light the values the keys set: ROOT pad 6 and OCTAVE pad 36 + 6 are the chosen ones
+  PadRole roles[48];
+  rig.hold_open(Button::Note);
+  NEED(rig.lights(roles));
+  CHECK(roles[6] == PadRole::Front);
+  CHECK(roles[36 + 6] == PadRole::Front);
+  rig.let_go(Button::Note);
+  // and the other way: the keys' state is what the board lays out from
+  CHECK(rig.state().edit.pads.note(36) == 6 * 12 + 6);
 }

@@ -318,9 +318,10 @@ void App::poll_take_pads() noexcept {
   tp.pending = 0;
 }
 
-// The playhead: the live voice's word, resolved to a frame of the sample in view (hidden in the slice and wavetable modes).
+// The playhead: the live voice's word, resolved to a frame of the sample in view (hidden in the slice modes; a wavetable or granular voice also publishes the interval it sounds,
+// live_span / live_slen, which becomes the LIVE band of the Wave and Params screens).
 void App::poll_head() noexcept {
-  const bool here = state_.screen == ScreenId::Wave || state_.screen == ScreenId::SampleEdit || state_.screen == ScreenId::Record;
+  const bool here = state_.screen == ScreenId::Wave || state_.screen == ScreenId::SampleEdit || state_.screen == ScreenId::Record || state_.screen == ScreenId::Instrument;  // Instrument is the Params screen
   LiveHead head;
   if (!here) {
     if (model_.head.on) {
@@ -335,6 +336,8 @@ void App::poll_head() noexcept {
   }
   head_ms_ = now;
   const std::uint32_t w = preview_ != nullptr ? preview_->live_position() : 0u;
+  const std::uint32_t span = preview_ != nullptr ? preview_->live_span() : 0u;
+  const std::uint32_t slen = preview_ != nullptr ? preview_->live_slen() : 0u;
   if ((w & audio::VoicePool::kLivePlaying) != 0u) {
     const unsigned slot = ((w >> 24) & 0x7Fu) - 1u;
     const std::uint32_t pos = w & 0xFFFFFFu;
@@ -351,10 +354,30 @@ void App::poll_head() noexcept {
     } else if (state_.screen != ScreenId::Record && slot < audio::kSampleSlots && samples_ != nullptr && model_.project != nullptr) {
       const model::Instrument* in = model_.project->instrument(slot);
       const SampleBank::Pcm whole = samples_->pcm(slot);
-      if (in != nullptr && whole.frames != 0u && shows_progress(in->sampler.play_mode) && in->sampler.play_mode != kPlayWavetable) {
+      const std::uint8_t pm = in != nullptr ? in->sampler.play_mode : std::uint8_t{0};
+      // the interval a wavetable or granular voice sounds now: the render publishes it in two words, valid when both name this slot
+      const bool span_ok = (span & audio::VoicePool::kLivePlaying) != 0u && ((span >> 24) & 0x7Fu) == slot + 1u && ((slen >> 24) & 0x7Fu) == slot + 1u && pm >= kPlayWavetable;
+      // The wavetable phase is window-relative: without a valid span word the frame cannot be placed, so the head stays off. The Params screen (Instrument) shows only the LIVE interval
+      // of a wavetable or granular voice: no head for a plain sampler note, and no frame (it would change at the poll rate and redraw the screen for nothing).
+      const bool on_params = state_.screen == ScreenId::Instrument;
+      if (in != nullptr && whole.frames != 0u && (pm == kPlayWavetable ? span_ok : shows_progress(pm)) && (!on_params || span_ok)) {
         head.on = true;
         head.slot = static_cast<std::uint8_t>(slot);
-        head.frame = point_to_frame(in->sampler.start, whole.frames) + pos;  // the descriptor's data begins at the instrument's start point
+        if (on_params) {
+          head.frame = 0;
+        } else if (pm == kPlayWavetable) {
+          // the published phase is inside the window: the frame is the window's start plus it; start / end are not used in wavetable mode
+          head.frame = (span & 0xFFFFFFu) + pos;
+        } else {
+          head.frame = point_to_frame(in->sampler.start, whole.frames) + pos;  // the descriptor's data begins at the instrument's start point
+        }
+        if (span_ok) {
+          const std::uint32_t begin = span & 0xFFFFFFu;
+          head.span_on = true;
+          head.span_begin = begin;
+          head.span_end = begin + (slen & 0xFFFFu);
+          head.span_pend = (slen & (1u << 16)) != 0u;
+        }
       }
     }
   }

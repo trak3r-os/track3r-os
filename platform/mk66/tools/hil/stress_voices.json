@@ -9,7 +9,7 @@
   {"state": {"screen": "PATTERN"}, "within": 3},
   {"run": "_stop"},
   {"cmd": "cpu reset", "note": "(the cpu counters are since boot or since this reset: a scenario that checks underruns / over-budget starts from zero)"},
-  {"keys": ["+shift", "f2", "-shift", "f1"], "gap": 0.3},
+  {"keys": ["+shift", "f1", "-shift", "f1"], "gap": 0.3},
   {"state": {"pads": "NOTES"}, "within": 2},
   {"run": "_play"},
   {"wait": 1.0},

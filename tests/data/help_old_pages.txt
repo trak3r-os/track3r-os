@@ -88,13 +88,15 @@ SHIFT + ENCODER	WATCH: a page of steps. NOTE: an octave. INSTR: 8. VOL: 10. FX: 
 	nibble.
 
 PADS	
-| Chosen with Shift + F2 PADS, which opens a list; the mode stays until you choose another. A
+| Chosen with Shift + F1 PADS, which opens a list; the mode stays until you choose another. A
 | lone Shift hold shows TRACKS while held.
 WATCH	Pads sound the instrument, nothing is written.
 STEP	A pad writes the note at the cursor and moves it by JUMP. In VOL and
 	FX a pad writes that value.
-SHIFT + F1 OCTAVE	The pads' base C goes up an octave; after C9 comes C0.
-SHIFT + F2 PADS	Open the list of modes: F1 NOTES ... F6 VU, F8 BACK.
+SHIFT + F1 PADS	Open the list of modes: F1 NOTES ... F6 VU, F8 BACK.
+SHIFT + F2/F3 OCTAVE	Octave down / up.
+SHIFT + F4 KEY	Root up a semitone.
+SHIFT + F5 SCALE	Next of the 39 scales.
 F1 NOTES	The usual note pads.
 F2 PIANO	Two octaves laid out like a piano.
 F3 ISO	A column is a semitone, a row is a fourth higher.

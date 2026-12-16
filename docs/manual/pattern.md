@@ -54,7 +54,7 @@ Start with a new project. To hear the notes, put a sample on instrument 1 (see [
 | Grid | One row per step. Each track has the columns **Note**, **Instr**, **Vol** and **Fx**. The cursor row is always the 8th of the 16 rows, also on the first and last step; the rows past the ends are blank. <!-- QA-PAT-270, QA-PAT-271 --> |
 | Info line | The record mode chip (**WATCH**, **STEP** or **LIVE**) at the left edge, then the scale and the track, the pattern name such as `P01 intro`, and the pads' mode (`pads NOTES`, `pads TRACKS` and so on). A **METRO** chip and the hint for a block come after them, and `undo` and its depth stand at the right edge. |
 | Key row | `F1` to `F8`. `F1` to `F3` are **PATTERN**, **LENGTH** and **JUMP**. |
-| Shift row | The labels drawn while `Shift` is held: the pad octave and layouts. |
+| Shift row | The labels drawn while `Shift` is held: the pad layouts (PADS), the pad octave (OCT - and OCT +), the root (KEY) and the scale (SCALE). |
 
 ## More tasks
 
@@ -192,11 +192,11 @@ The key row, and the row drawn while `Shift` is held. `-` means the key does not
 
 | Key | Label | With `Shift` |
 |---|---|---|
-| `F1` | **PATTERN** | **OCTAVE** |
-| `F2` | **LENGTH** | **PADS** |
-| `F3` | **JUMP** | - |
-| `F4` | **FILL** | - |
-| `F5` | **PREVIEW** | - |
+| `F1` | **PATTERN** | **PADS** |
+| `F2` | **LENGTH** | **OCT -** |
+| `F3` | **JUMP** | **OCT +** |
+| `F4` | **FILL** | **KEY** |
+| `F5` | **PREVIEW** | **SCALE** |
 | `F6` | **EVENTS** | - |
 | `F7` | **TOOLS** | - |
 | `F8` | **UNDO** | **REDO** |
@@ -233,9 +233,9 @@ The key row, and the row drawn while `Shift` is held. `-` means the key does not
 
 `F5` (**PREVIEW**) sounds the note under the cursor while you hold it. `F7`, then `F6` (**RE FILL**) repeats the last apply with its settings (the `F6` of the Pattern key row itself opens the event list, **EVENTS**): the last fill of the `F4` dialog (a random fill draws again), or the last `F1` (**APPLY**) of the TOOLS dialog (TRANSPOSE, INSTRUMENT, CLEAR) with the same amount, whichever you ran later; the menu key reads **REPEAT** after a TOOLS apply. A verb of the `F7` menu that has no dialog (ROTATE, INVERT, an export) is never repeated. Before any in the session, and after a new or opened project, the strip says **NOTHING TO REPEAT**; one undo unit, and outside STEP and LIVE with a fill done the strip says **FILL: TURN EDIT ON**. <!-- QA-PAT-435 --> INVERT is the verb menu's pad 9 (`F7`, then pad 9, or `F7` held + pad 9): with no block the strip says **SELECT A BLOCK TO INVERT**, and outside STEP and LIVE **TURN EDIT ON**. <!-- QA-PAT-312, QA-PAT-437, QA-PAT-456 --> A tap of `F2` or `F3` opens its chooser, and a second tap closes it. A chooser shows its own name on `F1` to `F3` with the open one inverted and **BACK** on `F8`; in the **PATTERN** chooser `F1` reads **PATTERN**, and in TOOLS `F1` reads **RUN**. The step popup shows **CANCEL** on `F8` alone. <!-- QA-PAT-276 -->
 
-The Shift row sets the pads' octave and opens the PADS picker. The octave is the note-entry octave (saved with the project); the pad mode stays until you change it and is not saved. No key picks the STEP pad layout. New in track3r-os. <!-- QA-PAT-250 -->
+The Shift row opens the PADS picker and sets the pads' octave, root and scale. They are the note-entry octave, root and scale (saved with the project, and the same ones the note panel edits); the pad mode stays until you change it and is not saved. No key picks the STEP pad layout. New in track3r-os. <!-- QA-PAT-250 -->
 
-`Shift` + `F2` (**PADS**) opens the PADS picker, a small dialog over the Pattern screen that changes nothing until you pick. Its keys:
+`Shift` + `F1` (**PADS**) opens the PADS picker, a small dialog over the Pattern screen that changes nothing until you pick. Its keys:
 
 | Key | Pads |
 |---|---|
@@ -249,9 +249,11 @@ The Shift row sets the pads' octave and opens the PADS picker. The octave is the
 
 A pick closes the picker. The picker marks the mode now in use. <!-- QA-PAT-529 -->
 
-`Shift` + `F1` (**OCTAVE**) moves the pads' lowest C up one octave; after C9 it goes back to C0. The key shows the octave, for example **C3**. It applies to NOTES, PIANO and ISO.
+`Shift` + `F3` (**OCT +**) moves the pads' lowest C up one octave and `Shift` + `F2` (**OCT -**) down one. They stop at C9 and C0 and do not wrap round. The strip says the octave, for example `OCTAVE 4`, and the info line shows the root and octave. It applies to NOTES, PIANO and ISO. <!-- QA-PAT-313 -->
 
-The octave is also the OCTAVE row of the note panel (hold `Note`) and the octave pads of PIANO: all three agree. <!-- QA-PAT-313, QA-PAT-314, QA-PAT-467 --> A lone `Shift` held down shows the TRACKS layout until you let go.
+`Shift` + `F4` (**KEY**) steps the root up a semitone, from B back to C, and `Shift` + `F5` (**SCALE**) steps to the next of the 39 scales, in the order of the note panel, from the last back to the first. The strip names the choice (`KEY D#`, `SCALE Dorian`) and the info line and the lit pads follow. With SCALE LOCK on, the NOTES pads lay the scale out. None of these keys is an undo step. New in track3r-os. <!-- QA-PAT-551, QA-PAT-552 -->
+
+The octave, root and scale are also the ROOT, SCALE and OCTAVE rows of the note panel (hold `Note`) and the octave pads of PIANO: all of them agree. <!-- QA-PAT-314, QA-PAT-467, QA-PAT-553 --> A lone `Shift` held down shows the TRACKS layout until you let go.
 
 ## Good to know
 <!-- sync: src=app/src/pattern_actions.cpp,app/src/pattern_view.cpp qa=QA-PAT-500,QA-PAT-501,QA-PAT-491,QA-PAT-502,QA-PAT-250,QA-PAT-251,QA-PAT-252,QA-PAT-253,QA-PAT-243,QA-PAT-246,QA-PAT-247,QA-PAT-052,QA-PAT-235,QA-PAT-057,QA-PAT-219,QA-PAT-221,QA-PAT-244,QA-PAT-254 -->

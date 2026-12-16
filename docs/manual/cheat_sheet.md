@@ -81,16 +81,16 @@ Held at power-on, until the strip shows the mode:
 ## Shift combinations
 <!-- sync: src=docs/manual/pattern.md,docs/manual/instrument.md,docs/manual/sample_load.md,docs/manual/mixer.md,docs/manual/file.md,docs/manual/panel.md -->
 
-The soft keys with `Shift` held. `-` means the key does nothing. On Pattern, `Shift` + `F1` (OCTAVE) moves the pads' lowest C up an octave, and the labels NOTES, PIANO, ISO, TRACKS, PATS and VU choose what the pads do.
+The soft keys with `Shift` held. `-` means the key does nothing. On Pattern, `Shift` + `F1` (PADS) opens the list that chooses what the pads do (NOTES, PIANO, ISO, TRACKS, PATS, VU), `F2` and `F3` (OCT - and OCT +) move the pads' lowest C down and up an octave, `F4` (KEY) steps the root and `F5` (SCALE) the scale.
 
 <!-- manual-tables: cheat shift -->
 | Key | Pattern | Instrument | Sample load | Mixer | File |
 |---|---|---|---|---|---|
-| `Shift` + `F1` | **OCTAVE** | **NAME** | **0/4** | **NAME** | **0/4** |
-| `Shift` + `F2` | **PADS** | **COPY** | **1/4** | - | **1/4** |
-| `Shift` + `F3` | - | **PASTE** | **2/4** | - | **2/4** |
-| `Shift` + `F4` | - | **DELETE** | **3/4** | - | **3/4** |
-| `Shift` + `F5` | - | **SAVE** | **END** | - | **END** |
+| `Shift` + `F1` | **PADS** | **NAME** | **0/4** | **NAME** | **0/4** |
+| `Shift` + `F2` | **OCT -** | **COPY** | **1/4** | - | **1/4** |
+| `Shift` + `F3` | **OCT +** | **PASTE** | **2/4** | - | **2/4** |
+| `Shift` + `F4` | **KEY** | **DELETE** | **3/4** | - | **3/4** |
+| `Shift` + `F5` | **SCALE** | **SAVE** | **END** | - | **END** |
 | `Shift` + `F6` | - | **<USED** | **MARK** | - | **NAME** |
 | `Shift` + `F7` | - | **USED>** | **INST -** | **UNMUTE** | **PURGE** |
 | `Shift` + `F8` | **REDO** | **REDO** | **INST +** | **UNSOLO** | - |

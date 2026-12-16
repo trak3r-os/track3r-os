@@ -139,10 +139,10 @@ release shift
 wait 3000
 snap qa_prf_122
 
-# OS-DJ B1: row 2 per group, REP, ECHO and CUT. The simulator has no sequencer and no engine here: the page shows what is in force (a line under the gains, the pads lit); the stutter, the delay send and the cut are tests/dj_test.cpp and the unit.
+# OS-DJ B1: row 2 per group, REP, ECHO and CUT. The simulator has no sequencer and no engine here: the page shows what is in force (the row-2 pad cells lit); the stutter, the delay send and the cut are tests/dj_test.cpp and the unit.
 # Row 2 is pads 12..23: group A (tracks 1 and 2) on the left, REP 1/4, 1/8, 1/16, 1/32, ECHO, CUT; group B (tracks 5 and 6) on the right, CUT, ECHO, REP 1/32, 1/16, 1/8, 1/4.
 
-# QA-PRF-123: REP 1/16 of group A held (pad 14) and REP 1/4 of group B (pad 23): the line under the gains names each group's REP, the two pads are lit while they are down.
+# QA-PRF-123: REP 1/16 of group A held (pad 14) and REP 1/4 of group B (pad 23): the two cells of the row-2 pad cells are lit while the pads are down.
 pad 14 down
 pad 23 down
 snap qa_prf_123

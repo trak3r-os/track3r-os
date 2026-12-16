@@ -2,6 +2,24 @@
 
 User-visible changes of the Community OS, newest first, one entry per change, in English. The next release notes link here. A change that touches a saved file or the level of what you hear says so in plain words.
 
+## v1.4.6 (2026-12-16)
+
+New look for four screens, a live view of wavetable and granular position, and a key, scale and octave row on the Pattern screen. The module ABI is 1.13, as in v1.4.0, and the modules zip is v1.4.4's. Project files, settings files and the OG project format do not change; a v1.4.5 project opens as it is.
+
+### Added
+
+- **Key, scale and octave on the Pattern screen** (`Shift` + `F1` pads picker, `F2` / `F3` octave down / up, `F4` root key, `F5` scale). The same settings as the held-Note panel; none is an undo step.
+- **LIVE position of a wavetable or granular voice.** The Playback screen draws the window or grain a live voice sounds next to the base position; the Instrument screen's **WT POS** and **GRAIN POS** rows end with `LIVE` and the place being read.
+
+### Changed
+
+- **Perform, Playback, Sample Editor and Recorder have a new design** (page chips, header bands, value cells, a thumbnail with the visible window, the Recorder card with its state badge). Keys and actions are the same.
+- **A modulated wavetable or granular position no longer jumps** when you move its base.
+
+### Fixed
+
+- **The EVENTS overlay's lines align with the grid's rows.**
+
 ## v1.4.5 (2026-12-14)
 
 A fix for the DIN MIDI output. The module ABI is 1.13, as in v1.4.0, and the modules zip is v1.4.4's. Project files, settings files and the OG project format do not change; a v1.4.4 project opens as it is.

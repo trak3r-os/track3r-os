@@ -39,7 +39,7 @@ snap walk_5
 release f4
 wait 3000
 
-# Step 7. Hold pad 15 (REP 1/16 of group A) and pad 24 (REP 1/4 of group B): a line under the gains names each REP. Let go: both end.
+# Step 7. Hold pad 15 (REP 1/16 of group A) and pad 24 (REP 1/4 of group B): the cells 1/16 of A and 1/4 of B light up. Let go: both end.
 pad 14 down
 pad 23 down
 snap walk_7

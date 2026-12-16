@@ -238,7 +238,7 @@ void draw_mixer_page(const Model& model, const ViewState& view, Renderer& r, Rec
   const int cell_h = t.geometry(Face::Data).cell_h;
   const int cell_w = t.geometry(Face::Data).cell_w;
   const int cell_dy = l.grid.cell_dy;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const auto col_x = [&](unsigned c) { return l.x0 + static_cast<int>(c) * l.col_w; };
   const unsigned tracks = mixer::tracks(model);
   const int inner_w = l.fader_w + l.gap + 2 * l.bar_w + 2;
@@ -432,7 +432,7 @@ void draw_routing_page(const Model& model, const ViewState& view, Renderer& r, R
   const unsigned rows = mixer::rows(model, view);
   const unsigned visible = static_cast<unsigned>(kFrameRows);
   const unsigned top = cur.row + 1u > visible ? cur.row + 1u - visible : 0u;  // the window follows the cursor down
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const auto row_y = [&](unsigned i) { return f.pane.y + static_cast<int>(i - top) * f.row_pitch; };
   const int mark = m.gap + 4;
   const unsigned last = rows < top + visible ? rows : top + visible;
@@ -566,7 +566,7 @@ void draw_master_page(const Model& model, const ViewState& view, Renderer& r, Re
   const ui::Metrics& m = t.metrics;
   const mixer::Cursor cur = mixer::cursor(model, view);
   const Frame& f = l.frame;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const ValueCols c = value_cols(t);
   const int card_x = c.bar_x + c.bar_w + 4 * m.gap;
   const auto row_y = [&](unsigned i) { return f.pane.y + static_cast<int>(i) * f.row_pitch; };
@@ -633,7 +633,7 @@ void draw_master_eq_page(const Model& model, const ViewState& view, Renderer& r,
   const ui::Metrics& m = t.metrics;
   const mixer::Cursor cur = mixer::cursor(model, view);
   const Frame& f = l.frame;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const ValueCols c = value_cols(t);
   const int name_x = c.name_x;
   const auto row_y = [&](unsigned i) { return f.pane.y + static_cast<int>(i) * f.row_pitch; };
@@ -695,7 +695,7 @@ void draw_stems_page(const Model& model, const ViewState& view, Renderer& r, Rec
   const Frame& f = l.frame;
   const int cell_h = t.geometry(Face::Data).cell_h;
   const int cell_w = t.geometry(Face::Data).cell_w;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const audio::StemMap* map = model.mix != nullptr ? model.mix->stems : nullptr;
   const int name_x = m.index_w + 2 * m.gap;
   const int x0 = name_x + 4 * cell_w;
@@ -776,7 +776,7 @@ void draw_inserts_page(const Model& model, const ViewState& view, Renderer& r, R
   const unsigned visible = static_cast<unsigned>(kFrameRows);
   const unsigned top = cur.row + 1u > visible ? cur.row + 1u - visible : 0u;  // the window follows the cursor down
   const unsigned last = rows < top + visible ? rows : top + visible;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const auto row_y = [&](unsigned i) { return f.pane.y + static_cast<int>(i - top) * f.row_pitch; };
   const Rect bar = {0, row_y(cur.row), ui::kScreenW, f.row_pitch};
   if (!hidden(bar)) {
@@ -841,7 +841,7 @@ void MixerScreen::render(const Model& model, const ViewState& view, Renderer& r,
   const Frame& f = l.frame;
   const MixerPage page = mixer::page_of(view);
   const mixer::Cursor cur = mixer::cursor(model, view);
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
 
   draw_chrome_bands(r, f, covered);
 

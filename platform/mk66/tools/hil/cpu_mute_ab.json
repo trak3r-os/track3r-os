@@ -9,7 +9,7 @@
   {"state": {"screen": "PATTERN"}, "within": 3},
   {"run": "_stop"},
   {"cmd": "cpu reset", "note": "(the cpu counters are since boot or since this reset: a scenario that checks underruns / over-budget starts from zero)"},
-  {"keys": ["+shift", "f2", "-shift", "f1"], "gap": 0.3},
+  {"keys": ["+shift", "f1", "-shift", "f1"], "gap": 0.3},
   {"state": {"pads": "NOTES"}, "within": 2},
   {"keys": ["params"], "gap": 0.4},
   {"state": {"screen": "INSTRUMENT"}, "within": 3},
@@ -113,11 +113,11 @@
   {"shot": "filter_on_16", "non_blank": true, "note": "(a picture for the report: instrument 16, FILTER On)"},
   {"keys": ["pattern"], "gap": 0.4},
   {"state": {"screen": "PATTERN"}, "within": 3},
-  {"keys": ["+shift", "f2", "-shift", "f5"], "gap": 0.3},
+  {"keys": ["+shift", "f1", "-shift", "f5"], "gap": 0.3},
   {"state": {"pads": "PATS"}, "within": 2},
   {"pad": 8, "note": "PATS: pad n selects pattern n+1, 9 is the dense one"},
   {"state": {"pattern": "9"}, "within": 2},
-  {"keys": ["+shift", "f2", "-shift", "f1"], "gap": 0.3},
+  {"keys": ["+shift", "f1", "-shift", "f1"], "gap": 0.3},
   {"state": {"pads": "NOTES"}, "within": 2},
   {"cmd": "cpu perf off"},
   {"say": "arm U: nothing muted"},
@@ -401,6 +401,6 @@
   {"keys": ["pattern"], "gap": 0.4},
   {"run": "_stop"},
   {"keys": ["f8"], "gap": 0.25, "until": {"msg": "~^NOTHING_TO_UNDO_HERE$"}, "max": 120},
-  {"keys": ["+shift", "f2", "-shift", "f1"], "gap": 0.3}
+  {"keys": ["+shift", "f1", "-shift", "f1"], "gap": 0.3}
  ]
 }

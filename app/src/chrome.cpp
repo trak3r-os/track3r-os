@@ -6,6 +6,10 @@ namespace o3os::app {
 using ui::Color;
 using ui::Face;
 
+bool rect_hidden(const ui::Rect& covered, const ui::Rect& rect) noexcept {
+  return covers(covered, rect.x, rect.y, rect.w, rect.h);
+}
+
 void draw_chrome_bands(ui::Renderer& r, const Frame& f, ui::Rect covered) noexcept {
   const ui::Rect top = {0, 0, ui::kScreenW, f.strip.h + f.header.h};
   const ui::Rect bottom = {0, f.info.y, ui::kScreenW, f.info.h + f.keys.h};

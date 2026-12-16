@@ -1213,7 +1213,7 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
   const bool module_slot = is_module_slot(model, view);
   const bool chooser = is_chooser(model, view);  // OS-INSTUI S5: an empty slot of an open project: the type chooser takes the body
   const int cell_w = t.geometry(Face::Data).cell_w;
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   const auto row_y = [&](unsigned i) { return f.pane.y + static_cast<int>(i) * f.row_pitch; };
   const auto cell_y = [&](unsigned i) { return row_y(i) + l.grid.cell_dy; };
   const auto id_at = [&](unsigned i) { return id_of(view, rows.field[i]); };
@@ -1242,6 +1242,28 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
   if (group == ip::GroupSource) {
     for (unsigned i = 0; i < rows.n; ++i) {
       source_row(src, rows.field[i], values[i], texts[i], row_dim[i], row_why[i]);
+      // the LIVE readout on the POSITION row (WAVETABLE / GRANULAR): the interval the live voice of this instrument sounds now, from the render's published span
+      if ((rows.field[i] == ip::WtPos || rows.field[i] == ip::GrainPos) && model.head.on && model.head.slot == slot && model.head.span_on) {
+        const model::Instrument* in2 = inst;
+        if (in2 != nullptr && in2->kind == model::InstrumentKind::Sample && in2->sampler.play_mode >= kPlayModeWavetable) {
+          const SampleBank::Pcm whole = model.samples != nullptr ? model.samples->pcm(slot) : SampleBank::Pcm{};
+          core::FixedString<core::kParamTextChars + 1> live_text;
+          live_text.assign(texts[i]);
+          live_text.append("  LIVE ");
+          if (rows.field[i] == ip::WtPos) {
+            const unsigned wsize = wt_play_size(in2->sampler.wavetable_window_size, whole.frames != 0u ? whole.frames : 1u);
+            append_uint(live_text, wsize != 0u ? model.head.span_begin / wsize : 0u);
+          } else {
+            append_uint(live_text, frame_to_point(model.head.span_begin, whole.frames));  // (64-bit inside: frame * 65535 wraps in 32 bits above 65537 frames)
+          }
+          const char* lt = live_text.c_str();
+          std::size_t k = 0;
+          for (; lt[k] != '\0' && k < core::kParamTextChars; ++k) {
+            texts[i][k] = lt[k];
+          }
+          texts[i][k] = '\0';
+        }
+      }
     }
   }
   // OS-GRAN: the wavetable position (4) and granular position (5) envelopes are played: the first for a wavetable instrument only

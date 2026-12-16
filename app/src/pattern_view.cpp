@@ -343,7 +343,7 @@ void PatternView::draw(Renderer& r, const PatternSource& src, const Status& stat
   const bool play_visible = status.play_row >= 0 && play_slot >= 0 && play_slot < kRows && live[play_slot];
   // What lies entirely inside the overlay's rectangle is skipped: the overlay paints over it (OS-002b). With no overlay
   // `covered` is empty and nothing is skipped, so the picture and the word count are exactly those of OS-003b.
-  const auto hidden = [&](const Rect& rect) { return covers(covered, rect.x, rect.y, rect.w, rect.h); };
+  const Hidden hidden{covered};
   // OS-MUTEVIS: the MUTE / SOLO tags. Where each is drawn (the same slot for every track, never the cursor's or the play bar's), and what it says; a pending quantised mute blinks (status.blink is its lit phase).
   int tag_at[kTracksMax];
   const char* tag_text[kTracksMax];

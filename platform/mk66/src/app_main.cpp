@@ -126,6 +126,7 @@
 #include <o3os/platform/mk66/sections.h>
 #include <o3os/platform/mk66/save/fat_storage_writer.h>
 #include <o3os/platform/mk66/storage/device.h>
+#include <o3os/platform/mk66/console_text_ids.h>
 #include <o3os/platform/mk66/text.h>
 #include <o3os/platform/mk66/update/fw_device.h>
 #include <o3os/platform/mk66/usb/console.h>
@@ -168,6 +169,10 @@
 
 namespace o3os::platform::mk66::appimg {
 namespace {
+
+// OS-FLASHDIET R2/P8: the long boot, load and refusal texts are in the deflated console pool (text/console_text.txt), served by text() from SDRAM. Main loop only: the first call
+// inflates the pool (the boot code, the load phases and the console handlers run there; never an ISR, the render or a callback of them). Named apart from `text()`, which many locals shadow.
+inline const char* ltext(std::uint16_t id) noexcept { return mk66::text(id); }
 
 constexpr std::uint32_t kFrameMs = 16;       // the app's tick: about 60 Hz, the display refreshes at 54 Hz
 constexpr std::uint32_t kAssetRetries = 50;  // upload_assets() restarts from the first chunk; Busy is a display that is not ready
@@ -565,6 +570,8 @@ class LivePreview final : public app::PreviewSink {
     }
   }
   std::uint32_t live_position() const noexcept override { return audio_voices().live_position(); }
+  std::uint32_t live_span() const noexcept override { return audio_voices().live_span(); }
+  std::uint32_t live_slen() const noexcept override { return audio_voices().live_slen(); }
   void pad_up(unsigned pad) noexcept override {
     if (pad >= app::PadBoard::kPads || (held_ & (std::uint64_t{1} << pad)) == 0u) {
       return;
@@ -1569,7 +1576,7 @@ void begin_modules() noexcept;  // (below: begin_samples starts it for a new pro
 void log_inserts_unbound() noexcept {
   const unsigned n = g_arena != nullptr ? g_arena->project.inserts().count : 0u;
   if (n != 0u) {
-    console::log_dec("boot: inserts NOT bound (the load ended before the module binder), saved", n);
+    console::log_dec(ltext(txt::boot_inserts_unbound), n);
   }
 }
 
@@ -1584,7 +1591,7 @@ void clear_sample_table() noexcept {
   // The Settle phase gives up after kSettleMaxMs, so "nothing sounds" is checked here and not assumed: a voice still reading an entry keeps the pool as it is (an entry is never rewritten while it
   // may be read); the next load empties it.
   if (audio_running() && audio_voices().voices_in_use() != 0) {
-    console::log("boot: WT bake pool kept, a voice still sounds");
+    console::log(ltext(txt::boot_wt_pool_kept));
     return;
   }
   audio::wt_bake_reset();
@@ -1609,7 +1616,7 @@ void begin_samples() noexcept {
     if (g_sample_loader->begin_feed(*module, g_arena->project, voices, sample_arena(), kArenaSamples, audio::LevelLaw::Og12, &g_bank)) {
       g_load_phase = LoadPhase::Samples;
     } else {
-      console::log("boot: module samples NOT loaded");
+      console::log(ltext(txt::boot_modsamples_not_loaded));
       module->close();  // (the file is released here: samples_done() will not run)
       log_inserts_unbound();
       finish_load();
@@ -1631,7 +1638,7 @@ void begin_samples() noexcept {
                             native != nullptr ? std::uint64_t{0} : g_loader->pti_slots(), voices, sample_arena(), kArenaSamples, law, &g_bank, native != nullptr)) {
     g_load_phase = LoadPhase::Samples;
   } else {
-    console::log("boot: samples NOT loaded (the folder is not a path)");
+    console::log(ltext(txt::boot_samples_not_loaded));
     log_inserts_unbound();
     finish_load();
   }
@@ -1648,7 +1655,7 @@ void begin_modules() noexcept {
       (void)m.set.quarantine(ref->name, module::Status::Quarantined);
       char line[80];
       audio::diag::Text t(line, sizeof line);
-      t.str("mod: ").str(ref->name).str(" was running when the last run crashed: not loaded");
+      t.str("mod: ").str(ref->name).str(ltext(txt::mod_crashed_unloaded));
       console::log(line);
     }
   }
@@ -1684,7 +1691,7 @@ void finish_modules() noexcept {
 // of the arena); then the SD modules. OS-BUG-DEMOKIT: a project of module or MIDI instruments keeps them (install_demo_kit refuses it).
 void demo_then_modules() noexcept {
   if (module_load() == nullptr && install_demo(g_arena->project)) {  // (an imported song has its own instruments: a song with none stays silent, it does not get the kit)
-    console::log("boot: the project has no sample instrument: demo kit");
+    console::log(ltext(txt::boot_demo_kit));
   }
   begin_modules();
 }
@@ -1702,16 +1709,16 @@ void finish_samples() noexcept {
     console::log(line);
   }
   if (r.missing + r.no_room > r.problem_count) {
-    console::log_dec("load: more instruments without sound", r.missing + r.no_room - r.problem_count);
+    console::log_dec(ltext(txt::load_no_sound), r.missing + r.no_room - r.problem_count);
   }
   if (r.no_room != 0u) {
-    console::log_dec("load: sample arena full, instruments silent", r.no_room);
+    console::log_dec(ltext(txt::load_arena_full), r.no_room);
   }
   if (r.stereo_lost != 0u) {
-    console::log_dec("load: stereo samples without a usable side file, loaded mono", r.stereo_lost);
+    console::log_dec(ltext(txt::load_stereo_lost), r.stereo_lost);
   }
   if (r.approximated != 0u) {
-    console::log_dec("load: instruments played one shot (a play mode the voices lack)", r.approximated);
+    console::log_dec(ltext(txt::load_one_shot), r.approximated);
   }
   app::ModuleImport* const module = module_load();
   if (module != nullptr) {
@@ -1758,7 +1765,7 @@ void advance_load(std::uint64_t now) noexcept {
     if (g_load_snapshot && state == app::ProjectVerify::State::Refused) {  // OS-SESSIONRESTORE: a snapshot the verify refused (damaged, newer format) falls back to the saved file
       g_load_phase = LoadPhase::Idle;
       g_load_snapshot = false;
-      console::log("boot: session snapshot REFUSED, opening the project's saved file");
+      console::log(ltext(txt::boot_snapshot_refused));
       char saved_folder[app::OgFolderLoader::kFolderMax + 1];  // (begin() copies the folder into the verifier's own buffer: a copy that is not that buffer)
       std::strcpy(saved_folder, g_verify->folder());
       if (start_project_load(saved_folder, LoadFormat::Native) == LoadStart::Started) {
@@ -1771,7 +1778,7 @@ void advance_load(std::uint64_t now) noexcept {
     char line[96];
     audio::diag::Text text(line, sizeof line);
     text.str(g_verify->folder()).str(": REFUSED ").str(g_open_refused_why);
-    console::log("boot: project load REFUSED, the document is untouched");
+    console::log(ltext(txt::boot_load_refused));
     console::log(line);
     for (std::size_t i = 0; i < sizeof g_load_summary; ++i) {
       g_load_summary[i] = line[i];
@@ -1791,7 +1798,7 @@ void advance_load(std::uint64_t now) noexcept {
     ModuleSystem& m = modsys();
     if ((quiet && (!audio_running() || (m.voices.quiescent() && g_insert_host.settled()))) || waited >= kSettleMaxMs) {
       if (!quiet && audio_running()) {
-        console::log("boot: Settle timed out, a voice or a module instance is still winding down");  // the load goes on; clear_sample_table() re-checks before it empties the WT bake pool
+        console::log(ltext(txt::boot_settle_timeout));  // the load goes on; clear_sample_table() re-checks before it empties the WT bake pool
       }
       g_insert_host.release_all();  // OS-INSFX S1: before the module memory is reset (the inserts' modules and states are in it)
       m.voices.release_all();  // shutdown() of each, main loop (after kSettleMaxMs the render has long passed its block starts; an audio that is not running calls nothing)
@@ -2101,7 +2108,7 @@ bool start_app(hal::Display& display, bool first_boot) noexcept {
   claims_ok = storage::device::claim(&screenshot_has_card) && claims_ok;  // OS-SCREENSHOT: the screenshot's file is open
 #endif
   if (!claims_ok) {
-    console::log("boot: card claims table full, a card user is not registered");
+    console::log(ltext(txt::boot_claims_full));
   }
   g_app->attach_storage(&storage::device::storage());  // OS-010a: the File screen lists Projects/ ...
   g_app->attach_project_sink(&g_card_project);         // ... and opens one through the load of `diag load`
@@ -2472,7 +2479,7 @@ std::size_t project_instrument_line(unsigned slot, char* out, std::size_t cap) n
 #else
   (void)slot;
 #endif
-  static constexpr char kNone[] = "inst: this image has no sample table";
+  const char* const kNone = ltext(txt::inst_no_table);
   std::size_t n = 0;
   while (kNone[n] != '\0' && n + 1u < cap) {
     out[n] = kNone[n];
@@ -2492,7 +2499,7 @@ const char* start_og_export() noexcept {
   }
   const char* const why = g_app->start_og_export();
   if (why == nullptr) {
-    console::log("ogexp: started by the console");
+    console::log(ltext(txt::ogexp_started));
   }
   return why;
 #else
@@ -2618,7 +2625,7 @@ const char* state_region(const void* state) noexcept {
 // (same kind and a higher version is what prefers_card() takes), and the text says that instead of a falsehood.
 void put_older(audio::diag::Text& t, const module::LoadedModule& lm) noexcept {
   put_version(t, lm.card_version);
-  t.str(lm.card_version > lm.header.module_version ? " is another kind than built-in " : " not newer than built-in ");
+  t.str(ltext(lm.card_version > lm.header.module_version ? txt::mod_another_kind : txt::mod_not_newer));
   put_version(t, lm.header.module_version);
 }
 
@@ -2938,25 +2945,25 @@ const char* module_bind(unsigned slot, const char* stem) noexcept {
   }
   const int idx = m.set.find(stem);
   if (idx < 0) {
-    return "not loaded (`mod load <name>` first)";
+    return ltext(txt::why_not_loaded);
   }
   const module::LoadedModule& lm = *m.set.at(static_cast<unsigned>(idx));
   if (lm.entry == nullptr || lm.header.kind != O3M_KIND_INSTRUMENT) {
-    return "not an instrument this build can run";
+    return ltext(txt::why_not_instrument);
   }
   // OS-BUGS4: the gate follows the project (ModuleUi::sync_slots): a slot that holds a sample or MIDI instrument of the project (t-v16's 49..64 are MIDI) is never routed to a module, so a bind
   // there could only be refused later, at `mod note`, as "not bound, or the queue is full". Say it now. A free slot (held open for the bench) and a Module slot are fine.
   if (g_arena != nullptr) {
     const model::Instrument* held = g_arena->project.instrument(slot);
     if (held != nullptr && held->kind == model::InstrumentKind::Midi) {
-      return "that slot holds a MIDI instrument (bind a free slot or a module slot)";
+      return ltext(txt::why_slot_midi);
     }
     if (held != nullptr && held->kind == model::InstrumentKind::Sample) {
-      return "that slot holds a sample instrument (bind a free slot or a module slot)";
+      return ltext(txt::why_slot_sample);
     }
   }
   if (m.voices.bound(slot)) {
-    return "that instrument is bound already";
+    return ltext(txt::why_bound_already);
   }
   const module::ModuleSet::StateMark mark = m.set.state_mark();
   std::uint8_t* mem = nullptr;
@@ -2967,7 +2974,7 @@ const char* module_bind(unsigned slot, const char* stem) noexcept {
   std::memset(mem, 0, lm.entry->state_bytes);
   if (m.voices.bind(slot, *lm.entry, module::fault_id(stem), mem, nullptr, 0) != audio::ModuleVoices::Bind::Ok) {
     m.set.state_rollback(mark);
-    return "bind failed (no free instance, or init() refused)";
+    return ltext(txt::why_bind_failed);
   }
   m.ui.diag_keep_open(slot);  // OS-BUGS4: the project's slot is usually free: the once-a-pass gate sync must not close what the console just opened
   return nullptr;
@@ -3108,8 +3115,8 @@ static const char* preset_save_why(app::SaveService::Start s, hal::storage::Writ
     case Start::NoName: return "no free name on the card";
     case Start::BadName: return "not a name the card takes";
     case Start::Empty: return "nothing to save";
-    case Start::CardInUse: return "firmware update has the card: try again";
-    case Start::BadValues: return "values not saveable (a parameter is not a number)";  // OS-MODPRESET P3
+    case Start::CardInUse: return ltext(txt::why_update_card);
+    case Start::BadValues: return ltext(txt::why_values_unsaveable);  // OS-MODPRESET P3
     default: return "could not start";
   }
 }
@@ -3277,7 +3284,7 @@ std::size_t insert_line(unsigned i, char* out, std::size_t cap) noexcept {
       t.str(", tail");
     }
     if (in.forced) {
-      t.str(", OVER BUDGET (forced to dry)");
+      t.str(ltext(txt::mod_over_budget));
     } else if (in.user_bypass) {
       t.str(", bypass");
     }
@@ -3406,7 +3413,7 @@ void boot_disk_open() noexcept {
     return;
   }
   if (!storage::device::boot_to_host()) {
-    console::log("boot: USB DISK: the card is already taken, nothing handed over");
+    console::log(ltext(txt::boot_disk_taken));
     return;
   }
   service_while_blocked(true);
@@ -3489,7 +3496,7 @@ void step_manual_module() noexcept {
   audio::diag::Text t(line, sizeof line);
   if (m.loader.state() == module::ModuleLoader::State::Done) {
     const module::LoadedModule& lm = m.loader.module();
-    t.str("mod: ").str(m.manual_name).str(" loaded: hot ").dec(lm.header.hot_size).str(lm.hot_in_sdram ? " B in SDRAM (the slab had no room), cold " : " B in the slab, cold ")
+    t.str("mod: ").str(m.manual_name).str(" loaded: hot ").dec(lm.header.hot_size).str(lm.hot_in_sdram ? ltext(txt::mod_loaded_sdram) : " B in the slab, cold ")
         .dec(lm.header.image_size - lm.header.hot_size).str(" B, state ").dec(lm.header.state_bytes).str(" B, from ").str(lm.builtin ? "the image" : "the card");
     if (lm.builtin && lm.card_status == module::Status::Older) {
       t.str(" (card ");
@@ -3562,7 +3569,7 @@ void poll_card(std::uint32_t now) noexcept {
   switch (storage::device::poll(now)) {
     case storage::CardSwap::Event::Removed:
       g_card_mount_pending = false;
-      console::log("sd: card removed, volume released");
+      console::log(ltext(txt::sd_card_removed));
       if (g_app != nullptr) {
         g_app->card_changed(app::CardEvent::Removed);
       }
@@ -3646,7 +3653,7 @@ void disk_boot_pass(std::uint32_t now) noexcept {
   in.at_risk = d.configured && d.present && !d.ejected && d.writable;  // a computer has the card and may be in the middle of a copy (d.writable: exported writable, so a card protected by itself is one press)
   in.busy = d.busy;
   if (!g_power_latched && g_disk_restart.update(now, in)) {  // (OS-POWER P1: a key pressed during the shutdown is ignored, not a restart in the middle of it)
-    console::log(in.at_risk ? "boot: USB DISK left by a key (second press), restarting" : "boot: USB DISK left by a key, restarting");
+    console::log(ltext(in.at_risk ? txt::boot_disk_left_risk : txt::boot_disk_left));
     boot::reset_chip();
   }
   if (g_app == nullptr || g_power_latched) {
@@ -3834,16 +3841,16 @@ bool shot_pass(std::uint32_t now) noexcept {
 // OS-USBDISK U2a, the console's `disk` (internal.h): nullptr when the request went through, else the refusal in words.
 const char* disk_share_request(bool read_only) noexcept {
   if (g_boot_disk) {
-    return "the boot disk is already out (restart to leave it)";
+    return ltext(txt::why_disk_out);
   }
   if (g_power_latched) {
     return "the unit is shutting down";  // 7: the shutdown has the card
   }
   switch (g_disk_share.share(static_cast<std::uint32_t>(system_clock().uptime_ms()), !read_only)) {
     case DiskShare::Refusal::None: return nullptr;
-    case DiskShare::Refusal::NotIdle: return "a hand-over is already running or the disk is out";
-    case DiskShare::Refusal::NoCard: return "no card for the unit to give";
-    case DiskShare::Refusal::Busy: return "the card is in use (a load, a save, an export, an upload)";
+    case DiskShare::Refusal::NotIdle: return ltext(txt::why_disk_handover);
+    case DiskShare::Refusal::NoCard: return ltext(txt::why_no_card);
+    case DiskShare::Refusal::Busy: return ltext(txt::why_card_in_use);
     case DiskShare::Refusal::SaveBusy: return "a save is running";
   }
   return "refused";
