@@ -15,6 +15,7 @@
 #include "support/static_slot.h"
 
 #include <cstdint>
+#include <initializer_list>
 
 namespace o3os::audio {
 // The test's view of the pool's private state (voices.h friend): a track's voice pitch offset (1/65536 semitone) and the bend in force (OS-PIANOBEND).
@@ -82,6 +83,68 @@ TEST_CASE("live: the track search starts at the selected track and goes round") 
   CHECK(pick_track(0, 0xFFFFu, 0) == 0);                  // impossible with 8 slots; still a track
 }
 
+TEST_CASE("live: a quiet strip is never picked while an audible one is free (OS-BUG-PADRETRIG)") {
+  const std::uint32_t q = 1u << 6;
+  CHECK(pick_track(5, 0, 0, q) == 5);
+  CHECK(pick_track(6, 0, 0, q) == 7);                       // the selected track is muted: the next audible one
+  CHECK(pick_track(5, 1u << 5, 0, q) == 7);                 // held: the next, skipping the muted track
+  CHECK(pick_track(5, 0, 1u << 5, q) == 7);                 // sounding: likewise
+  CHECK(pick_track(5, 0, 0xFFFFu, q) == 5);                 // everything sounds: the audible selected track is taken over
+  CHECK(pick_track(6, 0, 0xFFFFu, q) == 7);                 // ... and never the muted one
+  CHECK(pick_track(6, 0, 0, 0xFFFFu) == 6);                 // every strip quiet: no better place than the selected one
+  CHECK(pick_track(6, 1u << 6, 0, 0xFFFFu) == 7);           // ... but still not a track a live note holds
+  CHECK(pick_track(5, 0, 0, 0x00FFu) == 8);                 // a whole range muted
+}
+
+TEST_CASE("live: a pad cuts its own previous note on the selected track; held pads spread; MIDI spreads (OS-BUG-PADRETRIG)") {
+  const unsigned base = 4;
+  const std::uint32_t ring = 1u << base;  // the voice of the last pad note is still sounding (its release)
+  LiveNotes n;
+  // The same pad tapped three times quickly: each press is on the selected track, the old note is cut there.
+  for (unsigned i = 0; i < 3; ++i) {
+    CHECK(n.begin(kLiveSourcePad, 7, base, ring).track == base);
+    CHECK(n.end(kLiveSourcePad, 7) == base);
+  }
+  // Different pads in sequence (each released before the next): each cuts the previous one.
+  CHECK(n.begin(kLiveSourcePad, 8, base, ring).track == base);
+  CHECK(n.end(kLiveSourcePad, 8) == base);
+  CHECK(n.begin(kLiveSourcePad, 9, base, ring).track == base);
+  CHECK(n.end(kLiveSourcePad, 9) == base);
+  // A chord: while pad 1 is held, pad 2 takes the next track and both sound.
+  CHECK(n.begin(kLiveSourcePad, 1, base, 0).track == base);
+  CHECK(n.begin(kLiveSourcePad, 2, base, ring).track == base + 1);
+  CHECK(n.held() == 2);
+  // Released, the next pad is on the selected track again, over the ringing ones.
+  CHECK(n.end(kLiveSourcePad, 1) == base);
+  CHECK(n.end(kLiveSourcePad, 2) == base + 1);
+  CHECK(n.begin(kLiveSourcePad, 3, base, ring | (ring << 1)).track == base);
+  CHECK(n.end(kLiveSourcePad, 3) == base);
+  // MIDI keeps its polyphonic spread over the tracks that sound.
+  CHECK(n.begin(kLiveSourceMidi, 60, base, ring).track == base + 1);
+  CHECK(n.end(kLiveSourceMidi, 60) == base + 1);
+  // A muted selected track: the pad goes to the next audible one, every time.
+  const std::uint32_t muted = 1u << base;
+  for (unsigned i = 0; i < 3; ++i) {
+    CHECK(n.begin(kLiveSourcePad, 7, base, 1u << (base + 1), 0, 0, muted).track == base + 1);
+    CHECK(n.end(kLiveSourcePad, 7) == base + 1);
+  }
+}
+
+TEST_CASE("live: a pad cuts only its own track while the transport plays; a chord skips the tracks the sequencer sounds on (OS-BUG-PADRETRIG)") {
+  const unsigned base = 4;
+  const std::uint32_t seq = (1u << base) | (1u << (base + 1));  // the sequencer's notes sound on the cursor track and its neighbour
+  LiveNotes n;
+  // A tap lands on the cursor track and cuts the sequencer's note there.
+  CHECK(n.begin(kLiveSourcePad, 1, base, seq).track == base);
+  // A second pad held with the first: the neighbour carries a sequencer note, which it must not cut: the next free track.
+  CHECK(n.begin(kLiveSourcePad, 2, base, seq).track == base + 2);
+  CHECK(n.end(kLiveSourcePad, 1) == base);
+  CHECK(n.end(kLiveSourcePad, 2) == base + 2);
+  // A muted cursor track: the landing track is the next audible one and the pad cuts there, not past it.
+  CHECK(n.begin(kLiveSourcePad, 3, base, seq, 0, 0, 1u << base).track == base + 1);
+  CHECK(n.end(kLiveSourcePad, 3) == base + 1);
+}
+
 TEST_CASE("live: a note off finds the note its key started, and nothing else") {
   LiveNotes n;
   const LiveNotes::Start a = n.begin(kLiveSourcePad, 7, 2, 0);
@@ -106,7 +169,8 @@ TEST_CASE("live: a key that is held again retriggers on its own track and a trac
   CHECK(n.begin(kLiveSourcePad, 1, 0, 0).track == 0);
   CHECK(n.begin(kLiveSourcePad, 1, 0, 0).track == 0);  // the same pad again: its track, no second slot
   CHECK(n.held() == 1);
-  CHECK(n.begin(kLiveSourcePad, 2, 0, 1u << 1).track == 2);  // track 0 is live, track 1 sounds
+  CHECK(n.begin(kLiveSourcePad, 2, 0, 1u << 1).track == 2);  // track 0 is live (held pad), track 1 sounds (a chord skips a neighbour that sounds; OS-BUG-PADRETRIG)
+  CHECK(n.begin(kLiveSourceMidi, 60, 0, 1u << 1).track == 3);  // MIDI: tracks 0, 2 are live, track 1 sounds
   // The source 0xFF is the wildcard of an all-off: as a note's source it is folded, never a free slot.
   LiveNotes w;
   CHECK(w.begin(0xFF, 0xFF, 0, 0).track == 0);
@@ -261,6 +325,62 @@ TEST_CASE("live: the queue reaches the voices at the next block, in order, and a
   }
   CHECK(p.voices_in_use() == 0);
   CHECK(e.live_held() == 0);
+}
+
+// OS-BUG-PADRETRIG: on the unit, with tracks muted, every other tap of one pad was silent (the overflow note went to a muted track). A pad cuts its previous note on the selected track now and never
+// takes a track whose strip is inaudible (muted, soloed out, or not a track of the project).
+TEST_CASE("live: three quick taps of one pad give three audible notes, with every other track muted too (OS-BUG-PADRETRIG)") {
+  static std::int16_t dc[4000];
+  for (std::int16_t& s : dc) {
+    s = 16384;
+  }
+  static o3os::test::StaticSlot<Engine> engine_slot;
+  static o3os::audio::TapMem taps;
+  static o3os::test::StaticSlot<VoicePool> pool_slot;
+  static LiveBox box;
+  box.notes = LiveNotes{};
+  Engine& e = engine_slot.make(&fake_cycles, taps);
+  VoicePool& p = pool_slot.make();
+  p.set_sample(0, SampleDesc{dc, 4000, 0, 0, 65536});
+  e.attach_voices(&p);
+  e.attach_live(&box);
+  Rig r;
+  namespace gps = o3os::audio::graph_param::strip;
+  for (const bool selected_muted : {false, true}) {
+    // Tracks 3 and 6 are muted always; track 4 (the selected one) the second time. 5 is the audible neighbour.
+    for (const unsigned t : {3u, 6u}) {
+      CHECK(e.graph().params().push(o3os::core::ParamChange{o3os::audio::strip_param(t, gps::Mute), 1.0f, 1u}));
+    }
+    CHECK(e.graph().params().push(o3os::core::ParamChange{o3os::audio::strip_param(4, gps::Mute), selected_muted ? 1.0f : 0.0f, 1u}));
+    for (unsigned i = 0; i < 4; ++i) {
+      render(e, r);
+    }
+    const unsigned want = selected_muted ? 5u : 4u;
+    for (unsigned tap = 0; tap < 3; ++tap) {
+      CHECK(box.queue.push(on(kLiveSourcePad, 3, 60, 1, 4)));
+      render(e, r);
+      CHECK_MESSAGE(p.track_playing(want), "tap " << tap << ", selected track muted " << selected_muted);
+      CHECK(p.voices_in_use() == 1);  // the old note was cut, not a second voice on another track
+      CHECK(e.graph().mute_for_live() != 0u);
+      CHECK((e.graph().mute_for_live() & (1u << want)) == 0u);
+      NEED(p.feed(want) != nullptr);
+      CHECK(p.feed(want)[haudio::kBlock - 1] != 0);
+      CHECK(box.queue.push(off(kLiveSourcePad, 3)));
+      render(e, r);  // the release has begun, the voice still rings: the next tap comes now
+    }
+    CHECK(box.queue.push(all_off(kLiveAllSources)));
+    for (unsigned i = 0; i < 8; ++i) {
+      render(e, r);
+    }
+    CHECK(p.voices_in_use() == 0);
+  }
+  // A held two-pad chord sounds on two audible tracks.
+  CHECK(box.queue.push(on(kLiveSourcePad, 1, 60, 1, 5)));
+  CHECK(box.queue.push(on(kLiveSourcePad, 2, 64, 1, 5)));
+  render(e, r);
+  CHECK(p.track_playing(5));
+  CHECK(p.track_playing(7));  // 6 is muted
+  CHECK(p.voices_in_use() == 2);
 }
 
 TEST_CASE("live: a MIDI velocity replaces the instrument's own level as a step's velocity does, the pad's default keeps it (OS-FU1)") {

@@ -516,7 +516,7 @@ theme white
 snap qa_pat_139_live_white
 theme amiga
 
-# OS-H3A: QA-PAT-167, the F7 key of Pattern is labelled TOOLS (it read "-"); the Shift layer is unchanged.
+# OS-H3A: QA-PAT-167, the F6 key of Pattern is labelled TOOLS (OS-PATFKEYS; it was F7) (it read "-"); the Shift layer is unchanged.
 playhead stop
 wait 700
 action view.mode 3
@@ -525,9 +525,9 @@ press shift
 snap qa_pat_167_shift
 release shift
 
-# OS-WAVEXP, OS-TOOLSDEDUP: QA-PAT-180, F7 and APPS > open the APPS page, which lists tool apps only (the exports are the verb menu's pads 14 and 15); with no module system (the simulator has none) one dim line says so.
+# OS-WAVEXP, OS-TOOLSDEDUP: QA-PAT-180, F6 and APPS > open the APPS page, which lists tool apps only (the exports are the verb menu's pads 14 and 15); with no module system (the simulator has none) one dim line says so.
 wait 700
-tap f7
+tap f6
 pad 15
 snap qa_pat_180
 tap f8
@@ -537,11 +537,11 @@ wait 700
 press shift
 tap down 3
 release shift
-tap f7
+tap f6
 snap qa_pat_185
 tap f8
 action select.clear
-tap f7
+tap f6
 snap qa_pat_185_gone
 tap f8
 
@@ -603,10 +603,8 @@ release shift
 playhead 14
 snap qa_pat_528
 
-# OS-UXF-PAT item 7 (QA-PAT-529): Shift+F1 opens the PADS picker over Pattern (OS-PADKEYS); F3 picks ISO.
-press shift
-tap f1
-release shift
+# OS-UXF-PAT item 7 (QA-PAT-529): F7 opens the PADS picker over Pattern (OS-PATFKEYS; it was Shift+F1); F3 picks ISO.
+tap f7
 snap qa_pat_529_open
 tap f3
 snap qa_pat_529
@@ -717,7 +715,7 @@ release f1
 wait 10
 playhead stop
 
-# PAT-OPS-A (docs/specs/PAT-OPS.md): QA-PAT-280..283, DUPLICATE x2, EXPAND x2 and SHRINK /2, the pads 10, 11 and 12 of the F7 verb menu (OS-TOOLSDEDUP: the APPS page no longer lists them; the page is QA-PAT-180 and 185). This block sets its own state: the demo document in Edit, its pattern 64 steps long.
+# PAT-OPS-A (docs/specs/PAT-OPS.md): QA-PAT-280..283, DUPLICATE x2, EXPAND x2 and SHRINK /2, the pads 10, 11 and 12 of the F6 verb menu (OS-TOOLSDEDUP: the APPS page no longer lists them; the page is QA-PAT-180 and 185). This block sets its own state: the demo document in Edit, its pattern 64 steps long.
 # EXPAND x2 takes it to 128, every note spread to twice its row with an empty row between (QA-PAT-280); DUPLICATE x2 would pass 128 steps and is refused, nothing written (QA-PAT-281); SHRINK /2 keeps the even steps and
 # takes it to 64 again (QA-PAT-282); with Edit off an entry says TURN EDIT ON and writes nothing (QA-PAT-283); back in Edit DUPLICATE x2 repeats the 64 steps into 128 (QA-PAT-284).
 document
@@ -730,25 +728,25 @@ wait 10
 action view.mode 0
 action cursor.jump_fraction 0
 action cursor.home
-tap f7
+tap f6
 pad 10
 snap qa_pat_280
 wait 3000
-tap f7
+tap f6
 pad 9
 snap qa_pat_281
 wait 3000
-tap f7
+tap f6
 pad 11
 snap qa_pat_282
 wait 3000
 action view.mode 3
-tap f7
+tap f6
 pad 9
 snap qa_pat_283
 wait 3000
 action view.mode 0
-tap f7
+tap f6
 pad 9
 snap qa_pat_284
 wait 3000
@@ -776,16 +774,17 @@ wait 3500
 snap qa_pat_287
 wait 3000
 
-# OS-PADOCT, OS-PADKEYS: QA-PAT-313 / 314. Shift held shows the key row: F1 PADS, F2 OCT -, F3 OCT +, F4 KEY, F5 SCALE. Shift + F3 moves the octave up (OCTAVE 4 on the strip, the mode stays); Shift + F1 opens the PADS picker (OS-UXF-PAT item 7) and F4 in it is TRACKS.
+# OS-PADOCT, OS-PADKEYS: QA-PAT-313 / 314. Shift held shows the key row (OS-PATFKEYS): F1 OCT -, F2 OCT +, F3 KEY, F4 SCALE, F5 PREVIEW. Shift + F2 moves the octave up (OCTAVE 4 on the strip, the mode stays); plain F7 opens the PADS picker (OS-UXF-PAT item 7) and F4 in it is TRACKS.
 document
 wait 3000
 action view.mode 0
 press shift
-tap f3
+tap f2
 wait 20
 snap qa_pat_313
-tap f1
 release shift
+wait 20
+tap f7
 wait 20
 tap f4
 wait 20
@@ -1041,23 +1040,23 @@ action select.extend 1
 action select.extend 1
 wait 10
 
-# QA-PAT-447: with a block the info line says what it is and what the keys do: `BLOCK 3 STEPS  ENC: TRANSPOSE  F7: TOOLS ...` (the parts that do not fit are left off, from the end).
+# QA-PAT-447: with a block the info line says what it is and what the keys do: `BLOCK 3 STEPS  ENC: TRANSPOSE  F6: TOOLS ...` (the parts that do not fit are left off, from the end).
 snap qa_pat_447
 
 # QA-PAT-448 (OS-TOOLSDEDUP, OS-F6EVENTS): F6 RE FILL works on the APPS page too: the menu, APPS >, F6 closes the menu and repeats the last verb (here the earlier random fill: the strip says FILL: WHOLE STEPS, RANDOM 30 % again; the page lists tool apps only, so with none the soft-key row is RE FILL and BACK).
-tap f7
+tap f6
 pad 15
 tap f6
 snap qa_pat_448
 
-# QA-PAT-449: F7 while playing in WATCH with a block opens the verb menu (it was refused before, OS-BUG-TOOLSPLAY); APPS > opens the APPS page. In WATCH the info line is bare: the block hint is an Edit thing (ENC, PAD and DEL all need Edit), so qa_pat_449_watch shows no hint.
+# QA-PAT-449: F6 while playing in WATCH with a block opens the verb menu (it was refused before, OS-BUG-TOOLSPLAY); APPS > opens the APPS page. In WATCH the info line is bare: the block hint is an Edit thing (ENC, PAD and DEL all need Edit), so qa_pat_449_watch shows no hint.
 action view.mode 3
 action select.clear
 tap play
 wait 100
 action select.extend 1
 snap qa_pat_449_watch
-tap f7
+tap f6
 snap qa_pat_449
 tap f8
 tap play

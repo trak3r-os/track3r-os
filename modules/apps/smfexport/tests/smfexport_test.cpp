@@ -2,7 +2,7 @@
 //
 // OS-H4 (new Community OS behaviour): SMF EXPORT. The file's arithmetic (smfexport_math.h) against the rules of docs/specs/OS-H4.md section 3, with a small SMF reader of this test parsing every byte back (header,
 // track count, tempo, time signature, track names, every note's tick, channel, velocity and length), and the module's host shared object driven through the ABI as the OS drives it, on a fake of the export
-// calls (o3m_test::FakeApi): the pattern, the F7 TOOLS selection, a Micro-move row, a MIDI instrument's channel, a sample instrument's default velocity, BUSY retried with the same bytes, the chunks of at most
+// calls (o3m_test::FakeApi): the pattern, the F6 TOOLS selection, a Micro-move row, a MIDI instrument's channel, a sample instrument's default velocity, BUSY retried with the same bytes, the chunks of at most
 // 1 KiB, the status polled to DONE and to FAILED, every refusal the OS can answer, the page, and the packed .tmod. What the OS does with the bytes (the atomic commit, the guard, the abort) is
 // tests/app_export_test.cpp. Host only.
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
@@ -729,7 +729,7 @@ TEST_CASE("smfexport app: the status is polled until DONE; WRITING answers keep 
   CHECK(r.shows(r.draw(), "PAT001_001.mid"));
 }
 
-TEST_CASE("smfexport app: the F7 TOOLS selection is the range: its tracks and rows only, from the first selected row, named PAT001_SEL") {
+TEST_CASE("smfexport app: the F6 TOOLS selection is the range: its tracks and rows only, from the first selected row, named PAT001_SEL") {
   EditRig r;
   fixture(r);
   r.api.pat_len[2] = 8;

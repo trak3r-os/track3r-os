@@ -93,7 +93,7 @@ Start on a sample instrument.
 2. Press `Down` to **PLAY MODE**. Turn the encoder through ONE SHOT, LOOP FWD, LOOP BWD, PING-PONG, SLICE, BEAT SLICE, WAVETABLE and GRANULAR. It stops at each end. <!-- QA-INS-019 -->
 3. Press `Delete` on **PLAY MODE** to go back to ONE SHOT. <!-- QA-INS-021 -->
 
-You should see the rows of the new mode. The waveform on the right follows each edit: the start and end (and the loop), the slice lines, the wavetable window or the grain, such as `GRAIN 50.0 MS AT 1.373 s` or `WINDOW 20 OF 0..63`. <!-- QA-INS-023 -->
+You should see the rows of the new mode. The waveform on the right follows each edit: the start and end (and the loop), the slice lines, the wavetable window or the grain, such as `GRAIN 50.0 MS AT 1.373 s` or `WINDOW 20 OF 0..63`. <!-- QA-INS-023 --> In **SLICE** and **BEAT SLICE**, while a slice sounds (a pad, a MIDI note or a note of the pattern), the **SLICE** row reads `LIVE` and the slice number, the graph shades that slice and its start line lights up in the play colour; they clear when the note ends. <!-- QA-INS-314 -->
 
 | Play mode | Rows under PLAY MODE |
 |---|---|

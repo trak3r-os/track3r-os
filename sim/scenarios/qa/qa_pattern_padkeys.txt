@@ -1,17 +1,24 @@
-# OS-PADKEYS (new Community OS behaviour, maintainer request 2026-12-15): the Pattern screen's Shift row is PADS, OCT -, OCT +, KEY, SCALE, -, -, REDO. QA-PAT-550 the Shift row, QA-PAT-551 KEY, QA-PAT-552 SCALE, QA-PAT-553 the held-Note panel
-# shows what the keys set. A fresh document: root C, scale Major (a new project's), octave 3. Shift + F4 steps the root up a semitone (the strip says KEY C#, the info line and the board follow); Shift + F5
+# OS-PADKEYS (new Community OS behaviour, maintainer request 2026-12-15): the Pattern screen's Shift row is OCT -, OCT +, KEY, SCALE, PREVIEW, INS -, INS +, REDO (OS-PATFKEYS, 2026-12-17: the PADS picker is plain F7; OS-PATINSNAV: Shift + F6 / F7, the previous / next instrument). QA-PAT-550 the Shift row, QA-PAT-551 KEY, QA-PAT-552 SCALE, QA-PAT-553 the held-Note panel
+# shows what the keys set. A fresh document: root C, scale Major (a new project's), octave 3. Shift + F3 steps the root up a semitone (the strip says KEY C#, the info line and the board follow); Shift + F4
 # steps the scale to the next of the 39 (SCALE Dorian after Major in the official order: Minor, Major, ... see core/scales.h); no undo unit is made.
 document
 wait 3000
 press shift
 wait 20
 snap qa_pat_550
-tap f4
+tap f3
 wait 20
 snap qa_pat_551
-tap f5
+tap f4
 wait 20
 snap qa_pat_552
+tap f7
+wait 20
+tap f7
+wait 20
+tap f6
+wait 20
+snap qa_pat_554
 release shift
 wait 20
 press note

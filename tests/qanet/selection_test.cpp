@@ -957,7 +957,7 @@ TEST_CASE("qanet select: the FADERS page of the VU pads is the PadsMode context 
   }
   const std::vector<Case> cases = make_cases();
   Case c = case_named(cases, "Pattern, no selection (cursor row 6, track 2), Note column");
-  const std::string pick_vu = "press shift\ntap f1\nrelease shift\ntap f6\n";  // the PADS picker (Shift + F1, OS-PADKEYS), then its F6 VU
+  const std::string pick_vu = "tap f7\ntap f6\n";  // the PADS picker (F7, OS-PATFKEYS), then its F6 VU
   c.steps += pick_vu;
   std::unique_ptr<sim::Simulator> s;
   SelImage im;

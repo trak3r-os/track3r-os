@@ -472,7 +472,7 @@ TEST_CASE("pattern view: the mode chip is first on the info line at the left edg
     s.pattern_name = "ABCDEFGHIJKLMNOP";
     s.pads = "TRACKS";
     s.metro = true;
-    s.hint = "BLOCK 16 STEPS  ENC: TRANSPOSE  F7: TOOLS  PAD: SET  DEL: CLEAR";
+    s.hint = "BLOCK 16 STEPS  ENC: TRANSPOSE  F6: TOOLS  PAD: SET  DEL: CLEAR";
   });
   CHECK(longest.count(Color::ChromeText, 0, l.info.y + 1, chip_x, l.info.h - 1) == 0);
   // The undo depth at the right edge is intact: the same pixels as on the plain line, so nothing was drawn over it.

@@ -21,12 +21,12 @@ ActionEntry A(const char* action) { return ActionEntry{action, {State{"demo", Do
 // ---- States, by what they put in front of the action ------------------------------------------------------------------------------------------------------------------------------------------------
 // Pattern editing: Rec turns editing on (Browse only previews), the cursor is on the first step of the first track of the demo pattern; a selection is Shift + Down; a clip is Copy, then a move down.
 const State kEdit = {"edit on", Doc::Demo, "tap rec\n"};
-// OS-PTOOLS2 S3: the F7 verb menu open in STEP with a whole-step block selected, so the menu's pads act: the reach opens the menu, these
+// OS-PTOOLS2 S3: the F6 verb menu open in STEP with a whole-step block selected, so the menu's pads act: the reach opens the menu, these
 // steps close it (F8), turn STEP on, select the block and open it again — the pad pick then runs the verb under the cursor on the block.
-const State kVerbMenuOpen = {"verb menu open in STEP, a block selected", Doc::Demo, "tap f8\ntap rec\npress shift\ntap down 3\nrelease shift\ntap f7\n"};
+const State kVerbMenuOpen = {"verb menu open in STEP, a block selected", Doc::Demo, "tap f8\ntap rec\npress shift\ntap down 3\nrelease shift\ntap f6\n"};
 // OS-PTOOLS2 S2: the same, then the menu's pad 1 (TRANSPOSE) opened the Pattern TOOLS dialog over the block and AMOUNT was turned to +3, so
 // ptool.apply has something to transpose. The steps close the reach's dialog (F8), keep Edit on (the reach's `tap rec` stands) and open it again.
-const State kPToolsOpen = {"the Pattern TOOLS dialog open in STEP, a block selected, AMOUNT +3", Doc::Demo, "tap f8\npress shift\ntap down 3\nrelease shift\ntap f7\npad 0\ntap down\nencoder 3\n"};
+const State kPToolsOpen = {"the Pattern TOOLS dialog open in STEP, a block selected, AMOUNT +3", Doc::Demo, "tap f8\npress shift\ntap down 3\nrelease shift\ntap f6\npad 0\ntap down\nencoder 3\n"};
 // A step that already has a volume and an effect (the deltas of those columns have something to move).
 const State kEditFilled = {"edit on, step with volume and effect", Doc::Demo, "tap rec\naction step.vol_pad 5\naction step.fx_pad 3\n"};
 // A parameter row that is not the first (the first of an instrument page is at its limit for +1); a copied slot, step or song slot for the paste that follows; a changed value for the reset that follows.
@@ -45,17 +45,17 @@ const State kLearn = {"two Learn bindings", Doc::DemoLearn, ""};
 const State kLmap = {"LEARN MAP open over two bindings, cursor on the first", Doc::DemoLearn, "tap down\n"};
 const State kSliced = {"sample loaded, one slice added", Doc::Sound, "action wave.add\n", "tap sampleload\nwait 120\ntap down 2\ntap f1\nwait 50\ntap f1\nwait 300\ntap pattern\n"};
 const State kSel = {"edit on, 3 steps selected", Doc::Demo, "tap rec\npress shift\ntap down 3\nrelease shift\n"};
-// OS-PTOOLS2 S3: edit on with a RANDOM fill made through the dialog (TYPE row to RANDOM), and the verb menu open (F7), so verb.repeat (F6 REPEAT) has a last verb whose repeat draws again and acts.
-const State kFillDone = {"edit on, a random fill made on the selected track (the last verb is FILL), the verb menu open", Doc::Demo, "tap f8\ntap rec\naction step.clear\naction select.column_all\ntap f4\ntap down\naction fill.delta 1\ntap f1\ntap f7\n"};  // the leading F8 closes the menu that the VerbMenu reach opened
+// OS-PTOOLS2 S3: edit on with a RANDOM fill made through the dialog (TYPE row to RANDOM), and the verb menu open (F6), so verb.repeat (F6 REPEAT) has a last verb whose repeat draws again and acts.
+const State kFillDone = {"edit on, a random fill made on the selected track (the last verb is FILL), the verb menu open", Doc::Demo, "tap f8\ntap rec\naction step.clear\naction select.column_all\ntap f4\ntap down\naction fill.delta 1\ntap f1\ntap f6\n"};  // the leading F8 closes the menu that the VerbMenu reach opened
 // OS-PTOOLS2 S1: the same, then the dialog reopened on the kept RANDOM rows, so F2 VARY takes the fill back and draws again (it acts).
 const State kFillVary = {"the Fill dialog reopened on the random fill the reach set (F1 applies it, F4 opens it again)", Doc::Demo, "tap f1\ntap f4\n"};
 const State kClip = {"edit on, a step copied, cursor 2 down", Doc::Demo, "tap rec\ntap copy\ntap down 2\n"};
 // OS-MIDIREC S2b: the EVENTS overlay open with Edit on (STEP), so the field edits write; and the same with the cursor's
 // field on the DATA of a NOTE row (the demo's first row), where a pad enters the note. The reach leaves the list open, so
 // these close it (F8), turn STEP on (Rec) and open it again.
-const State kEventsStep = {"events open in STEP", Doc::Demo, "tap f8\ntap rec\ntap f6\n"};
-const State kEventsStepMicro = {"events open in STEP, the first row moved one microstep off its step", Doc::Demo, "tap f8\ntap rec\ntap f6\nencoder 1\n"};
-const State kEventsStepData = {"events open in STEP, the DATA field of a NOTE row", Doc::Demo, "tap f8\ntap rec\ntap f6\ntap right 2\n"};
+const State kEventsStep = {"events open in STEP", Doc::Demo, "tap f8\ntap rec\ntap f5\n"};
+const State kEventsStepMicro = {"events open in STEP, the first row moved one microstep off its step", Doc::Demo, "tap f8\ntap rec\ntap f5\nencoder 1\n"};
+const State kEventsStepData = {"events open in STEP, the DATA field of a NOTE row", Doc::Demo, "tap f8\ntap rec\ntap f5\ntap right 2\n"};
 
 // The Sample load screen: the card has two folders (Projects, Samples) and then KICK.WAV and SNARE.WAV, so two steps down is KICK.WAV. The target is the instrument in view (instrument 1; 30 is free).
 // A WAV onto a used sample slot (sound document), onto the module slot (tb303 document: instrument 1 is a module), onto a free slot.
@@ -162,7 +162,7 @@ const std::vector<ActionEntry>& action_states() {
       A("edit.redo"),
       A("edit.undo"),
       A("enc.assign", {kEncRow}),  // OS-ENCLEARN: Learn F7 ENC on a learnable row (the turn half, enc.turn, has no key of its own)
-      A("events.back"),     // OS-MIDIREC S1b: the EVENTS overlay's actions (the walk opens it with Pattern F6, events.open)
+      A("events.back"),     // OS-MIDIREC S1b: the EVENTS overlay's actions (the walk opens it with Pattern F5, events.open)
       A("events.coarse", {kEventsStep}),  // S2b: the field edits write in STEP (the demo state says TURN EDIT ON in WATCH)
       A("events.delete", {kEventsStep}),  // S2c: Delete, A10
       A("events.edit", {kEventsStep}),
@@ -170,7 +170,7 @@ const std::vector<ActionEntry>& action_states() {
       A("events.filter"),
       A("events.insert", {kEventsStep}),  // S2c: Insert / Shift + Insert, A9
       A("events.move"),
-      A("events.open"),  // OS-F6EVENTS: Pattern F6 opens the list (it opens in WATCH too)
+      A("events.open"),  // OS-F6EVENTS: Pattern F5 opens the list (it opens in WATCH too)
       A("events.page"),
       A("events.pad", {kEventsStepData}),  // S2b: a pad on the DATA field of a NOTE row enters the note (TURN EDIT ON in WATCH)
       A("events.preview"),
@@ -263,6 +263,7 @@ const std::vector<ActionEntry>& action_states() {
       A("pad.audition", {kDemo, kInstrument5}),
       A("pad.preview"),
       A("pads.octave"),
+      A("pattern.instrument"),
       A("pads.pick", {kDemo}),
       A("pads.picker"),
       A("pads.play", {kEdit, kStepPads}),
@@ -395,13 +396,13 @@ const std::vector<ActionEntry>& action_states() {
       A("text.move"),
       A("text.pad"),
       A("text.scroll"),
-      A("verb.open"),  // OS-PTOOLS2 S3: F7, the verb menu (tools.open has no key any more: the menu's APPS > row runs it by name)
+      A("verb.open"),  // OS-PTOOLS2 S3: F6, the verb menu (tools.open has no key any more: the menu's APPS > row runs it by name)
       A("verb.pick", {kVerbMenuOpen}),  // a pad 1-16 in the menu, arg = the pad's index (8 = INVERT); in this state pad 0 (TRANSPOSE) acts on the block
       A("verb.run", {kVerbMenuOpen}),   // F1 in the menu: the verb under the cursor
       A("verb.repeat", {kVerbMenuOpen, kFillDone}),  // OS-F6EVENTS: F6 in the menu closes it and runs tools.repeat (RE FILL / REPEAT)
-      A("verb.hold", {kEdit, kSel}),    // OS-PTOOLS2 S3b: F7 held; opens nothing, it only marks the hold (refused like verb.open in LIVE / with no project)
-      A("verb.hold_pad", {kEdit, kSel}),  // OS-PTOOLS2 S3b: F7 held + a pad, arg = the pad's index 0..15 (0 = pad 1, TRANSPOSE): the verb runs without the menu
-      A("verb.hold_end", {kEdit, kSel}),  // OS-PTOOLS2 S3b: the release of a held F7 after its Hold: ends the hold, clears the pad mark
+      A("verb.hold", {kEdit, kSel}),    // OS-PTOOLS2 S3b: F6 held; opens nothing, it only marks the hold (refused like verb.open in LIVE / with no project)
+      A("verb.hold_pad", {kEdit, kSel}),  // OS-PTOOLS2 S3b: F6 held + a pad, arg = the pad's index 0..15 (0 = pad 1, TRANSPOSE): the verb runs without the menu
+      A("verb.hold_end", {kEdit, kSel}),  // OS-PTOOLS2 S3b: the release of a held F6 after its Hold: ends the hold, clears the pad mark
       A("track.mute"),
       A("track.mute_mode", {kDemo, kAudio}),
       A("track.solo"),
@@ -441,11 +442,11 @@ const std::vector<ContextReach>& context_reach() {
       {Context::PatternFx, "PatternFx", "tap fx\n", nullptr},
       {Context::Chooser, "Chooser", "press f1\nwait 500\n", nullptr},
       {Context::FillDialog, "FillDialog", "tap rec\naction select.column_all\ntap f4\ntap down\naction fill.delta 1\nwait 20\n", nullptr},  // the track selected (OS-PTOOLS2 S3c: the selection is the target) and the TYPE row (row 1 now, no SCOPE row) to RANDOM, so F2 VARY is on the key row (OS-PTOOLS2 S1) and acts
-      {Context::VerbMenu, "VerbMenu", "tap f7\n", nullptr},  // OS-PTOOLS2 S3: F7 opens the verb menu
-      {Context::PatternTools, "PatternTools", "tap rec\npress shift\ntap down 3\nrelease shift\ntap f7\npad 0\n", nullptr},  // OS-PTOOLS2 S2: the menu's pad 1 opens the TOOLS dialog over the block
+      {Context::VerbMenu, "VerbMenu", "tap f6\n", nullptr},  // OS-PTOOLS2 S3: F6 opens the verb menu
+      {Context::PatternTools, "PatternTools", "tap rec\npress shift\ntap down 3\nrelease shift\ntap f6\npad 0\n", nullptr},  // OS-PTOOLS2 S2: the menu's pad 1 opens the TOOLS dialog over the block
       {Context::StepPopup, "StepPopup", "press note\nwait 500\n", nullptr},
-      {Context::PadsMode, "PadsMode", "press shift\ntap f1\nrelease shift\ntap f2\n", nullptr},  // (PIANO, through the PADS picker: Shift + F1, then its F2; OS-UXF-PAT 7, OS-PADKEYS)
-      {Context::PadsPicker, "PadsPicker", "press shift\ntap f1\nrelease shift\n", nullptr},  // OS-UXF-PAT 7, OS-PADKEYS
+      {Context::PadsMode, "PadsMode", "tap f7\ntap f2\n", nullptr},  // (PIANO, through the PADS picker: F7, then its F2; OS-UXF-PAT 7, OS-PATFKEYS)
+      {Context::PadsPicker, "PadsPicker", "tap f7\n", nullptr},  // OS-UXF-PAT 7, OS-PADKEYS, OS-PATFKEYS: F7 (it was Shift + F1)
       {Context::PadsTracks, "PadsTracks", "tap song\n", nullptr},
       {Context::Song, "Song", "tap song\n", nullptr},
       {Context::SongAsk, "SongAsk", "tap song\ntap right\ntap delete\nwait 20\n", nullptr},
@@ -484,7 +485,7 @@ const std::vector<ContextReach>& context_reach() {
       {Context::WaveGran, "WaveGran", nullptr, "the Wave screen of a GRANULAR instrument: no instrument of the two documents is one"},
       {Context::ExportProgress, "ExportProgress", "tap file\nwait 300\ntap f7\ntap f1\nwait 5\n", nullptr, "audio on\n"},
       {Context::InputTest, "InputTest", nullptr, "a hidden screen, reached only by the boot chord (Shift + F1 + F8 at power-on)", "", "action nav.screen 11\n"},  // the rules walk gets there through the screen registry
-      {Context::Events, "Events", "tap f6\n", nullptr},  // OS-MIDIREC S1b, OS-F6EVENTS: Pattern F6 (EVENTS, A18) opens the list (it was F7, the verb menu, then F6)
+      {Context::Events, "Events", "tap f5\n", nullptr},  // OS-MIDIREC S1b, OS-F6EVENTS: Pattern F5 (EVENTS, A18) opens the list (OS-PATFKEYS; it was F6, and F7 before)
   };
   return table;
 }

@@ -5,7 +5,7 @@
 //
 //   NOTES    today's pads: preview in Browse, a note, an instrument, a volume or an FX value in Edit, by the column under the cursor.
 //   PIANO    OS-PADS-B (pad_maps.h): two octaves drawn as a piano, the pattern jumps on column 1 and the octave keys on column 12; the pads play and enter notes (action pads.play).
-//   ISO      OS-PADS-B (pad_maps.h): every column a semitone, every row up a fourth (+5); a pad in the scale Front, one outside it Back (OS-NOTESLED2).
+//   ISO      OS-PADS-B (pad_maps.h): every column a semitone, every row up a fourth (+5); a pad in the scale Back (dim), the root Root (one step above), one outside it Off (OS-PADLEDDIM).
 //   STEP     OS-PADS-B (pad_mode_actions.cpp): the pads are the steps of the cursor's track; see there.
 //   PATS     OS-PADS-B (pad_mode_actions.cpp): the pads are patterns 1..48: lit = has content, Front = playing, blinking = queued; a tap queues it (stopped: selects it).
 //   VU       OS-PADS-B (pad_lights.h): the 12 columns are the 12 tracks, a 4-row level meter each (the engine's published meters). Shift + F7 again: FADERS, the same pads as 12 track
@@ -17,7 +17,7 @@
 //
 // Shift picks. A LONE Shift hold (Pattern and Perform, and Song in its SLOTS mode) is TRACKS on the pads for as long as it is held, and the release is back to the mode before it. Any other control used while
 // Shift is down (an arrow, Insert, Delete, an F-key, the encoder: a chord) makes the layer yield for the rest of that hold: Shift then only modifies, as it always did. A pad is not
-// a chord, it is what the layer is for. Shift + F2..F7 choose the mode that stays (OS-PADOCT: F2 NOTES, F3 PIANO, F4 ISO, F5 TRACKS, F6 PATS, F7 VU / FADERS; since OS-PADKEYS Shift + F1 is the PADS picker, F2 / F3 OCT - / + move the base C of the NOTES, PIANO and ISO pads, pads.octave, F4 KEY and F5 SCALE cycle the root and the scale; there is no key for the STEP mode below, which is kept, OS-STEPPADOFF, until OS-STEPPAD) and show the picker on the key row.
+// a chord, it is what the layer is for. F7 PADS (OS-PATFKEYS; Shift + F1 before) opens the picker whose keys choose the mode that stays (F1 NOTES, F2 PIANO, F3 ISO, F4 TRACKS, F5 PATS, F6 VU / FADERS; Shift + F1 / F2 OCT - / + move the base C of the NOTES, PIANO and ISO pads, pads.octave, Shift + F3 KEY and Shift + F4 SCALE cycle the root and the scale; there is no key for the STEP mode below, which is kept, OS-STEPPADOFF, until OS-STEPPAD) and show the picker on the key row.
 // Runtime only: nothing here is saved (OS-PERSIST2 left it out on purpose: the mode is a performer's layout, a device preference, whose home is a row of the settings file and a page of
 // the Config screen). Main loop only, no heap.
 

@@ -2,7 +2,7 @@
 #pragma once
 
 // The TOOLS dialog of the Pattern screen (OS-PTOOLS2 S2, docs/specs/OS-PTOOLS2.md section 3.1 point 3 and the S2 row of the slice plan): the Song TOOLS dialog's shape
-// (song_tools_view.h's row model) over the selection's block — the block, a column block or the cursor step. The menu's TRANSPOSE and INSTRUMENT rows (pads 1 and 2, or F7 held
+// (song_tools_view.h's row model) over the selection's block — the block, a column block or the cursor step. The menu's TRANSPOSE and INSTRUMENT rows (pads 1 and 2, or F6 held
 // + the pad) open it. Rows: OP (TRANSPOSE, INSTRUMENT, CLEAR — Left / Right flips) and the OP's value row: AMOUNT (-24..+24 st, Shift + encoder an octave), TO (the instrument 1..64)
 // or WHAT (CLEAR). A footer names the target (BLOCK TRACK 1 ROWS 01-16, or the cursor step) and counts its steps and notes (16 STEPS  5 NOTES). F1 APPLY runs the tool as ONE undo
 // unit through pe::edit_selection; F8 BACK leaves the project untouched. The rows are session state (Q6: no format change), kept between opens.

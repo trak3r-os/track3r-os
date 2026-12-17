@@ -72,7 +72,7 @@ struct Rig {
   }
   // OS-UXF-PAT 7: the pads' modes are the PADS picker's (Shift + F1, OS-PADKEYS, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); `old` is the former Shift key of the mode (F2 NOTES .. F7 VU).
   void pad_mode(Button old) {
-    shift_tap(Button::F1);
+    tap(Button::F7);  // OS-PATFKEYS: the PADS picker is F7 (it was Shift + F1)
     tap(static_cast<Button>(static_cast<unsigned>(old) - 1u));
   }
   // OS-APPSNAV: the Navigator opens with the chord Song + Pattern (the other order and Master + Song are tested apart), and it stays open after both keys are let go.
@@ -1034,23 +1034,23 @@ TEST_CASE("jumps: the navigation actions take their arguments, refuse the imposs
 
 TEST_CASE("holdend: a binding on the end of a hold makes its button wait for the hold, with no Hold binding of its own") {
   Rig rig;
-  const std::string keymap = "o3keymap 1\npattern holdend f5 cursor.jump_end\n";
+  const std::string keymap = "o3keymap 1\npattern holdend f4 cursor.jump_end\n";
   CHECK(rig.app->load_user_keymap(keymap.data(), keymap.size()).ok());
-  // A short press is still F5 PREVIEW (the bare app has no engine and says so), now delivered at the release (the button waits for a hold that may come).
-  rig.press(Button::F5);
+  // A short press is still F4 FILL (the bare app says it needs Edit), now delivered at the release (the button waits for a hold that may come).
+  rig.press(Button::F4);
   rig.pass(100);
   CHECK(rig.message() == "");
-  rig.release(Button::F5);
+  rig.release(Button::F4);
   rig.pass(1);
-  CHECK(rig.message() == "PREVIEW: NO AUDIO OUTPUT");
+  CHECK(rig.message() == "FILL: TURN EDIT ON");
   CHECK(rig.app->view().row() == 0);
   rig.pass(2000);
   // Held past the hold time: nothing runs while it is down (the hold itself is unbound), the release runs the end.
-  rig.press(Button::F5);
+  rig.press(Button::F4);
   rig.pass(core::kGestureTimings.hold_ms + 100);
   CHECK(rig.app->view().row() == 0);
   CHECK(rig.state().notify.empty());
-  rig.release(Button::F5);
+  rig.release(Button::F4);
   rig.pass(1);
   CHECK(rig.app->view().row() == 63);
   CHECK(rig.state().notify.empty());  // and it was not also a tap
@@ -1060,7 +1060,7 @@ TEST_CASE("jumps: any gesture can call them: a user keymap puts them on a hold, 
   Rig rig;
   const std::string keymap =
       "o3keymap 1\n"
-      "pattern hold f6 cursor.jump_end\n"
+      "pattern hold f5 cursor.jump_end\n"
       "pattern double f7 cursor.jump_fraction 1\n"
       "pattern chord play+rec cursor.jump_fraction 2\n"
       "pattern holdenc instr+enc0 cursor.page @value\n"
@@ -1068,10 +1068,10 @@ TEST_CASE("jumps: any gesture can call them: a user keymap puts them on a hold, 
       "song tap f6 cursor.jump_end\n";
   CHECK(rig.app->load_user_keymap(keymap.data(), keymap.size()).ok());
   // hold
-  rig.press(Button::F6);
+  rig.press(Button::F5);
   rig.pass(core::kGestureTimings.hold_ms);
   CHECK(rig.app->view().row() == 63);
-  rig.release(Button::F6);
+  rig.release(Button::F5);
   rig.pass(1);
   rig.invoke("cursor.jump_fraction", 0);
   // double tap
@@ -1143,10 +1143,10 @@ TEST_CASE("shift: a Shift held down survives a mode change, a screen change and 
   rig.press(Button::Shift);
   rig.pass(1);
   CHECK(rig.screen() == ScreenId::Pattern);
-  rig.tap(Button::F1);  // on Pattern Shift + F1 opens the PADS picker (OS-UXF-PAT 7, OS-PADKEYS); its F4 is TRACKS (the plain key: Shift is let go for it and taken again)
-  CHECK(rig.state().overlay == OverlayId::PadsPicker);
-  rig.release(Button::Shift);
+  rig.release(Button::Shift);  // on Pattern the plain F7 opens the PADS picker (OS-UXF-PAT 7, OS-PATFKEYS: it was Shift + F1); its F4 is TRACKS
   rig.pass(1);
+  rig.tap(Button::F7);
+  CHECK(rig.state().overlay == OverlayId::PadsPicker);
   rig.tap(Button::F4);
   rig.press(Button::Shift);
   rig.pass(1);
@@ -1170,9 +1170,9 @@ TEST_CASE("shift: a Shift held down survives a mode change, a screen change and 
   rig.release(Button::Vol);
   rig.pass(1);
   CHECK_FALSE(rig.app->learn());
-  rig.tap(Button::F1);  // the PADS picker (Shift is still held after Learn came and went), its F2 is PIANO
-  rig.release(Button::Shift);
+  rig.release(Button::Shift);  // the PADS picker (F7, plain; Shift is let go after Learn came and went), its F2 is PIANO
   rig.pass(1);
+  rig.tap(Button::F7);
   rig.tap(Button::F2);
   rig.press(Button::Shift);
   rig.pass(1);
@@ -1186,9 +1186,9 @@ TEST_CASE("shift: a Shift held down survives a mode change, a screen change and 
   rig.tap(Button::Pattern);
   CHECK(rig.state().overlay == OverlayId::None);
   CHECK(rig.screen() == ScreenId::Pattern);
-  rig.tap(Button::F1);  // (OS-UXF-PAT 7, OS-PADKEYS: Shift + F1 opens the PADS picker, its F1 is NOTES)
-  rig.release(Button::Shift);
+  rig.release(Button::Shift);  // (OS-UXF-PAT 7, OS-PATFKEYS: the plain F7 opens the PADS picker, its F1 is NOTES)
   rig.pass(1);
+  rig.tap(Button::F7);
   rig.tap(Button::F1);
   rig.press(Button::Shift);
   rig.pass(1);
@@ -1303,11 +1303,14 @@ TEST_CASE("modes: a user or preset line in a mode's context overrides the built-
 
 TEST_CASE("notifications: eight quick F-keys overflow the queue of four, the oldest info goes first, and they run out in order") {
   Rig rig;
-  const Button keys[8] = {Button::F1, Button::F2, Button::F3, Button::F4, Button::F5, Button::F6, Button::F7, Button::F8};
+  const Button keys[4] = {Button::F1, Button::F2, Button::F3, Button::F4};
   for (const Button k : keys) {
     rig.tap(k);
   }
-  // F6 INVERT is an edit (Disabled in Browse): it says nothing (OS-CFGWIRE). F1, F2, F3, F4 (FILL says it needs Edit: OS-PTOOLS), F5 (no engine), F7 (TOOLS: this App has no project, OS-H3A) and F8 do: seven notices, a queue of four.
+  rig.shift_tap(Button::F5);
+  rig.tap(Button::F6);
+  rig.tap(Button::F8);
+  // OS-PATFKEYS: F1, F2, F3, F4 (FILL says it needs Edit: OS-PTOOLS), Shift + F5 (PREVIEW: no engine), F6 (TOOLS: this App has no project, OS-H3A) and F8 say something: seven notices, a queue of four. (F5 is EVENTS and F7 the PADS picker now, which would take the F8 as its BACK.)
   CHECK(rig.state().notify.size() == 4u);
   CHECK(rig.state().notify.dropped() == 3u);
   CHECK(rig.message() == "FILL: TURN EDIT ON");  // F1, F2 and F3 were the oldest

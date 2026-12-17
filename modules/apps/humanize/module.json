@@ -4,7 +4,7 @@
   "kind": "app",
   "abi": "1.10",
   "capabilities": ["read_project", "edit_project"],
-  "description": "Microtiming and volume jitter on the Pattern's block: every step with a note is delayed by a random Micro-move up to TIME and its volume moved by up to VOL either way. The same SEED gives the same result. F1 APPLY writes it as one undo unit, F2 VARY draws a new one. Opened from Pattern F7 TOOLS. New Community OS behaviour.",
+  "description": "Microtiming and volume jitter on the Pattern's block: every step with a note is delayed by a random Micro-move up to TIME and its volume moved by up to VOL either way. The same SEED gives the same result. F1 APPLY writes it as one undo unit, F2 VARY draws a new one. Opened from Pattern F6 TOOLS. New Community OS behaviour.",
   "state_bytes": 192,
   "params": [
     {"name": "Time", "min": 0, "max": 100, "default": 20, "type": "int", "learnable": false},

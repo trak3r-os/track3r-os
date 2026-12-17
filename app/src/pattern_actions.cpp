@@ -175,10 +175,10 @@ bool pattern_preview(ActionContext& ctx, core::ActionArg) noexcept {
   return false;  // nothing to redraw: the sound is the engine's
 }
 
-// EXPORT (the pattern, a selection or the song to a WAV) is Pattern F7 TOOLS / EXPORT PATTERN now (OS-WAVEXP). The action says so; no key is bound to it (Shift + Fx was FILL, which said the same outside
+// EXPORT (the pattern, a selection or the song to a WAV) is Pattern F6 TOOLS / EXPORT PATTERN now (OS-WAVEXP). The action says so; no key is bound to it (Shift + Fx was FILL, which said the same outside
 // Edit), so a keymap or a scenario names it.
 bool pattern_export(ActionContext& ctx, core::ActionArg) noexcept {
-  return ctx.view.screen == ScreenId::Pattern && ctx.view.notify.post(core::Severity::Info, "EXPORT: IN F7 TOOLS", "export", ViewState::kMessageMs);
+  return ctx.view.screen == ScreenId::Pattern && ctx.view.notify.post(core::Severity::Info, "EXPORT: IN F6 TOOLS", "export", ViewState::kMessageMs);
 }
 
 bool pattern_screen_in_view(const ActionContext& ctx) noexcept { return ctx.view.screen == ScreenId::Pattern; }

@@ -5,7 +5,7 @@
 
 Status: draft
 
-These tools write a stretch of the pattern by a rule, where you would otherwise enter one step at a time. **FILL** (`F4`) writes notes, instruments, volumes or an effect on every Nth step, on a Euclid rhythm, on random steps or along a scale, with one value, along a ramp or at random. The verb menu (`F7`) opens in the right-hand panel beside the grid (the right 300 px of the screen, `x 500..800`; while it is up the grid is drawn in the 500 px left of it — three tracks at the 5-track zoom — and scrolls so the block's first track stays in view) and picks a tool by pad — **INTERPOLATE** (4), **RANDOMISE** (5), **HUMANISE** (6), **ROTATE UP / DOWN** (7 / 8), **INVERT** (9), **DUPLICATE x2**, **EXPAND x2** and **SHRINK /2** (pads 10-12), and **APPS >** (pad 16) opens the list of the apps on the card that edit the project; hold `F7` and press a pad to run that verb without opening the menu. Holding `F1` with `Copy` copies one whole pattern onto another. The official firmware has a Fill dialog, duplicate, expand and shrink, and a whole-pattern copy too; here they work as this chapter says. <!-- og: different --> The apps in the TOOLS list are new in track3r-os. <!-- og: new -->
+These tools write a stretch of the pattern by a rule, where you would otherwise enter one step at a time. **FILL** (`F4`) writes notes, instruments, volumes or an effect on every Nth step, on a Euclid rhythm, on random steps or along a scale, with one value, along a ramp or at random. The verb menu (`F6`) opens in the right-hand panel beside the grid (the right 300 px of the screen, `x 500..800`; while it is up the grid is drawn in the 500 px left of it — three tracks at the 5-track zoom — and scrolls so the block's first track stays in view) and picks a tool by pad — **INTERPOLATE** (4), **RANDOMISE** (5), **HUMANISE** (6), **ROTATE UP / DOWN** (7 / 8), **INVERT** (9), **DUPLICATE x2**, **EXPAND x2** and **SHRINK /2** (pads 10-12), and **APPS >** (pad 16) opens the list of the apps on the card that edit the project; hold `F6` and press a pad to run that verb without opening the menu. Holding `F1` with `Copy` copies one whole pattern onto another. The official firmware has a Fill dialog, duplicate, expand and shrink, and a whole-pattern copy too; here they work as this chapter says. <!-- og: different --> The apps in the TOOLS list are new in track3r-os. <!-- og: new -->
 
 ## What it is for
 
@@ -39,7 +39,7 @@ The dialog keeps its rows until you switch the unit off, FROM included: reopen i
 
 ### What are the tools?
 
-The TOOLS menu is the verb menu that `F7` opens. Its pads hold the length tools, **DUPLICATE x2** (pad 10), **EXPAND x2** (pad 11) and **SHRINK /2** (pad 12), which change a pattern's length in one press, and the two exports, on [Export](export.md). On the Pattern key row `F6` (**EVENTS**) lists the pattern's MIDI events, the track under the cursor or the selected block, as rows in time order (see [See a track as MIDI events](#see-a-track-as-midi-events)). The last pad, **APPS >** (pad 16), opens the APPS page, which lists the tool apps on the card and nothing else. The tool apps, such as RHYTHM GEN, are small programs that write into the pattern. The page opens on the first app. EVENTS opens while the transport plays in WATCH and STEP; in LIVE the playhead holds the cursor and the strip says **THE PLAYHEAD HOLDS THE CURSOR IN LIVE**. <!-- QA-PAT-160, QA-PAT-180, QA-PAT-400, QA-PAT-401, QA-PAT-448, QA-PAT-449 -->
+The TOOLS menu is the verb menu that `F6` opens. Its pads hold the length tools, **DUPLICATE x2** (pad 10), **EXPAND x2** (pad 11) and **SHRINK /2** (pad 12), which change a pattern's length in one press, and the two exports, on [Export](export.md). On the Pattern key row `F5` (**EVENTS**) lists the pattern's MIDI events, the track under the cursor or the selected block, as rows in time order (see [See a track as MIDI events](#see-a-track-as-midi-events)). The last pad, **APPS >** (pad 16), opens the APPS page, which lists the tool apps on the card and nothing else. The tool apps, such as RHYTHM GEN, are small programs that write into the pattern. The page opens on the first app. EVENTS opens while the transport plays in WATCH and STEP; in LIVE the playhead holds the cursor and the strip says **THE PLAYHEAD HOLDS THE CURSOR IN LIVE**. <!-- QA-PAT-160, QA-PAT-180, QA-PAT-400, QA-PAT-401, QA-PAT-448, QA-PAT-449 -->
 
 A tool is stored when you run it: it edits the pattern at once, and one `F8` (**UNDO**) takes back the whole change. An app that only edits the pattern starts at once, with no question. Leave an app with `F7` and `F8` together. <!-- QA-PAT-162, QA-PAT-165, QA-PAT-166 --> For example, EXPAND x2 on a short pattern makes one twice as long, at half speed, with a gap between every note, ready to fill the gaps by hand.
 
@@ -47,7 +47,7 @@ HUMANIZE, the one small tool app on the panel's list, opens in the same right-ha
 
 ### The block's hint on the info line
 
-In Edit, with a block selected, the info line says what it is and what the keys do to it: **BLOCK 16 STEPS  ENC: TRANSPOSE  F7: TOOLS  PAD: SET  DEL: CLEAR** (the parts that do not fit are left off, from the end; outside Edit — in WATCH — the line shows no hint, since the encoder, the pads and `Del` all need Edit). The encoder acts on the column under the cursor (TRANSPOSE on Note, INSTRUMENT, VOLUME, FX VALUE), and with `Shift` held on Note it reads **OCTAVE**; on an FX column the FX reading is still drawn after the hint; the verb menu (`F7`) holds TRANSPOSE and INSTRUMENT as dialog verbs (see [The TOOLS dialog over a block](#the-tools-dialog-over-a-block)). <!-- QA-PAT-447, QA-PAT-449 -->
+In Edit, with a block selected, the info line says what it is and what the keys do to it: **BLOCK 16 STEPS  ENC: TRANSPOSE  F6: TOOLS  PAD: SET  DEL: CLEAR** (the parts that do not fit are left off, from the end; outside Edit — in WATCH — the line shows no hint, since the encoder, the pads and `Del` all need Edit). The encoder acts on the column under the cursor (TRANSPOSE on Note, INSTRUMENT, VOLUME, FX VALUE), and with `Shift` held on Note it reads **OCTAVE**; on an FX column the FX reading is still drawn after the hint; the verb menu (`F6`) holds TRANSPOSE and INSTRUMENT as dialog verbs (see [The TOOLS dialog over a block](#the-tools-dialog-over-a-block)). <!-- QA-PAT-447, QA-PAT-449 -->
 
 ### The TOOLS dialog over a block
 <!-- sync: src=app/src/pattern_tools_actions.cpp,app/src/pattern_tools_view.cpp,app/src/screens/pattern_tools_overlay.cpp spec=docs/specs/OS-PTOOLS2.md qa=QA-PAT-457,QA-PAT-458,QA-PAT-459 -->
@@ -72,7 +72,7 @@ The verb menu's **TRANSPOSE** (pad 1) and **INSTRUMENT** (pad 2) rows open the T
 
    ![Pattern after the fill: notes on steps 1 and 8, the first two of the five hits, and the strip names the fill.](img/pattern_tools_walk_4.png)
 
-5. Press `F7` (**TOOLS**). The verb menu opens, with the length tools **DUPLICATE x2**, **EXPAND x2** and **SHRINK /2** on pads 10 to 12. <!-- QA-PAT-436 -->
+5. Press `F6` (**TOOLS**). The verb menu opens, with the length tools **DUPLICATE x2**, **EXPAND x2** and **SHRINK /2** on pads 10 to 12. <!-- QA-PAT-436 -->
 6. Press pad 11 (**EXPAND x2**). The track is twice as long, and the strip says **EXPANDED: 64 STEPS**. Each note sits twice as far from step 1, so step 8 is empty now. <!-- QA-PAT-280 -->
 
    ![Pattern after EXPAND x2: the length reads 64, and step 8 is empty now because its note moved further down.](img/pattern_tools_walk_6.png)
@@ -144,7 +144,7 @@ Start on the Pattern screen, in **STEP**. Put the cursor on the first step of th
 
 Start on the Pattern screen, with the transport stopped.
 
-1. Press `F7` (**TOOLS**), then pad 16 (**APPS >**). The APPS page opens, with the tool apps only. <!-- QA-PAT-436, QA-PAT-160 -->
+1. Press `F6` (**TOOLS**), then pad 16 (**APPS >**). The APPS page opens, with the tool apps only. <!-- QA-PAT-436, QA-PAT-160 -->
 2. Press `Down` to the app, for example **RHYTHMGEN**. <!-- QA-PAT-210 -->
 3. Press `F1` (**RUN**). An app that only edits the project starts at once, with no question. <!-- QA-PAT-162, QA-PAT-276 -->
 4. Work in the app, then press `F7` and `F8` together. You are back on the Pattern screen. <!-- QA-PAT-165 -->
@@ -166,7 +166,7 @@ You should see the app's notes on the Pattern screen. One `F8` (**UNDO**) takes 
 
 Start on the Pattern screen, with the transport stopped. Select a block first to list its tracks and rows instead of the cursor's track.
 
-1. Press `F6` (**EVENTS**). The grid pane becomes the event list. <!-- QA-PAT-436, QA-PAT-400, QA-PAT-401 -->
+1. Press `F5` (**EVENTS**). The grid pane becomes the event list. <!-- QA-PAT-436, QA-PAT-400, QA-PAT-401 -->
 2. One row per note, with its length in **LEN**; one per MIDI CC (`CC A` to `CC F`); one per note-off that ends no note above it. `Up` and `Down` move the row; `Left` and `Right` move across its fields. <!-- QA-PAT-402 -->
 3. In Edit (`Rec`), the encoder changes the boxed field of the row — TIME by a microstep (a whole step with `Shift`), DATA by a semitone, VAL by 1, LEN by a step, TYPE to the next CC letter, CH to the next channel, IN to the next instrument — and a pad enters the pad's note on **DATA**, the 0..127 ramp on **VAL**, or sounds the row's step anywhere else. Each press writes the step and is one undo step. <!-- QA-PAT-412..420 -->
 4. The columns read TIME (the step and the percent of it, so a micro-moved note reads `009.50`), CH, DATA (the note, or what the CC sends, such as `#074`, `PROG` or `--`), VAL, IN and FL. A note with nothing below it reads `>` in LEN and plays on past the track's end. A row of a take lane has an `L` in the SRC column (see "Edit the events of a take lane" below). <!-- QA-PAT-402, QA-PAT-403, QA-PAT-404, QA-PAT-405 -->
@@ -212,7 +212,7 @@ Start in the event list with Edit on (`Rec`), on a track that has a lane.
 
 Start on the Pattern screen, with the transport stopped and Edit on (`Rec`).
 
-1. Press `F7` (**TOOLS**). The verb menu opens with **DUPLICATE x2** (pad 10), **EXPAND x2** (pad 11) and **SHRINK /2** (pad 12). <!-- QA-PAT-436 -->
+1. Press `F6` (**TOOLS**). The verb menu opens with **DUPLICATE x2** (pad 10), **EXPAND x2** (pad 11) and **SHRINK /2** (pad 12). <!-- QA-PAT-436 -->
 2. Press the pad of the tool you want.
 3. The menu closes and the tool runs. With a block selected, the tool changes the tracks of the block. With none, it changes every track.
 
@@ -250,14 +250,14 @@ At the first or last pattern, `Left` or `Right` says **NO PREVIOUS PATTERN** or 
 | `F1` (**FILL**) | Fills the selection: the block, the track or the pattern selected with `Shift` + `Up` on step 1, or the cursor step alone. | QA-PAT-088, QA-PAT-092 |
 | `F2` (**VARY**) | Live while the fill draws at random (TYPE RANDOM, or MODE RANDOM): takes back the fill just made and draws again; the dialog stays up. | QA-PAT-451 |
 | `F8` (**BACK**) | Leaves the Fill dialog without a fill. | QA-PAT-086 |
-| `F7` (**TOOLS**) | Opens the verb menu in the right-hand panel beside the grid (pads 1-16 pick a verb, `F1` RUN, `F8` BACK); `F6` (**RE FILL**, **REPEAT** after an APPLY) repeats the last apply; **APPS >** (pad 16) turns the panel into the APPS page, the tool apps only. Held + a pad 1-16 runs that verb without opening the menu. It opens in STEP and WATCH while playing; refused only in LIVE (the strip says THE PLAYHEAD HOLDS THE CURSOR IN LIVE). | QA-PAT-436, QA-PAT-456, QA-PAT-160, QA-PAT-161, QA-PAT-448, QA-PAT-449 |
-| `F7`, pad 1 / pad 2 | Opens the TOOLS dialog in the right-hand panel beside the block on TRANSPOSE / INSTRUMENT: the OP row, the AMOUNT / TO row, the footer with the target and the count. | QA-PAT-457, QA-PAT-459 |
+| `F6` (**TOOLS**) | Opens the verb menu in the right-hand panel beside the grid (pads 1-16 pick a verb, `F1` RUN, `F8` BACK); `F6` (**RE FILL**, **REPEAT** after an APPLY) repeats the last apply; **APPS >** (pad 16) turns the panel into the APPS page, the tool apps only. Held + a pad 1-16 runs that verb without opening the menu. It opens in STEP and WATCH while playing; refused only in LIVE (the strip says THE PLAYHEAD HOLDS THE CURSOR IN LIVE). | QA-PAT-436, QA-PAT-456, QA-PAT-160, QA-PAT-161, QA-PAT-448, QA-PAT-449 |
+| `F6`, pad 1 / pad 2 | Opens the TOOLS dialog in the right-hand panel beside the block on TRANSPOSE / INSTRUMENT: the OP row, the AMOUNT / TO row, the footer with the target and the count. | QA-PAT-457, QA-PAT-459 |
 | `Up`, `Down` | Choose a row in the TOOLS dialog. | QA-PAT-457 |
 | `Left`, `Right`, encoder | The row's value in the TOOLS dialog: the OP flips, AMOUNT moves a semitone, TO an instrument. In the HUMANIZE panel only the encoder changes the value. | QA-PAT-457, QA-PAT-461 |
 | `Shift` + encoder | The row's coarse step in the TOOLS dialog: an octave on AMOUNT, 8 on TO. | QA-PAT-458 |
 | `F1` (**APPLY**) | Runs the dialog's tool over the block as one undo step (`TRANSPOSED: 3 STEPS +12 ST`). | QA-PAT-458 |
 | `F8` (**BACK**) | Leaves the TOOLS dialog with nothing written. | QA-PAT-457 |
-| `F7` (**TOOLS**), `F6` (**RE FILL**, **REPEAT** after an APPLY) | Repeats the last APPLY of the TOOLS dialog with the same amount, on the selection as it is now; after a fill, the fill (the later of the two wins). | QA-PAT-459 |
+| `F6` (**TOOLS**), `F6` (**RE FILL**, **REPEAT** after an APPLY) | Repeats the last APPLY of the TOOLS dialog with the same amount, on the selection as it is now; after a fill, the fill (the later of the two wins). | QA-PAT-459 |
 | `Up`, `Down`, encoder | Choose a row on the APPS page. `Shift` + `Up` or `Down` moves a page of eight. | QA-PAT-160 |
 | `F1` (**RUN**) | Runs the chosen item. | QA-PAT-160 |
 | `F7` + `F8` | Leaves an app's page, back to the Pattern screen. | QA-PAT-165 |
@@ -266,7 +266,7 @@ At the first or last pattern, `Left` or `Right` says **NO PREVIOUS PATTERN** or 
 | `Copy`, with `F1` held | Copies the pattern the chooser shows, whole. | QA-PAT-285 |
 | `Shift` + `Copy`, with `F1` held | Writes the copy over the pattern the chooser shows. | QA-PAT-286 |
 | `F8` (**UNDO**) | Takes back a fill, a tool, a whole-pattern paste, or everything an app wrote in one run. | QA-PAT-089, QA-PAT-166, QA-PAT-280, QA-PAT-287 |
-| `F6` (**EVENTS**) | Opens the event list over the grid pane, on the cursor's track or the block. | QA-PAT-436, QA-PAT-400, QA-PAT-401, QA-PAT-409 |
+| `F5` (**EVENTS**) | Opens the event list over the grid pane, on the cursor's track or the block. | QA-PAT-436, QA-PAT-400, QA-PAT-401, QA-PAT-409 |
 | `Up`, `Down`, encoder | The row of the list; `Shift` + `Up` / `Down` a page. | QA-PAT-400 |
 | `Left`, `Right` | The field of the row (TIME, TYPE, CH, DATA, VAL, LEN, IN). | QA-PAT-400 |
 | `F1` (**FILTER**) | Shows every row, only the notes, or only the CC rows. | QA-PAT-407 |
@@ -281,7 +281,7 @@ At the first or last pattern, `Left` or `Right` says **NO PREVIOUS PATTERN** or 
 ## Good to know
 <!-- sync: src=app/src/tools_actions.cpp qa=QA-PAT-090,QA-PAT-095,QA-PAT-160,QA-PAT-161,QA-PAT-162 -->
 
-- The TOOLS menu does not open in LIVE, where the playhead holds the cursor. The strip says **THE PLAYHEAD HOLDS THE CURSOR IN LIVE**. Leave LIVE (`Shift` + `Rec`), then press `F7`. In WATCH it opens, but the edit entries say **TURN EDIT ON**. The event list does not open while the view follows the playhead (**STOP PLAYING TO OPEN EVENTS**). <!-- QA-PAT-161, QA-PAT-409 -->
+- The TOOLS menu does not open in LIVE, where the playhead holds the cursor. The strip says **THE PLAYHEAD HOLDS THE CURSOR IN LIVE**. Leave LIVE (`Shift` + `Rec`), then press `F6`. In WATCH it opens, but the edit entries say **TURN EDIT ON**. The event list does not open while the view follows the playhead (**STOP PLAYING TO OPEN EVENTS**). <!-- QA-PAT-161, QA-PAT-409 -->
 - `F8` undoes the Pattern area only. A song or Params edit stays, and when nothing is left the strip says **NOTHING TO UNDO HERE**. <!-- QA-PAT-246 -->
 - With no tool app on the card, the APPS page says **NO TOOL APPS ON THE CARD**. The read-only apps, MIDI Monitor and Loudness VU, are not on the page; the Modules screen lists them. <!-- QA-PAT-160 -->
 - An app that writes files (it has the export files capability) asks once on its first `F1` from the page, then starts at once until the unit restarts. An app that only edits the project never asks. <!-- QA-PAT-162 -->

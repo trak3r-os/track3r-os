@@ -59,6 +59,7 @@ constexpr ActionDef kActions[] = {
     make_action("instrument.page", instrument_page, kFocus),  // OS-INSTUI S1/S2
     make_action("instrument.turn", instrument_turn, kFocus | core::kActionRepeatable),  // OS-INSTUI S1: Left / Right, wrapping only on a fresh press
     make_action("instrument.step", instrument_step, kFocus),
+    make_action("pattern.instrument", pattern_instrument, kFocus),  // OS-PATINSNAV: Shift + F6 INS - (arg -1) and F7 INS + (arg 1) on Pattern
     make_action("instrument.used", instrument_used, kFocus),
     make_action("instrument.pad", instrument_pad, kFocus),
     make_action("instrument.delete", instrument_delete, kStep),  // OS-INSTUI S5
@@ -96,14 +97,14 @@ constexpr ActionDef kActions[] = {
     make_action("module.app_reset", module_app_reset, kFocus),
     make_action("module.app_tempo", module_app_tempo, core::kActionUndoable),
     make_action("module.app_group", module_app_group, core::kActionUndoable),  // OS-H3A: an app's edit group; the unit's argument is the app's catalog entry (UNDO says its name)
-    make_action("tools.open", tools_open, kFocus, pattern_screen_in_view),     // OS-H3A: Pattern F7 opened the TOOLS list; since OS-PTOOLS2 S3 F7 opens the verb menu and the list is its APPS > row
-    make_action("verb.open", verb_open, kFocus, pattern_screen_in_view),  // OS-PTOOLS2 S3: Pattern F7, the verb menu (verb_menu.h)
+    make_action("tools.open", tools_open, kFocus, pattern_screen_in_view),     // OS-H3A: Pattern F7 opened the TOOLS list; since OS-PTOOLS2 S3 F7 (OS-PATFKEYS: now F6) opens the verb menu and the list is its APPS > row
+    make_action("verb.open", verb_open, kFocus, pattern_screen_in_view),  // OS-PTOOLS2 S3: Pattern F6 (was F7 before OS-PATFKEYS), the verb menu (verb_menu.h)
     make_action("verb.pick", verb_pick, 0),  // pads 1-16 in the menu, arg = the pad's index 0..15 (the menu is a modal overlay: no focus)
     make_action("verb.run", verb_run, 0),    // F1 in the menu: the verb under the cursor (no focus)
     make_action("verb.repeat", verb_repeat, 0),  // F6 in the menu: close it and repeat the last verb (OS-F6EVENTS; it was EVENTS, OS-TOOLSDEDUP)
-    make_action("verb.hold", verb_hold, kFocus, pattern_screen_in_view),        // OS-PTOOLS2 S3b: F7 held; the pads under it run verbs (verb.hold_pad)
-    make_action("verb.hold_pad", verb_hold_pad, kFocus, pattern_screen_in_view), // OS-PTOOLS2 S3b: F7 held + pad 1-16, arg = the pad's index 0..15
-    make_action("verb.hold_end", verb_hold_end, kFocus, pattern_screen_in_view), // OS-PTOOLS2 S3b: the release of a held F7 after its Hold
+    make_action("verb.hold", verb_hold, kFocus, pattern_screen_in_view),        // OS-PTOOLS2 S3b: F6 held; the pads under it run verbs (verb.hold_pad)
+    make_action("verb.hold_pad", verb_hold_pad, kFocus, pattern_screen_in_view), // OS-PTOOLS2 S3b: F6 held + pad 1-16, arg = the pad's index 0..15
+    make_action("verb.hold_end", verb_hold_end, kFocus, pattern_screen_in_view), // OS-PTOOLS2 S3b: the release of a held F6 after its Hold
     make_action("verb.transpose", verb_transpose, core::kActionUndoable | core::kActionSaysNoProject, pe::edit_enabled),  // the menu's pad 1 (a block verb: refused on a column block off the Note column)
     make_action("verb.instrument", verb_instrument, core::kActionUndoable | core::kActionSaysNoProject, pe::edit_enabled),  // the menu's pad 2 (same, off the Instr column)
     make_action("verb.interpolate", verb_interpolate, core::kActionUndoable | core::kActionSaysNoProject, pe::edit_enabled),  // OS-PTOOLS2 S3b: the menu's pad 4, one undo unit over the block (model::verbs::apply_block)
@@ -233,7 +234,7 @@ constexpr ActionDef kActions[] = {
     make_action("pattern.edit_toggle", pattern_edit_toggle, kFocus),
     make_action("pattern.rec_free", pattern_rec_free, kFocus),
     make_action("pattern.preview", pattern_preview),
-    make_action("pattern.export", pattern_export, kFocus),  // no binding: EXPORT is Pattern F7 TOOLS now (OS-WAVEXP); a keymap or a scenario can name it, and the stub says where it is
+    make_action("pattern.export", pattern_export, kFocus),  // no binding: EXPORT is Pattern F6 TOOLS now (OS-WAVEXP); a keymap or a scenario can name it, and the stub says where it is
     make_action("pattern.fill", pattern_fill, kStep, pattern_screen_in_view),
     make_action("tools.repeat", tools_repeat, kStep, pattern_screen_in_view),  // OS-PTOOLS2 S3: REPEAT, the last verb again (key row RE FILL, or REPEAT after a TOOLS apply); F6 of the verb menu since OS-F6EVENTS (verb.repeat calls it; no Pattern key)
     make_action("fill.open", fill_open, kFocus, pattern_screen_in_view),  // OS-PTOOLS: the dialog; its rows are view state, the fill is the undo unit
@@ -247,7 +248,7 @@ constexpr ActionDef kActions[] = {
     make_action("pads.octave", pads_octave, kFocus),  // OS-PADOCT; OS-PADKEYS: Shift + F2 OCT - (arg -1) and F3 OCT + (arg 1)
     make_action("pads.root", pads_root, kFocus),    // OS-PADKEYS: Shift + F4 KEY
     make_action("pads.scale", pads_scale, kFocus),  // OS-PADKEYS: Shift + F5 SCALE
-    make_action("pads.picker", pads_picker_open, kFocus),  // OS-UXF-PAT 7: Shift + F1 PADS (OS-PADKEYS)
+    make_action("pads.picker", pads_picker_open, kFocus),  // OS-UXF-PAT 7: F7 PADS (OS-PATFKEYS; Shift + F1 before)
     make_action("pads.pick", pads_picker_pick),            // the list's F1..F6 (no focus: the list owns the input)
     make_action("pads.track", pads_track, kFocus),
     make_action("pads.play", pads_play, kEditOnceRec),  // OS-LIVEREC: a PIANO / ISO pad records into the take (the other modes do not: dispatch)

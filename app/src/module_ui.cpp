@@ -2741,7 +2741,7 @@ bool ModuleUi::apply_group(model::Editor& editor) noexcept {
   return changed;
 }
 
-// ---- Pattern F7 TOOLS (OS-H3A) ----------------------------------------------------------------------------------------------------------------
+// ---- Pattern F6 TOOLS (OS-H3A) ----------------------------------------------------------------------------------------------------------------
 
 bool ModuleUi::quarantined_for_newer_abi(const char* stem) const noexcept {
   for (unsigned i = 0; set_ != nullptr && i < set_->quarantine_count(); ++i) {

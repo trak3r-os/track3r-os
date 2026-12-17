@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The F7 verb menu's actions (OS-PTOOLS2 S3, docs/specs/OS-PTOOLS2.md section 3.1 point 2 and section 3.2, mock-up A): F7 on Pattern opens the menu (verb.open), a pad 1-16 in it
+// The F6 verb menu's actions (OS-PTOOLS2 S3, docs/specs/OS-PTOOLS2.md section 3.1 point 2 and section 3.2, mock-up A): F6 on Pattern opens the menu (verb.open), a pad 1-16 in it
 // picks a verb directly (verb.pick), F1 runs the verb under the cursor (verb.run) and F8 (ui.back) closes it. The rows are the constexpr table of app/verb_menu.h; a verb that
 // exists on this head runs what it runs today (the same action its own key runs). NEW COMMUNITY OS BEHAVIOUR.
 //
@@ -198,14 +198,14 @@ bool verb_rotate_up(ActionContext& ctx, core::ActionArg) noexcept { return run_b
 
 bool verb_rotate_down(ActionContext& ctx, core::ActionArg) noexcept { return run_block_verb(ctx, core::action_id("verb.rotate_down"), model::verbs::Verb::RotateDown, "ROTATED"); }
 
-// F7 on Pattern. The same refusals as the TOOLS list's key had (OS-H3A): refused silently under an overlay or on another screen, with no document open there is nothing for the verbs to run on,
+// F6 on Pattern. The same refusals as the TOOLS list's key had (OS-H3A): refused silently under an overlay or on another screen, with no document open there is nothing for the verbs to run on,
 // and refused only in LIVE while playing (OS-PTOOLS2 S1, below). The menu remembers its last verb.
 bool verb_open(ActionContext& ctx, core::ActionArg) noexcept {
   ViewState& v = ctx.view;
   if (v.overlay != OverlayId::None || v.screen != ScreenId::Pattern) {
     return false;
   }
-  // OS-PTOOLS2 S3b: a pad ran while F7 was held (verb.hold_pad set the mark) and F7 was released before the Hold fired: the Tap that follows is not a
+  // OS-PTOOLS2 S3b: a pad ran while F6 was held (verb.hold_pad set the mark) and F6 was released before the Hold fired: the Tap that follows is not a
   // menu open — the verb already ran. Ignore that one Tap and clear the mark.
   if (v.verb_menu.hold_pad_ran) {
     v.verb_menu.hold_pad_ran = false;
@@ -224,25 +224,25 @@ bool verb_open(ActionContext& ctx, core::ActionArg) noexcept {
   return true;
 }
 
-// OS-PTOOLS2 S3b: F7 held (the same held-key + pad grammar as F1 PATTERN, but without opening the menu). The hold itself opens nothing — it makes the tap wait (a tap of F7 still opens the
+// OS-PTOOLS2 S3b: F6 held (the same held-key + pad grammar as F1 PATTERN, but without opening the menu). The hold itself opens nothing — it makes the tap wait (a tap of F6 still opens the
 // menu) and refuses exactly like the menu's open does: in LIVE the strip says THE PLAYHEAD HOLDS THE CURSOR IN LIVE, with no document NO PROJECT. The pads under the held key are bound
-// separately (verb.hold_pad, tap pad + F7 in bindings.cpp).
+// separately (verb.hold_pad, tap pad + F6 in bindings.cpp).
 bool verb_hold(ActionContext& ctx, core::ActionArg) noexcept {
   ViewState& v = ctx.view;
   if (v.overlay != OverlayId::None || v.screen != ScreenId::Pattern) {
     return false;
   }
-  v.verb_menu.hold_pad_ran = false;  // OS-PTOOLS2 S3b: a fresh F7 press: no stale pad mark survives into this hold
+  v.verb_menu.hold_pad_ran = false;  // OS-PTOOLS2 S3b: a fresh F6 press: no stale pad mark survives into this hold
   if (pattern_editable(v) && !v.edit.rec_free && v.play.playing) {  // LIVE, as verb_open
     return pe::say(ctx, core::Severity::Info, "THE PLAYHEAD HOLDS THE CURSOR IN LIVE");
   }
   if (ctx.model.project == nullptr || ctx.session == nullptr || ctx.session->document() == nullptr) {
     return pe::say(ctx, core::Severity::Info, "NO PROJECT");
   }
-  return true;  // nothing to open: the pads under the held F7 run the verbs
+  return true;  // nothing to open: the pads under the held F6 run the verbs
 }
 
-// The release of a held F7 after its Hold fired: ends the hold, clears the pad mark (a pad that ran under the hold must not eat the next Tap of F7).
+// The release of a held F6 after its Hold fired: ends the hold, clears the pad mark (a pad that ran under the hold must not eat the next Tap of F6).
 bool verb_hold_end(ActionContext& ctx, core::ActionArg) noexcept {
   if (ctx.view.screen != ScreenId::Pattern) {
     return false;
@@ -251,7 +251,7 @@ bool verb_hold_end(ActionContext& ctx, core::ActionArg) noexcept {
   return true;
 }
 
-// OS-PTOOLS2 S3b: F7 held + a pad 1-16 (arg = the pad's index 0..15): run the verb of that pad WITHOUT opening the menu — the same run_verb a pick in the open menu makes. A
+// OS-PTOOLS2 S3b: F6 held + a pad 1-16 (arg = the pad's index 0..15): run the verb of that pad WITHOUT opening the menu — the same run_verb a pick in the open menu makes. A
 // parameterless verb (INVERT, INTERPOLATE, ROTATE UP / DOWN, the length ops, CLEAR) runs at once; a pad of a verb with parameters opens what that verb opens today (FILL's dialog,
 // APPS >'s list; RANDOMISE / HUMANISE run with the fixed default amounts, no dialog in this slice). Refused like the menu in LIVE.
 bool verb_hold_pad(ActionContext& ctx, core::ActionArg arg) noexcept {
@@ -259,7 +259,7 @@ bool verb_hold_pad(ActionContext& ctx, core::ActionArg arg) noexcept {
   if (v.overlay != OverlayId::None || v.screen != ScreenId::Pattern || arg < 0 || static_cast<unsigned>(arg) >= kVerbCount) {
     return false;
   }
-  v.verb_menu.hold_pad_ran = true;  // OS-PTOOLS2 S3b: the Tap of F7 that may follow this pad (released before the Hold) is not a menu open
+  v.verb_menu.hold_pad_ran = true;  // OS-PTOOLS2 S3b: the Tap of F6 that may follow this pad (released before the Hold) is not a menu open
   if (pattern_editable(v) && !v.edit.rec_free && v.play.playing) {  // LIVE, as verb_open
     return pe::say(ctx, core::Severity::Info, "THE PLAYHEAD HOLDS THE CURSOR IN LIVE");
   }
@@ -268,7 +268,7 @@ bool verb_hold_pad(ActionContext& ctx, core::ActionArg arg) noexcept {
   }
   const bool ran = run_verb(ctx, static_cast<unsigned>(arg));
   if (v.overlay != OverlayId::None) {
-    v.verb_menu.hold_pad_ran = false;  // the verb opened a modal (FILL's dialog, APPS >'s list): that overlay captures the F7 release, so the mark must not eat a later Tap
+    v.verb_menu.hold_pad_ran = false;  // the verb opened a modal (FILL's dialog, APPS >'s list): that overlay captures the F6 release, so the mark must not eat a later Tap
   }
   return ran;
 }

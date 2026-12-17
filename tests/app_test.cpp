@@ -731,9 +731,11 @@ TEST_CASE("app: a user keymap rebinds, unbinds and adds a hold, and a hold costs
   rig.clock.advance(2000 * core::kTicksPerMs);
   rig.app->run_once();
   // Other F-keys without a hold binding keep tapping at the press.
+  rig.button(Button::Shift);
+  rig.app->run_once();
   rig.button(Button::F5);
   rig.app->run_once();
-  CHECK(std::string(rig.app->message()) == "PREVIEW: NO AUDIO OUTPUT");  // (F5 is PREVIEW since OS-CFGWIRE; the bare app has no engine)
+  CHECK(std::string(rig.app->message()) == "PREVIEW: NO AUDIO OUTPUT");  // (Shift + F5 is PREVIEW since OS-PATFKEYS; the bare app has no engine)
 }
 
 TEST_CASE("app: user over preset over built-in, and a layer can be emptied again") {

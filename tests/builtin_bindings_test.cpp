@@ -134,7 +134,7 @@ TEST_CASE("builtin bindings: contexts, the modifier set and the pool sizes") {
   CHECK(app::context_id(Context::FirmwareUpdate) == 48);  // OS-FWCONFIG: the firmware update dialog (46 and 47 went to the DJ page and Help; 41-43 are left to the branches that add contexts)
   CHECK(app::context_id(Context::Record) == 27);      // OS-011c: the Record screen (22, 23 Mixer and Perform; 24-26 the modules' contexts)
   CHECK(app::kModifierButtons == (std::uint64_t{1} << static_cast<unsigned>(Button::Shift)));
-  CHECK(app::keymap_names().modifiers == (app::kModifierButtons | (std::uint64_t{1} << static_cast<unsigned>(Button::Note)) | (std::uint64_t{1} << static_cast<unsigned>(Button::Copy)) | (std::uint64_t{1} << static_cast<unsigned>(Button::F7)) | (std::uint64_t{1} << static_cast<unsigned>(Button::Master))));  // the loader names Shift (the recogniser's own modifier), Note, Copy, F7 and Master (held modifiers where the bindings say so: OS-ZOOM, OS-SONGSHARE S3, OS-PTOOLS2 S3b, OS-MIXINSHOLD)
+  CHECK(app::keymap_names().modifiers == (app::kModifierButtons | (std::uint64_t{1} << static_cast<unsigned>(Button::Note)) | (std::uint64_t{1} << static_cast<unsigned>(Button::Copy)) | (std::uint64_t{1} << static_cast<unsigned>(Button::F6)) | (std::uint64_t{1} << static_cast<unsigned>(Button::F7)) | (std::uint64_t{1} << static_cast<unsigned>(Button::Master))));  // the loader names Shift (the recogniser's own modifier), Note, Copy, F6 (and F7, for older keymaps) and Master (held modifiers where the bindings say so: OS-ZOOM, OS-SONGSHARE S3, OS-PTOOLS2 S3b, OS-MIXINSHOLD)
   CHECK(sizeof(core::Binding) == 16u);
   CHECK(app::kUserBindings * sizeof(core::Binding) + app::kPresetBindings * sizeof(core::Binding) <= 2048u);
 }
@@ -378,14 +378,16 @@ TEST_CASE("builtin bindings: every Shift binding is one of these, and none of th
   expected.push_back("chooser tap shift+enc0 chooser.coarse @value\n");
   expected.push_back("chooser tap shift+copy pattern.clip_paste 0\n");  // PAT-OPS-B: with F1 held, Shift + Copy writes the whole clipboard pattern over the chooser's pattern (Copy alone is pattern.clip_copy)
   expected.push_back("fill tap shift+enc0 fill.coarse @value\n");
-  // OS-PADKEYS: Shift + F1 opens the PADS picker (OS-UXF-PAT 7; its F1..F6 pick the mode: NOTES 0, PIANO 1, ISO 3, TRACKS 2, PATS 5, VU 6), F2 / F3 are the pads' octave down / up (OS-PADOCT, clamped), F4 the
-  // note-entry root, F5 its scale; F6 and F7 of the Shift row are free;
+  // OS-PADKEYS, re-laid by OS-PATFKEYS: Shift + F1 / F2 are the pads' octave down / up (OS-PADOCT, clamped), F3 the note-entry root, F4 its scale, F5 PREVIEW (the PADS picker, whose F1..F6 pick the mode: NOTES 0, PIANO 1,
+  // ISO 3, TRACKS 2, PATS 5, VU 6, is plain F7); OS-PATINSNAV: F6 / F7 the previous / next instrument;
   // Shift + pad mute and solo are gone (the TRACKS layer has the pads). STEP (4) has no key (OS-STEPPADOFF).
-  expected.push_back(line("pattern", "tap", "f1", "pads.picker", 0));
-  expected.push_back(line("pattern", "tap", "f2", "pads.octave", -1));
-  expected.push_back(line("pattern", "tap", "f3", "pads.octave", 1));
-  expected.push_back(line("pattern", "tap", "f4", "pads.root", 0));
-  expected.push_back(line("pattern", "tap", "f5", "pads.scale", 0));
+  expected.push_back(line("pattern", "tap", "f1", "pads.octave", -1));
+  expected.push_back(line("pattern", "tap", "f2", "pads.octave", 1));
+  expected.push_back(line("pattern", "tap", "f3", "pads.root", 0));
+  expected.push_back(line("pattern", "tap", "f4", "pads.scale", 0));
+  expected.push_back(line("pattern", "tap", "f5", "pattern.preview", 0));
+  expected.push_back(line("pattern", "tap", "f6", "pattern.instrument", -1));  // OS-PATINSNAV: the current instrument one back / on
+  expected.push_back(line("pattern", "tap", "f7", "pattern.instrument", 1));
   // OS-QJUMP: Shift + Note, Instr, Vol (FX1) and Fx (FX2) are the quarter jumps (Shift + Fx was FILL again; pattern.fill has no key now, the F4 dialog is the Fill key).
   expected.push_back(line("pattern", "tap", "note", "select.jump", 0));  // OS-SELSHIFT: in Edit they also select the rows they cross
   expected.push_back(line("pattern", "tap", "instr", "select.jump", 1));
@@ -510,7 +512,7 @@ TEST_CASE("builtin bindings: every Shift binding is one of these, and none of th
     CHECK_MESSAGE(shifted[i] == expected[i], "got " << shifted[i] << " expected " << expected[i]);
   }
 
-  // Resolved in the chains they live in: Shift + F1..F4 jump to 0..3/4, Shift + F5 to the end (on Pattern F1 is pads.picker, F2 / F3 pads.octave -1 / 1, F4 pads.root and F5 pads.scale: OS-PADKEYS), and plain F1..F5 are
+  // Resolved in the chains they live in: Shift + F1..F4 jump to 0..3/4, Shift + F5 to the end (on Pattern F1 / F2 are pads.octave -1 / 1, F3 pads.root, F4 pads.scale and F5 pattern.preview: OS-PADKEYS, OS-PATFKEYS), and plain F1..F5 are
   // untouched (the pattern and song F-keys still say their labels, the Navigator's F1 still opens).
   const Chain pattern{"pattern edit", {Context::PatternEdit, Context::Pattern, Context::Global}, false};
   const Chain select{"pattern select", {Context::PatternSelect, Context::Pattern, Context::Global}, false};
@@ -521,9 +523,9 @@ TEST_CASE("builtin bindings: every Shift binding is one of these, and none of th
     for (int n = 0; n < 5; ++n) {
       const core::Resolution with = resolve_in(*c, core::GestureKind::Tap, keys[n], true);
       const bool pads = c == &pattern || c == &select;
-      if (pads) {  // OS-PADKEYS: Shift + F1 the PADS picker (OS-UXF-PAT 7), F2 / F3 the octave down / up, F4 the root, F5 the scale
-        static constexpr const char* kPadsRow[5] = {"pads.picker", "pads.octave", "pads.octave", "pads.root", "pads.scale"};
-        static constexpr int kPadsArg[5] = {0, -1, 1, 0, 0};
+      if (pads) {  // OS-PADKEYS / OS-PATFKEYS: Shift + F1 / F2 the octave down / up, F3 the root, F4 the scale, F5 PREVIEW (the PADS picker is plain F7)
+        static constexpr const char* kPadsRow[5] = {"pads.octave", "pads.octave", "pads.root", "pads.scale", "pattern.preview"};
+        static constexpr int kPadsArg[5] = {-1, 1, 0, 0, 0};
         CHECK_MESSAGE((with.status == core::Resolution::Status::Bound && with.action == core::action_id(kPadsRow[n]) && with.arg == kPadsArg[n]), c->what << " Shift+F" << n + 1);
       } else if (c == &navigator) {  // OS-SHIFTROW: no jumps in the Navigator; Shift + F2..F5 are nothing (bound to the null action); Shift + F1 is GO as the plain F1 (OS-UXF-KEYS item 5)
         CHECK_MESSAGE((with.status == core::Resolution::Status::Bound && with.action == core::action_id(n == 0 ? "navigator.accept" : "ui.none")), "navigator Shift+F" << n + 1);
@@ -536,14 +538,13 @@ TEST_CASE("builtin bindings: every Shift binding is one of these, and none of th
       if (c == &navigator && n != 0) {
         CHECK_MESSAGE(plain.status == core::Resolution::Status::Captured, c->what << " F" << n + 1);  // swallowed
       } else {
-        // OS-009: on the pattern F1..F3 are the choosers and F5 is PREVIEW (reserved); F4 is FILL (OS-PTOOLS).
+        // OS-009: on the pattern F1..F3 are the choosers and F5 is EVENTS (OS-PATFKEYS); F4 is FILL (OS-PTOOLS).
         const bool on_pattern = c == &pattern || c == &select;
         // OS-005e: on the song F2 is DUP PAT (OS-UXF-PAT 12), the action of Shift + Insert; the Play button plays the song from the selected row there.
         const char* name = c == &navigator ? "navigator.accept"
                            : on_pattern && n < 3 ? "chooser.toggle"
                            : on_pattern && n == 3 ? "fill.open"  // OS-PTOOLS: F4 FILL
-                           : on_pattern && n == 4 ? "pattern.preview"
-                           : on_pattern && n == 5 ? "events.open"    // OS-F6EVENTS: F6 EVENTS (RE FILL / REPEAT moved to the verb menu)
+                           : on_pattern && n == 4 ? "events.open"    // OS-F6EVENTS, OS-PATFKEYS: F5 EVENTS (RE FILL / REPEAT is in the verb menu)
                            : c == &song ? (n == 0 ? "song.play_pattern" : n == 1 ? "song.add_slot" : n == 2 ? "song.add_slot" : n == 3 ? "song.delete_slot" : n == 4 ? "song.unique" : "song.tools")  // OS-SONG1; OS-SONGMAP: F5 UNIQUE, F6 TOOLS (they were the slot's pattern - / +)
                                                   : "ui.softkey";
         const core::ActionId want = core::action_id(name);
@@ -851,8 +852,8 @@ TEST_CASE("builtin bindings: F8 is UNDO and Shift + F8 REDO on Pattern (every mo
     CHECK_MESSAGE((redo.status == core::Resolution::Status::Bound && redo.action == core::action_id("edit.redo")), c->what);
     // The other F-keys are still the soft keys of the screen.
     const core::Resolution f7 = resolve_in(*c, core::GestureKind::Tap, Button::F7, false);
-    CHECK_MESSAGE((f7.status == core::Resolution::Status::Bound && f7.action == core::action_id(c == &song ? "song.tempo" : (c == &instrument ? "instrument.step" : (c == &edit || c == &select ? "verb.open" : "ui.softkey")))),
-                  c->what);  // (OS-INSTUI: F7 is INS> on the Instrument screen; OS-H3A: TOOLS on Pattern)  // OS-SONG1: F7 is TEMPO on the song (OS-PADS-A: EXPORT moved to Shift + Fx)
+    CHECK_MESSAGE((f7.status == core::Resolution::Status::Bound && f7.action == core::action_id(c == &song ? "song.tempo" : (c == &instrument ? "instrument.step" : (c == &edit || c == &select ? "pads.picker" : "ui.softkey")))),
+                  c->what);  // (OS-INSTUI: F7 is INS> on the Instrument screen; OS-PATFKEYS: PADS on Pattern)  // OS-SONG1: F7 is TEMPO on the song (OS-PADS-A: EXPORT moved to Shift + Fx)
   }
   // The overlays capture and bind F8 as Back; a held Shift falls through to it (they have no Shift + F8 of their own). OS-UXF-KEYS item 5: the Navigator follows the same grammar, F1 is GO, F8 is BACK (F7 is nothing; Pattern also closes it).
   const Chain learn{"learn", {Context::Learn, Context::Global}, true};
@@ -1090,27 +1091,27 @@ TEST_CASE("builtin bindings: in the EVENTS overlay Insert, Delete, F2 and F7 are
   CHECK(bound(Button::F7, true, "events.redo", 0));
 }
 
-TEST_CASE("builtin bindings: OS-PTOOLS2 S3b, F7 held + pad runs the verb without the menu (verb.hold_pad), a tap of F7 still opens it, and the hold itself is verb.hold") {
+TEST_CASE("builtin bindings: OS-PTOOLS2 S3b, F6 held + pad runs the verb without the menu (verb.hold_pad), a tap of F6 still opens it, and the hold itself is verb.hold") {
   const core::BindingSet set{{core::BindingView{nullptr, 0}, core::BindingView{nullptr, 0}, app::builtin_bindings()}};
   const Chain edit{"pattern edit", {Context::PatternEdit, Context::Pattern, Context::Global}, false};
-  const Chain note{"pattern note", {Context::PatternNote, Context::Pattern, Context::Global}, false};  // a field level: its plain pads do not answer under F7
+  const Chain note{"pattern note", {Context::PatternNote, Context::Pattern, Context::Global}, false};  // a field level: its plain pads do not answer under F6
   const auto res = [&](const Chain& c, core::GestureKind kind, core::InputRef input, core::InputRef mod) {
     return core::resolve(set, chain_of(c), core::Gesture{0, kind, input, mod, 0});
   };
   for (const Chain* c : {&edit, &note}) {
-    const core::Resolution pad = res(*c, core::GestureKind::Tap, app::pad_ref(6), app::button_ref(Button::F7));
+    const core::Resolution pad = res(*c, core::GestureKind::Tap, app::pad_ref(6), app::button_ref(Button::F6));
     CHECK_MESSAGE((pad.status == core::Resolution::Status::Bound && pad.action == core::action_id("verb.hold_pad") && pad.arg == 6), c->what);
-    const core::Resolution any = res(*c, core::GestureKind::Tap, app::pad_ref(core::kAnyId), app::button_ref(Button::F7));
+    const core::Resolution any = res(*c, core::GestureKind::Tap, app::pad_ref(core::kAnyId), app::button_ref(Button::F6));
     CHECK_MESSAGE((any.status == core::Resolution::Status::Bound && any.action == core::action_id("verb.hold_pad")), c->what);
-    // without the held F7 the pad is the field's / mode's own (a plain row), never the verb
+    // without the held F6 the pad is the field's / mode's own (a plain row), never the verb
     const core::Resolution plain = res(*c, core::GestureKind::Tap, app::pad_ref(6), core::kNoInput);
     CHECK_MESSAGE(plain.action != core::action_id("verb.hold_pad"), c->what);
   }
-  const core::Resolution tap = res(edit, core::GestureKind::Tap, app::button_ref(Button::F7), core::kNoInput);
-  CHECK_MESSAGE((tap.status == core::Resolution::Status::Bound && tap.action == core::action_id("verb.open")), "a tap of F7 still opens the menu");
-  const core::Resolution hold = res(edit, core::GestureKind::Hold, app::button_ref(Button::F7), core::kNoInput);
-  CHECK_MESSAGE((hold.status == core::Resolution::Status::Bound && hold.action == core::action_id("verb.hold")), "the hold of F7");
-  // F7 is a held modifier only where a binding names it: the wants of the chain say so, and the Song screen does not have the pad rows
-  const core::Resolution song_pad = res(Chain{"song", {Context::Song, Context::Global}, false}, core::GestureKind::Tap, app::pad_ref(6), app::button_ref(Button::F7));
+  const core::Resolution tap = res(edit, core::GestureKind::Tap, app::button_ref(Button::F6), core::kNoInput);
+  CHECK_MESSAGE((tap.status == core::Resolution::Status::Bound && tap.action == core::action_id("verb.open")), "a tap of F6 still opens the menu");
+  const core::Resolution hold = res(edit, core::GestureKind::Hold, app::button_ref(Button::F6), core::kNoInput);
+  CHECK_MESSAGE((hold.status == core::Resolution::Status::Bound && hold.action == core::action_id("verb.hold")), "the hold of F6");
+  // F6 is a held modifier only where a binding names it: the wants of the chain say so, and the Song screen does not have the pad rows
+  const core::Resolution song_pad = res(Chain{"song", {Context::Song, Context::Global}, false}, core::GestureKind::Tap, app::pad_ref(6), app::button_ref(Button::F6));
   CHECK_MESSAGE(song_pad.action != core::action_id("verb.hold_pad"), "no verb.hold_pad on Song");
 }

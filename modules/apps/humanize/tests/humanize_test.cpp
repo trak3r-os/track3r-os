@@ -400,7 +400,7 @@ TEST_CASE("humanize app: it runs on a host of ABI 1.5 (tables that end at set_st
     NEED(r.start(O3M_HUMANIZE_HOST_SO));
     r.press(O3M_BTN_F1);
     CHECK(r.api.begins == 0);
-    CHECK(r.shows(r.draw(), "OPEN IT FROM PATTERN F7 TOOLS"));
+    CHECK(r.shows(r.draw(), "OPEN IT FROM PATTERN F6 TOOLS"));
   }
   {
     EditRig r;

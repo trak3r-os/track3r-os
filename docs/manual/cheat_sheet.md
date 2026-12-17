@@ -67,10 +67,10 @@ Held at power-on, until the strip shows the mode:
 | `Shift` + `Up` or `Down` | selects a block |
 | `Shift` + `Left` or `Right` | grows the block one column; past the last column it takes the next track whole, then a track at a time |
 | `F4` (**FILL**) | opens the Fill dialog |
-| `F5` (**PREVIEW**) | sounds the note under the cursor while held |
-| `F7` then `F6` (**RE FILL**) | repeats the last fill of the `F4` dialog or the last APPLY of the TOOLS dialog (the key then reads **REPEAT**) |
-| `F6` (**EVENTS**) | opens the event list |
-| `F7` (**TOOLS**) | opens the verb menu: pads 1-16 pick a verb (INVERT is pad 9), its `F6` repeats the last fill or apply, **APPS >** (pad 16) lists the tool apps; DUPLICATE, EXPAND, SHRINK and the exports are pads 10 to 12, 14 and 15 |
+| `Shift` + `F5` (**PREVIEW**) | sounds the note under the cursor while `F5` is held |
+| `F6` then `F6` (**RE FILL**, the menu's own key) | repeats the last fill of the `F4` dialog or the last APPLY of the TOOLS dialog (the key then reads **REPEAT**) |
+| `F5` (**EVENTS**) | opens the event list |
+| `F6` (**TOOLS**) | opens the verb menu: pads 1-16 pick a verb (INVERT is pad 9), its `F6` repeats the last fill or apply, **APPS >** (pad 16) lists the tool apps; DUPLICATE, EXPAND, SHRINK and the exports are pads 10 to 12, 14 and 15 |
 | `F8` (**UNDO**), `Shift` + `F8` (**REDO**) | take back and redo a pattern change |
 | `Note`, `Instr`, `Vol`, `Fx` | select the column; hold to open its popup |
 | `Note` + `Instr` | cycles the zoom: 5, 8 or 12 tracks |
@@ -81,18 +81,18 @@ Held at power-on, until the strip shows the mode:
 ## Shift combinations
 <!-- sync: src=docs/manual/pattern.md,docs/manual/instrument.md,docs/manual/sample_load.md,docs/manual/mixer.md,docs/manual/file.md,docs/manual/panel.md -->
 
-The soft keys with `Shift` held. `-` means the key does nothing. On Pattern, `Shift` + `F1` (PADS) opens the list that chooses what the pads do (NOTES, PIANO, ISO, TRACKS, PATS, VU), `F2` and `F3` (OCT - and OCT +) move the pads' lowest C down and up an octave, `F4` (KEY) steps the root and `F5` (SCALE) the scale.
+The soft keys with `Shift` held. `-` means the key does nothing. On Pattern, `F7` (PADS) opens the list that chooses what the pads do (NOTES, PIANO, ISO, TRACKS, PATS, VU); with `Shift`, `F1` and `F2` (OCT - and OCT +) move the pads' lowest C down and up an octave, `F3` (KEY) steps the root, `F4` (SCALE) the scale, `F5` (PREVIEW) sounds the note under the cursor and `F6` / `F7` (INS - and INS +) change the instrument.
 
 <!-- manual-tables: cheat shift -->
 | Key | Pattern | Instrument | Sample load | Mixer | File |
 |---|---|---|---|---|---|
-| `Shift` + `F1` | **PADS** | **NAME** | **0/4** | **NAME** | **0/4** |
-| `Shift` + `F2` | **OCT -** | **COPY** | **1/4** | - | **1/4** |
-| `Shift` + `F3` | **OCT +** | **PASTE** | **2/4** | - | **2/4** |
-| `Shift` + `F4` | **KEY** | **DELETE** | **3/4** | - | **3/4** |
-| `Shift` + `F5` | **SCALE** | **SAVE** | **END** | - | **END** |
-| `Shift` + `F6` | - | **<USED** | **MARK** | - | **NAME** |
-| `Shift` + `F7` | - | **USED>** | **INST -** | **UNMUTE** | **PURGE** |
+| `Shift` + `F1` | **OCT -** | **NAME** | **0/4** | **NAME** | **0/4** |
+| `Shift` + `F2` | **OCT +** | **COPY** | **1/4** | - | **1/4** |
+| `Shift` + `F3` | **KEY** | **PASTE** | **2/4** | - | **2/4** |
+| `Shift` + `F4` | **SCALE** | **DELETE** | **3/4** | - | **3/4** |
+| `Shift` + `F5` | **PREVIEW** | **SAVE** | **END** | - | **END** |
+| `Shift` + `F6` | **INS -** | **<USED** | **MARK** | - | **NAME** |
+| `Shift` + `F7` | **INS +** | **USED>** | **INST -** | **UNMUTE** | **PURGE** |
 | `Shift` + `F8` | **REDO** | **REDO** | **INST +** | **UNSOLO** | - |
 
 <!-- /manual-tables -->
@@ -130,7 +130,7 @@ The soft keys `F1` to `F8`, left to right, as the key row shows them.
 <!-- manual-tables: cheat screens screens=pattern,instrument,sample_load,sample_edit,record,mixer,file -->
 | Screen | Button | F1 to F8 |
 |---|---|---|
-| [Pattern](pattern.md) | `Pattern` | **PATTERN**, **LENGTH**, **JUMP**, **FILL**, **PREVIEW**, **EVENTS**, **TOOLS**, **UNDO** |
+| [Pattern](pattern.md) | `Pattern` | **PATTERN**, **LENGTH**, **JUMP**, **FILL**, **EVENTS**, **TOOLS**, **PADS**, **UNDO** |
 | [Instrument](instrument.md) | `Params` | **SAMPLE**, **VOICE**, **FILTER**, **MOD**, **SENDS**, **<INS**, **INS>**, **UNDO** |
 | [Sample load](sample_load.md) | `Sample Loader` | **LOAD**, **UP**, **ENTER**, **ADD**, **PLAY**, **RESCAN**, **WT AUTO**, **CH MIX** |
 | [Sample edit](sample_edit.md) | `Sample Editor` | **CROP**, **NORM**, **REVERSE**, **FADE IN**, **FADE OUT**, **AMP**, **PREVIEW**, **UNDO** |

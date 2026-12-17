@@ -146,9 +146,9 @@ struct Rig {
     input.push(core::make_pad_event(clock.now(), static_cast<std::uint8_t>(index), 0));
     pass(1);
   }
-  // F6 EVENTS on the Pattern key row (OS-F6EVENTS; it was F7, F6 in the verb menu).
+  // F5 EVENTS on the Pattern key row (OS-PATFKEYS; it was F6 since OS-F6EVENTS, F7 before).
   void open_events() {
-    tap(Button::F6);
+    tap(Button::F5);
   }
   // The pattern in view, through the PATTERN chooser (OS-PATSWITCH: a hold of F1 only, so chooser.hold, not toggle).
   void select_pattern(unsigned id) {
@@ -174,9 +174,9 @@ struct Rig {
 
 // ---- opening ----------------------------------------------------------------------------------------------------------------------------
 
-TEST_CASE("events: Pattern F6 opens the overlay over the cursor's track (OS-F6EVENTS)") {
+TEST_CASE("events: Pattern F5 opens the overlay over the cursor's track (OS-F6EVENTS, OS-PATFKEYS)") {
   Rig rig;
-  rig.tap(Button::F6);
+  rig.tap(Button::F5);
   CHECK(rig.state().overlay == OverlayId::Events);
   rig.tap(Button::F8);
   CHECK(rig.state().overlay == OverlayId::None);
@@ -233,8 +233,8 @@ TEST_CASE("events: opening over a block scopes the list to the block's tracks an
 
 TEST_CASE("events: the refusals — no project, a pattern the project lacks, the follow rule of tools_open") {
   {
-    Rig rig(false);  // no pattern, but a document is attached: F6 EVENTS refuses with PATTERN IS EMPTY
-    rig.tap(Button::F6);
+    Rig rig(false);  // no pattern, but a document is attached: F5 EVENTS refuses with PATTERN IS EMPTY
+    rig.tap(Button::F5);
     CHECK(rig.state().overlay == OverlayId::None);
     CHECK(rig.message() == "PATTERN IS EMPTY");
   }
@@ -242,7 +242,7 @@ TEST_CASE("events: the refusals — no project, a pattern the project lacks, the
     Rig rig;
     rig.app->attach_document(nullptr);  // the demo: no document
     rig.pass(1);
-    rig.tap(Button::F7);
+    rig.tap(Button::F6);
     CHECK(rig.state().overlay == OverlayId::None);
     CHECK(rig.message() == "NO PROJECT");
   }
@@ -256,7 +256,7 @@ TEST_CASE("events: the refusals — no project, a pattern the project lacks, the
     CHECK(rig.message() == "STOP PLAYING TO OPEN EVENTS");
     rig.position.publish(false, 1, 0, 12000);
     rig.pass(40);
-    rig.tap(Button::F7);
+    rig.tap(Button::F6);
     CHECK(rig.state().overlay == OverlayId::VerbMenu);  // stopped: the menu opens
   }
 }
@@ -593,7 +593,7 @@ TEST_CASE("events OS-EVFX: the encoder edits a NOTE row's FX value, one undo uni
   Rig rig;
   rig.tap(Button::Rec);  // STEP
   rig.go(8, 1);           // track 2, step 9: the micro-moved note (cursor on row 1)
-  rig.open_events();  // OS-F6EVENTS: F6
+  rig.open_events();  // OS-F6EVENTS, OS-PATFKEYS: F5
   NEED(rig.state().overlay == OverlayId::Events);
   NEED(rig.state().events.cursor == 1u);
   for (unsigned i = 0; i < 7u; ++i) {  // Time -> Ch, Data, Val, Len, In, Fx1, Fx2

@@ -41,20 +41,18 @@ snap pattern_rec_live
 assert state playing=1 seq=1 play_step=3
 playhead stop
 
-# The pads' mode keys (OS-PADS-A, OS-PADOCT, OS-UXF-PAT 7, OS-PADKEYS): Shift held shows the Shift row (PADS, OCT -, OCT +, KEY, SCALE, REDO); Shift + F1 opens the PADS picker and its F4 leaves TRACKS fixed
-# (the info line says it), Shift + F1 and its F1 put NOTES back. They do not jump: the quarter jumps (Shift + F1..F5) are the Song list's and the Navigator's now.
-# (Shift + F3 moves the octave up: the last block of this file, so that the octave stays 3 for the shots between.)
+# The pads' mode keys (OS-PADS-A, OS-PADOCT, OS-UXF-PAT 7, OS-PADKEYS): Shift held shows the Shift row (OCT -, OCT +, KEY, SCALE, PREVIEW, INS -, INS +, REDO; OS-PATFKEYS); plain F7 opens the PADS picker and its F4 leaves TRACKS fixed
+# (the info line says it), F7 and its F1 put NOTES back. They do not jump: the quarter jumps (Shift + F1..F5) are the Song list's and the Navigator's now.
+# (Shift + F2 moves the octave up: the last block of this file, so that the octave stays 3 for the shots between.)
 press shift
 wait 20
 snap pattern_picker
-tap f1
 release shift
+tap f7
 tap f4
 snap pattern_picker_tracks
 snap pattern_pads_tracks
-press shift
-tap f1
-release shift
+tap f7
 tap f1
 snap pattern_pads_notes
 
@@ -158,7 +156,7 @@ tap sampleedit
 snap not_available
 
 # A Shift held down across screen changes is still held afterwards: Shift + Song, then Shift + F2 jumps in the song (a quarter,
-# not the F2 label), and back on the pattern Shift is still held (F6 is blank there: OS-PADKEYS moved the octave keys onto F2 and F3, which write the strip).
+# not the F2 label), and back on the pattern Shift is still held (F6 is INS - there since OS-PATINSNAV, at instrument 1 it stays and writes the strip).
 wait 2100
 press shift
 tap song
@@ -171,6 +169,8 @@ press shift
 tap f6
 snap shift_pattern_quarter
 release shift
+# (OS-PATINSNAV: Shift + F6 is INS - now and writes the strip; let the notice expire so it does not show on the screens that follow.)
+wait 2100
 
 # OS-SHIFTROW: the Shift row of each screen with Shift held (rule 1: Shift + F belongs to the screen; a blank key does nothing). The default theme for all; Mixer and Config also in black and white.
 document
@@ -234,10 +234,10 @@ press shift
 snap shift_modules
 release shift
 
-# OS-PADKEYS: Shift + F3 (OCT +) on Pattern moves the note-entry octave up (the strip says OCTAVE 4, the root of the info line follows); the mode stays. Last, because the octave stays.
+# OS-PADKEYS: Shift + F2 (OCT +, OS-PATFKEYS) on Pattern moves the note-entry octave up (the strip says OCTAVE 4, the root of the info line follows); the mode stays. Last, because the octave stays.
 tap pattern
 press shift
-tap f3
+tap f2
 wait 20
 snap pattern_picker_octave
 release shift

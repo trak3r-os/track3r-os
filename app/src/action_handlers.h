@@ -48,7 +48,8 @@ bool instrument_select(ActionContext& ctx, core::ActionArg arg) noexcept;   // a
 // instrument_actions.cpp (OS-INSTUI S1, S2): the Instrument screen's page keys, neighbour keys and pads.
 bool instrument_page(ActionContext& ctx, core::ActionArg arg) noexcept;     // F1..F5, arg = key 0..4: the page the key means for the instrument in view
 bool instrument_turn(ActionContext& ctx, core::ActionArg arg) noexcept;     // Left / Right of the empty slot's type chooser only (a used slot's are param.edit), arg = -1 / +1: the previous / next page (a fresh press wraps, an auto-repeat stops at the end)
-bool instrument_step(ActionContext& ctx, core::ActionArg arg) noexcept;     // F6 / F7, arg = -1 / +1: one slot, no wrap
+bool pattern_instrument(ActionContext& ctx, core::ActionArg arg) noexcept;  // Shift + F6 / F7 on Pattern (OS-PATINSNAV), arg = -1 / +1: the current instrument one slot back / on, 1..64, no wrap
+bool instrument_step(ActionContext& ctx, core::ActionArg arg) noexcept;    // F6 / F7, arg = -1 / +1: one slot, no wrap
 bool instrument_used(ActionContext& ctx, core::ActionArg arg) noexcept;     // Shift + F6 / F7, arg = -1 / +1: the nearest instrument in use
 bool instrument_name(ActionContext& ctx, core::ActionArg arg) noexcept;     // Shift + F1 NAME (OS-INSTUI S7): opens the on-screen keyboard on the instrument's name
 bool instrument_rename_accept(ActionContext& ctx) noexcept;                 // the keyboard's F8 for that target (called by text.accept): the typed name is an undo unit
@@ -74,7 +75,7 @@ bool instrument_play_mode(ActionContext& ctx, core::ActionArg arg) noexcept;  //
 bool pattern_edit_toggle(ActionContext& ctx, core::ActionArg arg) noexcept; // Rec: Browse <-> Edit, free (OS-RECSWAP)
 bool pattern_rec_free(ActionContext& ctx, core::ActionArg arg) noexcept;    // Shift + Rec: Edit following / free (OS-RECSWAP)
 bool pattern_preview(ActionContext& ctx, core::ActionArg arg) noexcept;     // F5: the cursor step sounds on its track while the key is down (OS-CFGWIRE)
-bool pattern_export(ActionContext& ctx, core::ActionArg arg) noexcept;      // EXPORT, which is Pattern F7 TOOLS now (OS-WAVEXP): says so; no key (OS-CFGWIRE)
+bool pattern_export(ActionContext& ctx, core::ActionArg arg) noexcept;      // EXPORT, which is Pattern F6 TOOLS now (OS-WAVEXP): says so; no key (OS-CFGWIRE)
 bool pattern_screen_in_view(const ActionContext& ctx) noexcept;             // the Pattern screen is in view (the `enabled` of pattern.fill: outside Edit it says why it did nothing)
 bool pads_track(ActionContext& ctx, core::ActionArg arg) noexcept;          // TRACKS row 1, arg = track 0..11: the Pattern cursor goes there; on Perform it joins / leaves the layer
 bool pads_play(ActionContext& ctx, core::ActionArg arg) noexcept;           // a pad (0..47) of a fixed PIANO / ISO / STEP / PATS / VU mode, by the mode (OS-PADS-B)
@@ -214,7 +215,7 @@ bool step_fx_pad(ActionContext& ctx, core::ActionArg arg) noexcept;             
 bool step_clear(ActionContext& ctx, core::ActionArg arg) noexcept;              // arg = elements (model/step_edit.h kEl*), 0 = what the field says
 bool block_copy(ActionContext& ctx, core::ActionArg arg) noexcept;               // OS-PATCOPY: the block (or the cursor step) into the pattern clipboard
 bool block_paste(ActionContext& ctx, core::ActionArg arg) noexcept;              // OS-PATCOPY: the clipboard at the cursor, clipped, one undo unit
-bool pattern_op(ActionContext& ctx, core::ActionArg arg) noexcept;               // PAT-OPS-A: DUPLICATE x2 / EXPAND x2 / SHRINK /2 of the pattern in view (arg model::ops::Op), one undo unit; Pattern F7 TOOLS runs it
+bool pattern_op(ActionContext& ctx, core::ActionArg arg) noexcept;               // PAT-OPS-A: DUPLICATE x2 / EXPAND x2 / SHRINK /2 of the pattern in view (arg model::ops::Op), one undo unit; Pattern F6 TOOLS runs it
 bool pattern_clip_copy(ActionContext& ctx, core::ActionArg arg) noexcept;        // PAT-OPS-B: with F1 held (the PATTERN chooser) the chooser's pattern whole into the clipboard
 bool pattern_clip_paste(ActionContext& ctx, core::ActionArg arg) noexcept;       // PAT-OPS-B: with F1 held, Shift + Copy: the whole clip over the chooser's pattern (steps, lengths, name), one undo unit
 bool step_insert(ActionContext& ctx, core::ActionArg arg) noexcept;             // shifts the block's tracks down from the cursor
@@ -316,8 +317,8 @@ bool sedit_save_wav(ActionContext& ctx, core::ActionArg arg) noexcept;         /
 bool save_report(ActionContext& ctx, SaveService::Start start) noexcept;       // how a save's start went, on the strip (Started says nothing: the job's own line takes over); the export's actions use it too
 // export_actions.cpp: the WAV export (OS-WAVEXP), the File screen's EXPORT page and the progress overlay.
 bool file_export(ActionContext& ctx, core::ActionArg arg) noexcept;            // F1 on the EXPORT page: the row in view (SONG, or PATTERN nn)
-bool export_pattern(ActionContext& ctx, core::ActionArg arg) noexcept;         // the pattern in view, from anywhere (Pattern F7 TOOLS / EXPORT PATTERN runs it, tools_run)
-bool export_selection(ActionContext& ctx, core::ActionArg arg) noexcept;       // the Pattern's block: its tracks, from its first row to its last (Pattern F7 TOOLS / EXPORT SELECTION, tools_run; OS-WAVEXP slice B)
+bool export_pattern(ActionContext& ctx, core::ActionArg arg) noexcept;         // the pattern in view, from anywhere (Pattern F6 TOOLS / EXPORT PATTERN runs it, tools_run)
+bool export_selection(ActionContext& ctx, core::ActionArg arg) noexcept;       // the Pattern's block: its tracks, from its first row to its last (Pattern F6 TOOLS / EXPORT SELECTION, tools_run; OS-WAVEXP slice B)
 bool export_slots(ActionContext& ctx, unsigned first, unsigned last, std::uint16_t track_mask) noexcept;  // the Song's slots first..last (order positions), once, with the tail: Song F6 TOOLS / EXPORT WAV (songtools_apply; OS-SONGSHARE S5)
 bool export_run(ActionContext& ctx, core::ActionArg arg) noexcept;             // the App's: the transport has stopped, start the armed export
 bool export_cancel(ActionContext& ctx, core::ActionArg arg) noexcept;          // F8 of the progress overlay
@@ -409,7 +410,7 @@ bool module_app_group(ActionContext& ctx, core::ActionArg arg) noexcept;  // OS-
 bool tools_open(ActionContext& ctx, core::ActionArg arg) noexcept;        // OS-H3A, Pattern F7 opened the TOOLS list; since OS-PTOOLS2 S3 the verb menu's APPS > row runs it (refused silently while the view follows the play line)
 bool tools_run(ActionContext& ctx, core::ActionArg arg) noexcept;         // not an action since OS-PTOOLS2 S6b: verb_run calls it for F1 on the verb menu's APPS page: launches the app under the cursor with the Pattern's block as its context
 
-// verb_actions.cpp: the F7 verb menu of the Pattern screen (OS-PTOOLS2 S3, app/verb_menu.h: the 2x8 table of verbs).
+// verb_actions.cpp: the F6 verb menu of the Pattern screen (OS-PTOOLS2 S3, app/verb_menu.h: the 2x8 table of verbs).
 bool verb_open(ActionContext& ctx, core::ActionArg arg) noexcept;   // F7: the menu opens over the screen (it remembers its last verb); the TOOLS list's refusals apply
 bool verb_pick(ActionContext& ctx, core::ActionArg arg) noexcept;    // a pad 1-16 in the menu, arg = the pad's index 0..15: pick the verb and run it
 bool verb_run(ActionContext& ctx, core::ActionArg arg) noexcept;     // F1 in the menu: run the verb under the cursor
@@ -421,8 +422,8 @@ bool verb_randomise(ActionContext& ctx, core::ActionArg arg) noexcept;    // pad
 bool verb_humanise(ActionContext& ctx, core::ActionArg arg) noexcept;     // pad 6: same, fixed default TIME/VOL/SEED
 bool verb_rotate_up(ActionContext& ctx, core::ActionArg arg) noexcept;    // pad 7: the block's steps one row up, wrapping inside the block, one undo unit
 bool verb_rotate_down(ActionContext& ctx, core::ActionArg arg) noexcept;  // pad 8: one row down
-bool verb_hold(ActionContext& ctx, core::ActionArg arg) noexcept;          // OS-PTOOLS2 S3b: F7 held; opens nothing, refuses like verb.open (LIVE, no project), the pads under it run verbs
-bool verb_hold_pad(ActionContext& ctx, core::ActionArg arg) noexcept;      // OS-PTOOLS2 S3b: F7 held + pad 1-16, arg = the pad's index 0..15: run the verb without the menu
+bool verb_hold(ActionContext& ctx, core::ActionArg arg) noexcept;          // OS-PTOOLS2 S3b: F6 held; opens nothing, refuses like verb.open (LIVE, no project), the pads under it run verbs
+bool verb_hold_pad(ActionContext& ctx, core::ActionArg arg) noexcept;      // OS-PTOOLS2 S3b: F6 held + pad 1-16, arg = the pad's index 0..15: run the verb without the menu
 bool verb_hold_end(ActionContext& ctx, core::ActionArg arg) noexcept;      // OS-PTOOLS2 S3b: the release of a held F7 after its Hold: ends the hold, clears the pad mark
 
 // pattern_tools_actions.cpp: the Pattern screen's TOOLS dialog (OS-PTOOLS2 S2, pattern_tools_view.h: the OP row, the AMOUNT / TO / WHAT row, the footer over the block).
@@ -439,7 +440,7 @@ ScreenId app_exit_screen(ViewState& view) noexcept;                       // OS-
 // events_actions.cpp: the EVENTS overlay of the Pattern screen (OS-MIDIREC S1b/S2b, docs/specs/OS-MIDIREC.md section 3). S1 was
 // read-only; S2b wires the encoder, Shift + encoder and the pads to the model's planners (events::plan) as dispatched edits.
 // events.open is Pattern F6 (OS-F6EVENTS).
-bool events_open(ActionContext& ctx, core::ActionArg arg) noexcept;   // Pattern F6 EVENTS: opens the list over the grid pane (A13's refusals)
+bool events_open(ActionContext& ctx, core::ActionArg arg) noexcept;   // Pattern F5 EVENTS: opens the list over the grid pane (A13's refusals)
 bool events_move(ActionContext& ctx, core::ActionArg arg) noexcept;    // arg = rows, + down: Up / Down
 bool events_page(ActionContext& ctx, core::ActionArg arg) noexcept;   // arg = pages, + down: Shift + Up / Down (OS-NAV3)
 bool events_field(ActionContext& ctx, core::ActionArg arg) noexcept;  // arg = +-1: Left / Right, the field of the cursor row

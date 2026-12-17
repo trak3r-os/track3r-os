@@ -35,7 +35,7 @@ Example: put the TB-303 in slot 4, write a line on a track, then add a Glide to 
 - **Stored:** the app's own rows are kept with the project (the last 12 apps): a change to them survives leaving the app, a relaunch, and a save and load. `Delete` puts a row's default back, and that is kept too. A value the project has not kept reads the app's default. The target rows (pattern, track, row and instrument) are not kept. What an app writes into a pattern is ordinary pattern data, and the edit is undoable. <!-- QA-MOD-127 QA-MOD-078 -->
 - **Ended:** `F8` (**BACK**), a screen button, or `F7` + `F8` together, which leaves even a hung app. <!-- QA-MOD-121 QA-MOD-128 QA-MOD-009 -->
 
-Example: open Rhythm Gen from `F7` (**TOOLS**) on Pattern. It starts at your cursor, builds a rhythm with its rows, and **APPLY** writes it into the pattern. `F8` on Pattern takes it back. <!-- QA-MOD-132 QA-MOD-078 -->
+Example: open Rhythm Gen from `F6` (**TOOLS**) on Pattern. It starts at your cursor, builds a rhythm with its rows, and **APPLY** writes it into the pattern. `F8` on Pattern takes it back. <!-- QA-MOD-132 QA-MOD-078 -->
 
 An app asks before its first launch of a boot when it edits the project or writes files: `F1` reads **LAUNCH?** and the strip says what it will do. Press `F1` again to start it. An app that only listens asks nothing, and an app opened from the Pattern's APPS page asks only when it writes files. <!-- QA-MOD-009 QA-MOD-090 QA-MOD-117 -->
 
@@ -89,7 +89,7 @@ You should see the list of apps on the card. <!-- QA-MOD-001 -->
 
 Start on any screen. This is new in track3r-os.
 
-1. Press `Shift` + `Pattern`. A list titled **APPS** opens with the apps that are not tools: the scope, the tuner, the loudness meter, the MIDI monitor and the like. The tools (Chords, Humanize and the other pattern tools) stay on their own page, `F7` on Pattern. <!-- QA-MOD-252 -->
+1. Press `Shift` + `Pattern`. A list titled **APPS** opens with the apps that are not tools: the scope, the tuner, the loudness meter, the MIDI monitor and the like. The tools (Chords, Humanize and the other pattern tools) stay on their own page, `F6` on Pattern. <!-- QA-MOD-252 -->
 2. Turn the encoder to the app.
 3. Press `F1` (**LAUNCH**). The app starts as it does from `F1` on the Modules screen, and asks you to press `F1` again when it writes files. <!-- QA-MOD-253 -->
 
@@ -134,7 +134,7 @@ To save the values in force as a card preset, press `Shift` + `F5` (**SAVE**) on
 
 Start on the Pattern screen, with the cursor on the track and row you want to work on.
 
-1. Press `F7` (**TOOLS**). The list holds **EXPORT PATTERN** and the tool apps, sorted by name. <!-- QA-MOD-091 -->
+1. Press `F6` (**TOOLS**). The list holds **EXPORT PATTERN** and the tool apps, sorted by name. <!-- QA-MOD-091 -->
 2. Choose an app and press `F1`. The app opens with its rows set to your cursor: pattern, track and row. <!-- QA-MOD-132 -->
 
 Humanize runs in the TOOLS panel beside the Pattern: it shows only its own rows and works on the block you selected, or on the cursor step. The rows PATTERN, TRACK, ROW and ROWS (TRACKS on Chords) are the target of the other apps, such as Chords and Rhythm Gen, which keep the full app screen. In Rhythm Gen they are on the last page, reached with `Right`; in Chords, on the second page. Press `Down` to a row and turn the encoder. `Shift` + the encoder takes the coarse step. The encoder moves one step and stops at the ends of the pattern. `Delete` puts the value you opened on back. A pattern that does not exist reads **(EMPTY)**, and **APPLY** says so. **APPLY** writes at the track and rows the page shows, and nowhere else. After `F8` the rows read the cursor again. Opened from the Modules screen there is no cursor, and the rows are dim dashes. <!-- QA-MOD-132 -->
@@ -153,7 +153,7 @@ Every app page answers the same keys. `Up` and `Down` choose a row, the encoder 
 | Loudness VU | PEAK and RMS bars in dBFS, a clip lamp with a CLIPS count, and a 24 second RMS history. The SOURCE row picks `2` MASTER (what you hear) or `1` INPUT (the line input). The HOLD row keeps the highest peak for 1 to 10 seconds. `F1` (**CLEAR**) resets the clip count, HOLD and MAX. | QA-MOD-017, QA-MOD-018, QA-MOD-019, QA-MOD-020, QA-MOD-021 |
 | Tuner | Reads a held note between 30 Hz and 2.1 kHz: the note name, **FREQ**, **CENTS** and a needle, which is in tune within 5 cents. The A4 row sets the reference from 415 to 466 Hz (440 by default). SOURCE picks INPUT or MASTER. With no clear pitch it says **NO SIGNAL**. | QA-MOD-024, QA-MOD-025, QA-MOD-026, QA-MOD-027 |
 | Scope Spectrum | VIEW `1` draws the wave, steady on a trigger. TIMEBASE sets the span from 2.9 to 34.8 ms. VIEW `2` draws 48 spectrum bars from 40 Hz to 20 kHz with the **PEAK** frequency under them. SOURCE picks INPUT or MASTER. | QA-MOD-028, QA-MOD-029, QA-MOD-030, QA-MOD-031, QA-MOD-032 |
-| SMF Export | Open it from `F7` (**TOOLS**) on Pattern. `F1` writes the pattern, or the block, as a MIDI file in `AppExport/smfexport/` on the card. A file is never replaced: the next ones are `PAT001_001.mid` and so on. It lists the FX it cannot write. | QA-MOD-092, QA-MOD-093, QA-MOD-094, QA-MOD-096 |
+| SMF Export | Open it from `F6` (**TOOLS**) on Pattern. `F1` writes the pattern, or the block, as a MIDI file in `AppExport/smfexport/` on the card. A file is never replaced: the next ones are `PAT001_001.mid` and so on. It lists the FX it cannot write. | QA-MOD-092, QA-MOD-093, QA-MOD-094, QA-MOD-096 |
 | Rhythm Gen, Humanize, Chords, Mutate, Morph | The pattern tools. See [Pattern tools](pattern_tools.md). Rhythm Gen plays a lane's hits while you turn the encoder. After **APPLY** and `F8` in Rhythm Gen, Humanize or Chords, the Pattern has the cursor on the first step written and the written block selected. Mutate and Morph change instrument parameters, not steps. | QA-MOD-129, QA-MOD-131 |
 
 ### Copy a module to the card

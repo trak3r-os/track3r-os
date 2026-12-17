@@ -141,7 +141,7 @@ struct Rig {
   const model::Step& step(int track, int row) { return project().pattern(1)->steps[track][row]; }
   void set(unsigned field, unsigned value) { CHECK(app->device_settings().set(field, static_cast<float>(value)) == model::Status::Ok); }
   std::string message() const { return app->message(); }
-  // OS-NOTESLED2: C major through the note-entry panel (held Note, then its pads), so the NOTES board is lit in two levels: C Front (in the scale), C# Back (outside it).
+  // OS-NOTESLED2: C major through the note-entry panel (held Note, then its pads), so the NOTES board is lit: C Root (the root), D Back (in the scale), C# Off (outside it) (OS-PADLEDDIM).
   void use_c_major() {
     press(Button::Note);
     pass(core::kGestureTimings.hold_ms + 1);
@@ -152,10 +152,10 @@ struct Rig {
     release(Button::Note);
     pass();
   }
-  // With no count-in the pads are the NOTES board's lights (C major: C Front, C# Back), neither a count-in's flash (all Front or all Back) nor nothing.
+  // With no count-in the pads are the NOTES board's lights (C major: C Root, C# Off), neither a count-in's flash (all Front or all Back) nor nothing.
   bool notes_lit() const {
     PadRole roles[48];
-    return app->pad_lights(roles) && roles[36] == PadRole::Front && roles[37] == PadRole::Back;
+    return app->pad_lights(roles) && roles[36] == PadRole::Root && roles[37] == PadRole::Off;
   }
 };
 

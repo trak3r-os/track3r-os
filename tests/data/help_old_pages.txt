@@ -63,11 +63,11 @@ F2 LENGTH, F3 JUMP	A tap opens or closes the chooser, a hold opens it until you 
 	after a write.
 F4 FILL	The Fill dialog, in STEP only: a rule that writes many steps; F1
 	applies it, F8 closes.
-F5 PREVIEW	Sound the note under the cursor while you hold it.
-F6 INVERT	Reverse the steps of the block, track by track. In STEP, with a block.
-F7 TOOLS	The TOOLS list: export, duplicate, expand, shrink, EVENTS, the
-	tool apps. Not while the view follows the play line. EVENTS lists
-	the track (or the block) as MIDI events; F8 BACK. Read-only now.
+F5 EVENTS	The track (or the block) as MIDI events; F8 BACK.
+F6 TOOLS	The verb menu: pads run the tools; its APPS > row lists the tool
+	apps. Not while the view follows the play line. Hold F6 + a pad to
+	run a tool without the menu.
+F7 PADS	Open the list of pad modes: F1 NOTES ... F6 VU, F8 BACK.
 F8 UNDO	Undo the last edit. Shift + F8 is REDO.
 UP / DOWN	Move the cursor along the steps. LEFT / RIGHT move along the columns
 	and tracks.
@@ -88,15 +88,16 @@ SHIFT + ENCODER	WATCH: a page of steps. NOTE: an octave. INSTR: 8. VOL: 10. FX: 
 	nibble.
 
 PADS	
-| Chosen with Shift + F1 PADS, which opens a list; the mode stays until you choose another. A
+| Chosen with F7 PADS, which opens a list; the mode stays until you choose another. A
 | lone Shift hold shows TRACKS while held.
 WATCH	Pads sound the instrument, nothing is written.
 STEP	A pad writes the note at the cursor and moves it by JUMP. In VOL and
 	FX a pad writes that value.
-SHIFT + F1 PADS	Open the list of modes: F1 NOTES ... F6 VU, F8 BACK.
-SHIFT + F2/F3 OCTAVE	Octave down / up.
-SHIFT + F4 KEY	Root up a semitone.
-SHIFT + F5 SCALE	Next of the 39 scales.
+SHIFT + F1/F2 OCTAVE	Octave down / up.
+SHIFT + F3 KEY	Root up a semitone.
+SHIFT + F4 SCALE	Next of the 39 scales.
+SHIFT + F5 PREVIEW	Sound the note under the cursor while you hold F5.
+SHIFT + F6/F7 INS -/+	Previous / next instrument.
 F1 NOTES	The usual note pads.
 F2 PIANO	Two octaves laid out like a piano.
 F3 ISO	A column is a semitone, a row is a fourth higher.

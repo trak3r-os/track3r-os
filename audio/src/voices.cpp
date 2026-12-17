@@ -1900,6 +1900,21 @@ O3OS_AUDIO_COLD void VoicePool::publish_live_span() noexcept {
       const std::uint32_t b = begin < 0 ? 0u : (begin > 0xFFFFFF ? 0xFFFFFFu : static_cast<std::uint32_t>(begin));
       span = kLivePlaying | slot1 | b;
       slen = slot1 | ls.wt_size;  // wt_size is a u16: it fits the length's 16 bits
+    } else if (ls.beat_slice && ls.slice_count != 0u) {
+      // OS-LIVESLICE: the slice this voice plays (note_on gave it data = the descriptor's data + the slice's start): the last slice whose start is not past it (an empty slice shares its
+      // start with the next one and is silent, so the audible one is the later). Binary search over the table, at most 6 steps; the words' layout is kLiveSlice (voices.h).
+      const std::uint32_t from = lv.data >= ls.data ? static_cast<std::uint32_t>(lv.data - ls.data) : 0u;
+      unsigned lo = 0, hi = ls.slice_count - 1u;
+      while (lo < hi) {
+        const unsigned mid = (lo + hi + 1u) / 2u;
+        if (slice_bound(ls.slices, mid) <= from) {
+          lo = mid;
+        } else {
+          hi = mid - 1u;
+        }
+      }
+      span = kLivePlaying | slot1 | lo;
+      slen = slot1 | kLiveSlice | ls.slice_count;
     }
   }
   // Three separate relaxed stores, single writer (the render): a poll between them reads block N's position with block N+1's span of the same slot (cosmetic: one wrong frame or one invalid span, for one poll).

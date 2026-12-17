@@ -249,7 +249,7 @@ bool pattern_fill(ActionContext& ctx, core::ActionArg) noexcept {
     return false;
   }
   if (!can_edit(ctx)) {  // (outside Edit it says what it needs, and where EXPORT is)
-    return pe::say(ctx, core::Severity::Info, "FILL: TURN EDIT ON (EXPORT: F7 APPS >)");
+    return pe::say(ctx, core::Severity::Info, "FILL: TURN EDIT ON (EXPORT: F6 APPS >)");
   }
   ViewState& v = ctx.view;
   if (v.fill.valid) {

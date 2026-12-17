@@ -54,7 +54,7 @@ Start with a new project. To hear the notes, put a sample on instrument 1 (see [
 | Grid | One row per step. Each track has the columns **Note**, **Instr**, **Vol** and **Fx**. The cursor row is always the 8th of the 16 rows, also on the first and last step; the rows past the ends are blank. <!-- QA-PAT-270, QA-PAT-271 --> |
 | Info line | The record mode chip (**WATCH**, **STEP** or **LIVE**) at the left edge, then the scale and the track, the pattern name such as `P01 intro`, and the pads' mode (`pads NOTES`, `pads TRACKS` and so on). A **METRO** chip and the hint for a block come after them, and `undo` and its depth stand at the right edge. |
 | Key row | `F1` to `F8`. `F1` to `F3` are **PATTERN**, **LENGTH** and **JUMP**. |
-| Shift row | The labels drawn while `Shift` is held: the pad layouts (PADS), the pad octave (OCT - and OCT +), the root (KEY) and the scale (SCALE). |
+| Shift row | The labels drawn while `Shift` is held: the pad layouts (PADS), the pad octave (OCT - and OCT +), the root (KEY), the scale (SCALE) and the instrument (INS - and INS +). |
 
 ## More tasks
 
@@ -150,7 +150,7 @@ Start on the Pattern screen, with the transport playing. Use this to go from a v
 
 The playing pattern changes at the next step and goes on at the same row. Notes still sounding end. The last pick wins, and picking the pattern that plays takes back a pick that has not landed. An empty pattern works too: the strip says **EMPTY**, and nothing is created until you write a note. <!-- QA-PAT-264 --> When the song plays, the pick leaves the song and loops your pattern (**LEAVES THE SONG**); press `Play` to stop, then `Play` on the Song screen to start the song again. <!-- QA-PAT-259 --> When the transport is stopped or counting in, the pick only chooses the pattern to view and edit. <!-- QA-PAT-260, QA-PAT-261 -->
 
-In LIVE the take goes on, and a note you play between the pick and the next step is refused with **THE PLAYHEAD IS IN ANOTHER PATTERN**. In PATS (`Shift` + `F6`) a pad queues the pattern for the end of the one that plays. <!-- QA-PAT-262, QA-PAT-264 --> The official firmware also switches while one plays, at once, with the `Pattern` button held. Here the held `F1` does it, at the next step. <!-- og: different --> With PAT SWITCH on **Pattern end** (Config, PATTERN page), a pick in the held `F1` chooser waits for the end of the pattern, as a PATS pad does: the pick is queued, the view follows the playing pattern once you let go, and the same pad again takes the queue back. <!-- QA-PAT-318 -->
+In LIVE the take goes on, and a note you play between the pick and the next step is refused with **THE PLAYHEAD IS IN ANOTHER PATTERN**. In PATS (`F7`, then `F5`) a pad queues the pattern for the end of the one that plays. <!-- QA-PAT-262, QA-PAT-264 --> The official firmware also switches while one plays, at once, with the `Pattern` button held. Here the held `F1` does it, at the next step. <!-- og: different --> With PAT SWITCH on **Pattern end** (Config, PATTERN page), a pick in the held `F1` chooser waits for the end of the pattern, as a PATS pad does: the pick is queued, the view follows the playing pattern once you let go, and the same pad again takes the queue back. <!-- QA-PAT-318 -->
 
 ### Show more tracks at once
 
@@ -192,13 +192,13 @@ The key row, and the row drawn while `Shift` is held. `-` means the key does not
 
 | Key | Label | With `Shift` |
 |---|---|---|
-| `F1` | **PATTERN** | **PADS** |
-| `F2` | **LENGTH** | **OCT -** |
-| `F3` | **JUMP** | **OCT +** |
-| `F4` | **FILL** | **KEY** |
-| `F5` | **PREVIEW** | **SCALE** |
-| `F6` | **EVENTS** | - |
-| `F7` | **TOOLS** | - |
+| `F1` | **PATTERN** | **OCT -** |
+| `F2` | **LENGTH** | **OCT +** |
+| `F3` | **JUMP** | **KEY** |
+| `F4` | **FILL** | **SCALE** |
+| `F5` | **EVENTS** | **PREVIEW** |
+| `F6` | **TOOLS** | **INS -** |
+| `F7` | **PADS** | **INS +** |
 | `F8` | **UNDO** | **REDO** |
 
 <!-- /manual-tables -->
@@ -228,19 +228,19 @@ The key row, and the row drawn while `Shift` is held. `-` means the key does not
 | `F1` (**PATTERN**) | Tap or hold: the chooser (a tap keeps it open until `F1` or `F8`, a hold closes it when you let go). Playing, a pick switches the pattern. With the chooser open, `Copy` copies the whole pattern and `Shift` + `Copy` writes it over the one shown. | QA-PAT-254, QA-PAT-255, QA-PAT-260, QA-PAT-285, QA-PAT-286, QA-PAT-527 |
 | `F2` (**LENGTH**), `F3` (**JUMP**) | Hold to open a chooser. | QA-PAT-253 |
 | `F4` (**FILL**) | Opens the Fill dialog in Edit. | QA-PAT-086 |
-| `F7` (**TOOLS**) | Opens the verb menu: pads 1-16 pick a verb directly (**INVERT** is pad 9), `F1` (**RUN**) runs the verb under the cursor, `F8` (**BACK**) closes. The menu's `F6` is **RE FILL** (**REPEAT** after a TOOLS apply), which closes the menu and repeats the last apply (see below). The last row, **APPS >** (pad 16), opens the APPS page with the tool apps only; DUPLICATE x2, EXPAND x2, SHRINK /2 and the exports are pads of the menu itself. It opens in STEP and WATCH while playing; only in LIVE the strip says THE PLAYHEAD HOLDS THE CURSOR IN LIVE. | QA-PAT-436, QA-PAT-437, QA-PAT-438, QA-PAT-439, QA-PAT-447, QA-PAT-160, QA-PAT-161, QA-PAT-448, QA-PAT-449, QA-PAT-280 |
+| `F6` (**TOOLS**) | Opens the verb menu: pads 1-16 pick a verb directly (**INVERT** is pad 9), `F1` (**RUN**) runs the verb under the cursor, `F8` (**BACK**) closes. The menu's own `F6` is **RE FILL** (**REPEAT** after a TOOLS apply), which closes the menu and repeats the last apply (see below). The last row, **APPS >** (pad 16), opens the APPS page with the tool apps only; DUPLICATE x2, EXPAND x2, SHRINK /2 and the exports are pads of the menu itself. It opens in STEP and WATCH while playing; only in LIVE the strip says THE PLAYHEAD HOLDS THE CURSOR IN LIVE. | QA-PAT-436, QA-PAT-437, QA-PAT-438, QA-PAT-439, QA-PAT-447, QA-PAT-160, QA-PAT-161, QA-PAT-448, QA-PAT-449, QA-PAT-280 |
 | `F8` (**UNDO**), `Shift` + `F8` (**REDO**) | Take back and redo the Pattern changes. | QA-PAT-246 |
 
-`F5` (**PREVIEW**) sounds the note under the cursor while you hold it. `F7`, then `F6` (**RE FILL**) repeats the last apply with its settings (the `F6` of the Pattern key row itself opens the event list, **EVENTS**): the last fill of the `F4` dialog (a random fill draws again), or the last `F1` (**APPLY**) of the TOOLS dialog (TRANSPOSE, INSTRUMENT, CLEAR) with the same amount, whichever you ran later; the menu key reads **REPEAT** after a TOOLS apply. A verb of the `F7` menu that has no dialog (ROTATE, INVERT, an export) is never repeated. Before any in the session, and after a new or opened project, the strip says **NOTHING TO REPEAT**; one undo unit, and outside STEP and LIVE with a fill done the strip says **FILL: TURN EDIT ON**. <!-- QA-PAT-435 --> INVERT is the verb menu's pad 9 (`F7`, then pad 9, or `F7` held + pad 9): with no block the strip says **SELECT A BLOCK TO INVERT**, and outside STEP and LIVE **TURN EDIT ON**. <!-- QA-PAT-312, QA-PAT-437, QA-PAT-456 --> A tap of `F2` or `F3` opens its chooser, and a second tap closes it. A chooser shows its own name on `F1` to `F3` with the open one inverted and **BACK** on `F8`; in the **PATTERN** chooser `F1` reads **PATTERN**, and in TOOLS `F1` reads **RUN**. The step popup shows **CANCEL** on `F8` alone. <!-- QA-PAT-276 -->
+`Shift` + `F5` (**PREVIEW**) sounds the note under the cursor while you hold `F5`; letting go of `F5` ends it, even if `Shift` went up first. `F6`, then `F6` again (**RE FILL**, the menu's own key) repeats the last apply with its settings (the `F5` of the Pattern key row opens the event list, **EVENTS**): the last fill of the `F4` dialog (a random fill draws again), or the last `F1` (**APPLY**) of the TOOLS dialog (TRANSPOSE, INSTRUMENT, CLEAR) with the same amount, whichever you ran later; the menu key reads **REPEAT** after a TOOLS apply. A verb of the `F6` menu that has no dialog (ROTATE, INVERT, an export) is never repeated. Before any in the session, and after a new or opened project, the strip says **NOTHING TO REPEAT**; one undo unit, and outside STEP and LIVE with a fill done the strip says **FILL: TURN EDIT ON**. <!-- QA-PAT-435 --> INVERT is the verb menu's pad 9 (`F6`, then pad 9, or `F6` held + pad 9): with no block the strip says **SELECT A BLOCK TO INVERT**, and outside STEP and LIVE **TURN EDIT ON**. <!-- QA-PAT-312, QA-PAT-437, QA-PAT-456 --> A tap of `F2` or `F3` opens its chooser, and a second tap closes it. A chooser shows its own name on `F1` to `F3` with the open one inverted and **BACK** on `F8`; in the **PATTERN** chooser `F1` reads **PATTERN**, and in TOOLS `F1` reads **RUN**. The step popup shows **CANCEL** on `F8` alone. <!-- QA-PAT-276 -->
 
-The Shift row opens the PADS picker and sets the pads' octave, root and scale. They are the note-entry octave, root and scale (saved with the project, and the same ones the note panel edits); the pad mode stays until you change it and is not saved. No key picks the STEP pad layout. New in track3r-os. <!-- QA-PAT-250 -->
+`F7` (**PADS**) opens the PADS picker and the Shift row sets the pads' octave, root and scale, previews the note and changes the instrument. They are the note-entry octave, root and scale (saved with the project, and the same ones the note panel edits); the pad mode stays until you change it and is not saved. No key picks the STEP pad layout. New in track3r-os. <!-- QA-PAT-250 -->
 
-`Shift` + `F1` (**PADS**) opens the PADS picker, a small dialog over the Pattern screen that changes nothing until you pick. Its keys:
+`F7` (**PADS**) opens the PADS picker, a small dialog over the Pattern screen that changes nothing until you pick. Its keys:
 
 | Key | Pads |
 |---|---|
-| `F1` (**NOTES**) | the usual note pads. The LEDs show the scale: a note of the scale is bright (the root too), a note outside the scale is dim. With no scale (Chromatic), or with SCALE LOCK on, every note pad is bright; a new project starts in C Major |
-| `F2` (**PIANO**) | two octaves laid out like a piano. The LEDs light the notes the same way as in NOTES: scale notes bright, others dim. The two octave pads are dim at C3 and bright on the side the octave has moved to. The eight pads of columns 10 and 11 are a pitch-bend strip: rows 1 to 4 bend +2, +1, -1 and -2 semitones while held, and the pitch returns when you let go (a MIDI instrument gets a pitch bend scaled by its bend range). Amiga and module instruments are not bent. While you record (`Rec` or LIVE) on a sample instrument the bend is written into the pattern as Slide up or Slide down (FX 41 and 42) at the press, and a Slide 0 at the release that glides back to the note's own pitch; a MIDI instrument is not written. A MIDI keyboard's pitch wheel bends the sounding sample voices by -2 to +2 semitones in any pad mode. The two pads of column 12 in rows 2 and 3 are a vibrato pad: while you hold one, the notes you hold and start on a sample instrument get the Finetune LFO (the effect of FX 33) at a fixed rate of about 5 Hz, and a MIDI instrument gets CC1 (modulation wheel) 127 at the press and 0 at the release. Letting go ends it. Nothing is written to the pattern. New in track3r-os. <!-- QA-PAT-532, QA-PAT-545, QA-PAT-546, QA-PAT-547, QA-PAT-548, QA-PAT-549 --> |
+| `F1` (**NOTES**) | the usual note pads. The LEDs show the scale: a pad outside the scale is dark, a note of the scale is lit dim, and the root a step brighter (still dim); a pad you hold lights bright. With no scale (Chromatic), or with SCALE LOCK on, every note pad is lit. New in track3r-os. A new project starts in C Major <!-- QA-PAT-557 --> |
+| `F2` (**PIANO**) | two octaves laid out like a piano. The LEDs light the notes the same way as in NOTES: scale notes dim, the root a step brighter, others dark. The two octave pads are dim at C3 and bright on the side the octave has moved to. The eight pads of columns 10 and 11 are a pitch-bend strip: rows 1 to 4 bend +2, +1, -1 and -2 semitones while held, and the pitch returns when you let go (a MIDI instrument gets a pitch bend scaled by its bend range). Amiga and module instruments are not bent. While you record (`Rec` or LIVE) on a sample instrument the bend is written into the pattern as Slide up or Slide down (FX 41 and 42) at the press, and a Slide 0 at the release that glides back to the note's own pitch; a MIDI instrument is not written. A MIDI keyboard's pitch wheel bends the sounding sample voices by -2 to +2 semitones in any pad mode. The two pads of column 12 in rows 2 and 3 are a vibrato pad: while you hold one, the notes you hold and start on a sample instrument get the Finetune LFO (the effect of FX 33) at a fixed rate of about 5 Hz, and a MIDI instrument gets CC1 (modulation wheel) 127 at the press and 0 at the release. Letting go ends it. Nothing is written to the pattern. New in track3r-os. <!-- QA-PAT-532, QA-PAT-545, QA-PAT-546, QA-PAT-547, QA-PAT-548, QA-PAT-549 --> |
 | `F3` (**ISO**) | each column a semitone, each row up a fourth. The LEDs light the notes the same way as in NOTES |
 | `F4` (**TRACKS**) | each column is a track; rows for track, mute, mute mode and solo |
 | `F5` (**PATS**) | each pad is a pattern, 1 to 48. A tap queues it |
@@ -249,11 +249,15 @@ The Shift row opens the PADS picker and sets the pads' octave, root and scale. T
 
 A pick closes the picker. The picker marks the mode now in use. <!-- QA-PAT-529 -->
 
-`Shift` + `F3` (**OCT +**) moves the pads' lowest C up one octave and `Shift` + `F2` (**OCT -**) down one. They stop at C9 and C0 and do not wrap round. The strip says the octave, for example `OCTAVE 4`, and the info line shows the root and octave. It applies to NOTES, PIANO and ISO. <!-- QA-PAT-313 -->
+`Shift` + `F2` (**OCT +**) moves the pads' lowest C up one octave and `Shift` + `F1` (**OCT -**) down one. They stop at C9 and C0 and do not wrap round. The strip says the octave, for example `OCTAVE 4`, and the info line shows the root and octave. It applies to NOTES, PIANO and ISO. <!-- QA-PAT-313 -->
 
-`Shift` + `F4` (**KEY**) steps the root up a semitone, from B back to C, and `Shift` + `F5` (**SCALE**) steps to the next of the 39 scales, in the order of the note panel, from the last back to the first. The strip names the choice (`KEY D#`, `SCALE Dorian`) and the info line and the lit pads follow. With SCALE LOCK on, the NOTES pads lay the scale out. None of these keys is an undo step. New in track3r-os. <!-- QA-PAT-551, QA-PAT-552 -->
+`Shift` + `F3` (**KEY**) steps the root up a semitone, from B back to C, and `Shift` + `F4` (**SCALE**) steps to the next of the 39 scales, in the order of the note panel, from the last back to the first. The strip names the choice (`KEY D#`, `SCALE Dorian`) and the info line and the lit pads follow. With SCALE LOCK on, the NOTES pads lay the scale out. None of these keys is an undo step. New in track3r-os. <!-- QA-PAT-551, QA-PAT-552 -->
+
+`Shift` + `F7` (**INS +**) selects the next instrument and `Shift` + `F6` (**INS -**) the previous one, one slot at a time, empty slots included. They stop at 1 and 64 and do not wrap round. It is the instrument the pads and the note entry play: the info line shows its number and name and the strip says `INSTRUMENT 03`. Plain `F6` (TOOLS) and `F7` (PADS) are unchanged. New Community OS behaviour. <!-- QA-PAT-554 -->
 
 The octave, root and scale are also the ROOT, SCALE and OCTAVE rows of the note panel (hold `Note`) and the octave pads of PIANO: all of them agree. <!-- QA-PAT-314, QA-PAT-467, QA-PAT-553 --> A lone `Shift` held down shows the TRACKS layout until you let go.
+
+A pad you tap plays on the cursor's track and cuts the note that pad (or another) left ringing there, so tapping the same pad again always restarts the note. Pads you hold together (a chord) take the next tracks, and a muted track is never used (when every track is muted, the pad plays on the cursor's track). While the song plays, a tap also cuts the note the sequencer has on the cursor's track; a chord skips the tracks the sequencer is sounding on. A MIDI keyboard still spreads its notes over free tracks. <!-- QA-PAT-556 --> New Community OS behaviour.
 
 ## Good to know
 <!-- sync: src=app/src/pattern_actions.cpp,app/src/pattern_view.cpp qa=QA-PAT-500,QA-PAT-501,QA-PAT-491,QA-PAT-502,QA-PAT-250,QA-PAT-251,QA-PAT-252,QA-PAT-253,QA-PAT-243,QA-PAT-246,QA-PAT-247,QA-PAT-052,QA-PAT-235,QA-PAT-057,QA-PAT-219,QA-PAT-221,QA-PAT-244,QA-PAT-254 -->

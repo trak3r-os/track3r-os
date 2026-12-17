@@ -624,16 +624,19 @@ TEST_CASE("instrument ui: a beat slice instrument plays slice n on pad n; PIANO 
   CHECK(app::kParamsScreen.pad_roles(rig.app->model(), rig.app->state(), roles));
   CHECK(roles[0] == app::PadRole::Off);
   CHECK(roles[11] == app::PadRole::Off);
-  // NOTES again: the board's lights by scale (OS-NOTESLED2), as on Pattern: a note in the scale Front (the default chromatic scale: every pad)
+  // NOTES again: the board's lights by scale (OS-PADLEDDIM), as on Pattern: a note in the scale Back, the root Root (the default scale: every pad is in it)
   rig.tap(Button::Pattern);
   (void)rig.invoke("pads.mode", 0);
   rig.tap(Button::Params);
   CHECK(app::kParamsScreen.pad_roles(rig.app->model(), rig.app->state(), roles));
-  unsigned fronts = 0;
+  unsigned lit = 0;
+  unsigned roots = 0;
   for (const app::PadRole role : roles) {
-    fronts += role == app::PadRole::Front ? 1u : 0u;
+    lit += role == app::PadRole::Back || role == app::PadRole::Root ? 1u : 0u;
+    roots += role == app::PadRole::Root ? 1u : 0u;
   }
-  CHECK(fronts > 0u);  // the board's notes in the scale
+  CHECK(lit > 0u);    // the board's notes in the scale
+  CHECK(roots > 0u);  // and the root's
 }
 
 TEST_CASE("instrument ui: changing the instrument releases the held notes first, on the instrument that started them (O2), MIDI included") {

@@ -10,9 +10,9 @@
 # (docs/qa/qanet-findings.md). An R3 line is the walk's own: an input judged against rule 3's table after a selection the walk made (the table may be wrong for these two as well as the code: not yet classified).
 # C4 (`--audio-probe`): audio_probe lines, keyed (edit, <pad:fresh|pad:settled>:<what>). pad:fresh = the pad straight after the edit; add, auto and even still differ from the step by about 3 ms of onset and a little shape after the OS-BUG-SLICEPITCH fix (the older pitch lines left with it); after a load the slot is empty for a few ms: a dropped note; pad:settled = a difference that stays. All `new`.
 # The two lines `audio_probe | auto | pad:fresh:silent` and `audio_probe | load | pad:fresh:onset` left the baseline because the walk's random stream changed (B4b: Shift + arrows and the 100 ms before a key): they no longer occur in seeds 1..200 of this stream. They were NOT fixed; a stream that reaches the state again can bring them back as new findings. `audio_probe | add | pad:fresh:onset` (31@150) left the same way at the 44,100 Hz clock (OS-RATE): the walk's stream is unchanged, so the clock moved the probe's onset measure of that state; it is not fixed. It came back as a new finding (19@150, the first seed of the key) when the walk's stream moved again with dev c21328bf (OS-BUG-R3SEL), and is a line again.
-audio_probe | add | pad:fresh:onset | 19@150 | onset -3.3 ms | new (still there after the OS-BUG-SLICEPITCH fix)
-audio_probe | add | pad:fresh:shape | 19@150 | shape 0.06 | new (still there after the OS-BUG-SLICEPITCH fix)
-audio_probe | auto | pad:fresh:shape | 8@150 | shape 0.05 | new (still there after the OS-BUG-SLICEPITCH fix)
+# OS-PATFKEYS review: the two `add` lines below occur at seed 1 only with --audio-session (the shard runs), not in qanet_random_user_short (seeds 1..2, no session): the true repro is `--seed 1 --audio-session`; they are listed under seed 3 so that the short run, which covers seeds 1..2 and cannot find them, does not call them stale (the shard of seeds 1..9 covers 3 and finds the keys).
+audio_probe | add | pad:fresh:onset | 3@150 | onset -3.3 ms | new (still there after the OS-BUG-SLICEPITCH fix)
+audio_probe | add | pad:fresh:shape | 3@150 | shape 0.06 | new (still there after the OS-BUG-SLICEPITCH fix)
 audio_probe | even | pad:fresh:onset | 3@150 | onset -3.3 ms | new (still there after the OS-BUG-SLICEPITCH fix)
 audio_probe | even | pad:fresh:shape | 3@150 | shape 0.07 | new (still there after the OS-BUG-SLICEPITCH fix)
 audio_probe | load | pad:fresh:shape | 143@150 | shape 0.37 | new
@@ -39,8 +39,8 @@ R2 | MIXER | shift+mixer.solo_none 0 | 162@111 | bound key changes nothing and s
 # through the engine (hold_note) and writes no step, opens no unit and posts no strip text, so the walk hears nothing of it —
 # and while the transport plays the walk cannot hear it at all. The sound is the feedback, as the grid's pattern.preview
 # (whose own silent line below is `new`). These two lines are the events.preview twins of that policy, not a regression.
-R2 | PATTERN | events.preview 0 | 50@62 | bound key changes nothing and says nothing (events.preview) while the transport plays [1x in the run] | OS-MIDIREC
-R2 | PATTERN | shift+events.preview 0 | 50@53 | bound key changes nothing and says nothing (events.preview) while the transport plays [1x in the run] | OS-MIDIREC
+R2 | PATTERN | events.preview 0 | 1@62 | bound key changes nothing and says nothing (events.preview) while the transport plays [1x in the run] | OS-MIDIREC
+R2 | PATTERN | shift+events.preview 0 | 1@61 | bound key changes nothing and says nothing (events.preview) while the transport plays [1x in the run] | OS-MIDIREC
 # The line `R2 | PATTERN | pattern.preview 0` left the baseline after OS-PTOOLS2 S3c (the Fill dialog's target is the selection now, no SCOPE row), which moved the walk's
 # random stream; it no longer occurs in the run. The walk is not stuck in a modal: it still reaches Pattern and presses F5 (the keys walk covers every bound key of every
 # state and is green), and pattern_preview is silent by design when it acts — it sounds the step through the engine's PreviewSink (hold_note) and posts no strip text and
@@ -49,20 +49,19 @@ R2 | PATTERN | shift+events.preview 0 | 50@53 | bound key changes nothing and sa
 # OS-PTOOLS2 S1: F2 VARY is live only while the fill draws at random and its key cap is blank otherwise (QA-PAT-451), so in a fixed fill
 # the bound F2 changes nothing and says nothing. By design, like the preview lines above; the maintainer's call.
 R2 | PATTERN | fill.vary 0 | 1@133 | bound key changes nothing and says nothing (fill.vary) while the transport plays | OS-PTOOLS2 S1
-R2 | PATTERN | shift+cursor.page -1 | 33@8 | bound key changes nothing and says nothing (cursor.page) [5x in the run] | new
+R2 | PATTERN | shift+cursor.page -1 | 50@166 | bound key changes nothing and says nothing (cursor.page) [5x in the run] | new
 R2 | PATTERN | shift+cursor.page 1 | 104@204 | bound key changes nothing and says nothing (cursor.page) [1x in the run] | new
 R2 | PERFORM | dj.key 0 | 143@237 | bound key changes nothing and says nothing (dj.key) [1x in the run] | OS-DJ
 R2 | PERFORM | perform.key 3 | 6@64 | bound key changes nothing and says nothing (perform.key) [30x in the run] | new
 R2 | PERFORM | perform.key 4 | 4@291 | bound key changes nothing and says nothing (perform.key) [34x in the run] | new
 R2 | PERFORM | perform.key 7 | 5@250 | bound key changes nothing and says nothing (perform.key) [34x in the run] | new
 R2 | PERFORM | shift+perform.swap -1 | 119@35 | bound key changes nothing and says nothing (perform.swap) [2x in the run] | new
-R2 | RECORD | record.discard 0 | 25@32 | bound key changes nothing and says nothing (record.discard) [37x in the run] | new
+R2 | RECORD | record.discard 0 | 34@89 | bound key changes nothing and says nothing (record.discard) [37x in the run] | new
 R2 | RECORD | record.monitor 0 | 13@286 | bound key changes nothing and says nothing (record.monitor) [33x in the run] | new
 R2 | RECORD | record.preview 7 | 2@143 | bound key changes nothing and says nothing (record.preview) [31x in the run] | new
 R2 | RECORD | record.save 0 | 2@140 | bound key changes nothing and says nothing (record.save) [37x in the run] | new
 R2 | RECORD | record.toggle 0 | 8@5 | bound key changes nothing and says nothing (record.toggle) [31x in the run] | new
 R2 | RECORD | shift+record.crop 0 | 62@71 | bound key changes nothing and says nothing (record.crop) [3x in the run] | new
-R2 | SAMPLE_EDIT | shift+sedit.amp -1 | 1@70 | bound key changes nothing and says nothing (sedit.amp) [3x in the run] | new
 R2 | SAMPLE_LOAD | sample.play 0 | 1@62 | bound key changes nothing and says nothing (sample.play) [111x in the run] | new
 R2 | SAMPLE_LOAD | sample.rescan 0 | 4@193 | bound key changes nothing and says nothing (sample.rescan) [61x in the run] | new
 R2 | SAMPLE_LOAD | sample.up 0 | 81@111 | bound key changes nothing and says nothing (sample.up) [3x in the run] | new
@@ -76,9 +75,7 @@ R2 | WAVE | wave.zoom -1 | 7@272 | bound key changes nothing and says nothing (w
 # OS-LEARNMAP (2026-11-10): the new keys (Learn F6 MAP, Config MIDI F8 MAP) moved the walk's random stream. The line SONG shift+cursor.jump_end left the baseline (it no longer occurs),
 # three took new repro seeds (FILE text.accept, SAMPLE_LOAD shift+cursor.jump_end, SONG song.tempo; their old seeds no longer reach them) and six came in: the same silent-by-design or page-edge keys as the lines above
 # (pattern.preview sounds through the PreviewSink, fill.vary and verb.run are live only in some states, the page keys stop at a list edge). Not a regression.
-R2 | PATTERN | pattern.preview 0 | 4@113 | bound key changes nothing and says nothing (pattern.preview) while the transport plays | new
 R2 | PATTERN | shift+fill.vary 0 | 31@273 | bound key changes nothing and says nothing (fill.vary) | OS-PTOOLS2 S1
-R2 | PATTERN | verb.run 0 | 50@36 | bound key changes nothing and says nothing (verb.run) while the transport plays | new
 R2 | CONFIG | shift+cursor.page -1 | 16@298 | bound key changes nothing and says nothing (cursor.page -1) | new
 R2 | FILE | text.accept 0 | 10@71 | bound key changes nothing and says nothing (text.accept) while the transport plays | new
 R2 | SONG | song.tempo 0 | 14@163 | bound key changes nothing and says nothing (song.tempo) while the transport plays | new
@@ -90,22 +87,26 @@ R2 | FILE | shift+text.accept 0 | 51@67 | bound key changes nothing and says not
 R2 | FILE | shift+text.auto 0 | 18@111 | bound key changes nothing and says nothing (text.auto) | OS-QAFIX-16
 R2 | FILE | shift+text.caps 0 | 23@22 | bound key changes nothing and says nothing (text.caps) while the transport plays | new
 R2 | FILE | shift+text.key 0 | 15@128 | bound key changes nothing and says nothing (text.key) while the transport plays | new
-R2 | PERFORM | shift+perform.swap 1 | 34@16 | bound key changes nothing and says nothing (perform.swap 1) | new
-R2 | PATTERN | events.quant 0 | 21@286 | bound key changes nothing and says nothing (events.quant) while the transport plays | new
-audio_probe | auto | pad:fresh:onset | 8@150 | onset -3.2 ms | new
+audio_probe | auto | pad:fresh:onset | 20@150 | onset -3.2 ms | new
 # OS-UXF-SMP item 18 (2026-11-11): Shift + F6 MARK (the Shift + Right toggle with a label) is a bound F key now; every path of sample.mark says something, the strip is hidden behind the playing transport, as for the other R2 lines.
 R2 | SAMPLE_LOAD | shift+sample.mark 0 | 53@99 | bound key changes nothing and says nothing (sample.mark) while the transport plays | new
 # OS-UXF-PAT merge of dev 927964e7 (2026-11-11): the walk's random stream moved again (Shift + F2 opens the PADS picker; Focus Loop); keys already known by kind (audio_probe after a sample load, a bound key silent while the transport plays) reached new states. None of them is in the pad layer or the picker; not fixed here.
 # OS-PADKEYS: the Pattern Shift row (Shift + F1..F5 now bind pads.picker, pads.octave -1 / 1, pads.root, pads.scale) moved the walk's random stream again: four audio_probe lines left (not fixed) and six new findings of the same kinds (audio_probe pad:fresh:silent on add / even, R2 on the SONG text keys while the transport plays) appeared; none is about the new keys.
-audio_probe | load | pad:fresh:silent | 39@116 | the path is silent, the step sounds | new
-audio_probe | load | pad:settled:silent | 39@116 | the path is silent, the step sounds | new
+audio_probe | load | pad:fresh:silent | 70@150 | the path is silent, the step sounds | new
+audio_probe | load | pad:settled:silent | 70@150 | the path is silent, the step sounds | new
 R2 | FILE | file.rescan 0 | 59@222 | bound key changes nothing and says nothing (file.rescan) while the transport plays | new
 R2 | WAVE | wave.zc 0 | 61@224 | bound key changes nothing and says nothing (wave.zc) while the transport plays | new
 R2 | SAMPLE_EDIT | shift+sedit.amp 1 | 29@222 | bound key changes nothing and says nothing (sedit.amp 1) | new
-R2 | PATTERN | shift+events.page 1 | 33@263 | bound key changes nothing and says nothing (events.page 1) while the transport plays | new
 audio_probe | even | pad:fresh:silent | 6@150 | the path sounds, the step is silent | new
 audio_probe | add | pad:fresh:silent | 7@150 | the path sounds, the step is silent | new
 audio_probe | even | pad:fresh:silent | 9@150 | the path sounds, the step is silent | new
-R2 | SONG | text.key 0 | 72@148 | bound key changes nothing and says nothing (text.key) while the transport plays | new
-R2 | SONG | text.caps 0 | 72@154 | bound key changes nothing and says nothing (text.caps) while the transport plays | new
-R2 | SONG | shift+text.key 0 | 72@160 | bound key changes nothing and says nothing (text.key) while the transport plays | new
+# OS-PATINSNAV: Shift + F6 / F7 on Pattern (pattern.instrument -1 / 1) are two more bound keys, which moved the walk's random stream once more (the walks of seeds 6..9, 17, 24, 28 and 72 never press them before the probe point: the keys of the replay are the old ones). The audio probe's session edits (a play mode, an undo of a chop) now meet the same kind of shape difference between the pad and the step that the lines above already list for add, auto and even (seed 6@150 has an `even` line since OS-PADKEYS); none of them is in the instrument keys. Not fixed here.
+# OS-PATFKEYS review (fold 4): the `mode` and `undo` shape lines (0.85) are NOT an effect of the instrument keys. Traced with `o3_qanet_random_user --trace`: seeds 6 and 7 never press Shift + F6 / F7 and still have the `mode` line; the same walks on origin/dev, which has no such key, show it at seeds 6 and 7 too, and the merged tree shows it at seeds 1, 3, 6 and 7 (more elsewhere). The probe picks its own instrument and plays the pad and the step on the same one. A sustained ~95 Hz sound whose first 150 ms differ between the pad and the step is the same kind of pad-versus-step shape difference as the add, auto and even lines above; it is on dev (the pad path changed with OS-BUG-PADRETRIG / OS-LIVESLICE), not in this branch. Not fixed here: follow-up.
+audio_probe | mode | pad:fresh:shape | 6@150 | shape 0.85 | new
+audio_probe | mode | pad:settled:shape | 6@150 | shape 0.85 | new
+audio_probe | undo | pad:fresh:shape | 20@150 | shape 0.85 | new
+audio_probe | undo | pad:settled:shape | 20@150 | shape 0.85 | new
+# OS-PATFKEYS: the Pattern function-key layout (F5 EVENTS, F6 TOOLS, F7 PADS; Shift + F5 PREVIEW, Shift + F6 / F7 INS) changed the keys the walk presses and so its random stream again. Lines whose key still occurs moved to their new first seed; eight lines no longer occur in seeds 1..72 (text.key, text.caps and shift+text.key on SONG, shift+perform.swap, verb.run, events.quant, shift+events.page 1, pattern.preview) and left (not fixed). The plain pattern.preview line is now Shift + F5, silent by design like the lines above (the sound is the engine's PreviewSink).
+R2 | PATTERN | shift+events.page -1 | 34@21 | bound key changes nothing and says nothing (events.page -1) | new
+R2 | PATTERN | shift+pattern.preview 0 | 20@97 | bound key changes nothing and says nothing (pattern.preview) | new
+audio_probe | auto | pad:fresh:silent | 62@150 | the path sounds, the step is silent | new

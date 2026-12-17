@@ -15,17 +15,17 @@ The release file is an Intel HEX image under a `.ptf` name, which is what the Tr
 
 > **Unofficial, at your own risk.** track3r-os is community firmware. It is not affiliated with or endorsed by Polyend. Installing it replaces the firmware in your unit. The bootloader that flashes it is separate from the firmware and is not touched by an update (`docs/hw/tracker-hardware-notes.md`, section 3), but nothing here is a guarantee. Read the whole page first.
 
-**Current release: v1.5.1** ([release notes](../release/v1.5.1.md)). The install steps below are the ones that worked for earlier releases.
+**Current release: v1.5.2** ([release notes](../release/v1.5.2.md)). The install steps below are the ones that worked for earlier releases.
 
 This page says what is established by observation on the maintainer's unit and by the repository's own tests. Where a step has had little testing, do it only if you accept that risk and have a way back (see [Going back](#going-back-to-the-official-firmware)).
 
 ## What a release contains
 
-A release (GitHub, "Releases") has four files (v1.5.1):
+A release (GitHub, "Releases") has four files (v1.5.2):
 
-- `track3r-os-v1.5.1.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
-- `track3r-os-v1.5.1-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the twenty-four Sample Editor plugins (`.ptfx`, which go in `Effects/`).
-- `track3r-os-v1.5.1-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
+- `track3r-os-v1.5.2.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
+- `track3r-os-v1.5.2-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the twenty-four Sample Editor plugins (`.ptfx`, which go in `Effects/`).
+- `track3r-os-v1.5.2-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
 - `SHA256SUMS`: the checksums of the three files. Check your download before using it: `sha256sum -c SHA256SUMS`. The release notes also give the CRC-32 that `o3console.py --update --crc` asks for.
 
 **Unzip both zips at the root of the card.** The zips are optional for the firmware to run, but two kinds of file in them matter: the instrument modules (a project that uses the TB-303, Chip, FM or SID says **MODULE NOT ON THE CARD** without its file in `modules/instruments/`) and the importer: module import runs from `modules/importers/tracker.tmod`, and without it IMPORT of a MOD, S3M or OctaMED file says **NO IMPORTER** and changes nothing (your open project stays loaded). Keep these files on the card. Each zip's `README.txt` says what goes where.
@@ -95,7 +95,7 @@ A unit that already runs a track3r-os with the update dialog can also install a 
 
 The bootloader is separate from the application, so a broken or unwanted application does not remove the recovery path. The way back that has been proven on the unit is the hidden reset button with a single good `.ptf` in `Firmware/`.
 
-**Going back from v1.5.1, v1.5.0, v1.4.6, v1.4.5, v1.4.4, v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
+**Going back from v1.5.2, v1.5.1, v1.5.0, v1.4.6, v1.4.5, v1.4.4, v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
 
 **The official firmware** can be installed from the Update screen too: put the `PolyendTracker_<version>.ptf` into `Firmware/`, pick it in Config > INFO > `F8`, and confirm the PAD question (the official file is not padded to 4 KiB either), then INSTALL. The unit only checks that the file is well formed and carries the right flash configuration field; it does not judge the program inside, so the screen installs any such image. If the unit does not start afterwards, the hidden reset button with the one good `.ptf` alone in `Firmware/` is the certain way back. New Community OS behaviour (OS-BUG-UPDFOREIGN).
 
@@ -296,9 +296,9 @@ Each soft key does what its label says on the screen in view. These are examples
 | `F2` | opens the LENGTH chooser | shows the ROUTING page | - |
 | `F3` | opens the JUMP chooser | shows the MST FX page | - |
 | `F4` | **FILL**: opens the Fill dialog | shows the STEMS page | QA-PAT-086 |
-| `F5` | **PREVIEW** | **CUE LVL**: goes to the cue level | - |
-| `F6` | **EVENTS** (the event list; **RE FILL** / **REPEAT**, the last fill or TOOLS apply again, is `F6` of the `F7` verb menu) | - | QA-PAT-435, QA-PAT-470 |
-| `F7` | **TOOLS**: opens the verb menu (pads 1-16 pick a verb); held + a pad runs the verb directly | **MUTE**: mutes the track under the cursor | QA-PAT-436, QA-PAT-456 |
+| `F5` | **EVENTS** (the event list) | **CUE LVL**: goes to the cue level | QA-PAT-470 |
+| `F6` | **TOOLS**: opens the verb menu (pads 1-16 pick a verb; **RE FILL** / **REPEAT**, the last fill or TOOLS apply again, is the menu's own `F6`); held + a pad runs the verb directly | - | QA-PAT-435, QA-PAT-436, QA-PAT-456 |
+| `F7` | **PADS**: opens the pad-mode picker | **MUTE**: mutes the track under the cursor | QA-PAT-314 |
 | `F8` | **UNDO** (`Shift` + `F8` is **REDO**) | **SOLO**: solos the track under the cursor | QA-PAT-089 |
 
 If a `Shift` + soft key has no label, it does nothing. It never acts as the plain key.
@@ -437,7 +437,7 @@ Most screen buttons act when you press them. `Pattern`, `Song`, `Master` and `In
 
 The buttons have no lights. The screen shows the state instead, for example the mode chip and the red **REC** badge on Pattern.
 
-Some keys act on a tap and some only while you hold them. On Pattern, `F1` opens the pattern picker on a tap and while you hold it. On Pattern, `F7` held with a pad runs that verb without opening the menu, so a tap of `F7` opens the menu. On Pattern, `F1`, `F2` and `F3` toggle a chooser with a tap. On Song, `F7` selects the tempo field, and a second tap taps the tempo. On the Mixer, `F1` on the MIXER page changes nothing.
+Some keys act on a tap and some only while you hold them. On Pattern, `F1` opens the pattern picker on a tap and while you hold it. On Pattern, `F6` held with a pad runs that verb without opening the menu, so a tap of `F6` opens the menu. On Pattern, `F1`, `F2` and `F3` toggle a chooser with a tap. On Song, `F7` selects the tempo field, and a second tap taps the tempo. On the Mixer, `F1` on the MIXER page changes nothing.
 
 While a dialog or a list is open, it owns the key row: the row shows only the dialog's own keys, every other key is blank and does nothing, and `Shift` does not change the row. `F8` goes back. On the on-screen keyboard, `F1` keeps the text and `F8` cancels. Learn shows **BACK** on `F8` alone until it has a target or a binding, and **FOLLOW** on `F5` when the target is a bound instrument parameter (see "Learn a MIDI control" above). Fill shows **FILL** on `F1` and **BACK** on `F8`, and a running WAV export shows **CANCEL** on `F8`. The Navigator reads **GO** on `F1` and **BACK** on `F8`, and the same with `Shift` held. The screen buttons do nothing until the dialog closes. New in track3r-os. On Song, a question on the strip asks **ALL** (`F1`) or **UNIQUE** (`F2`), and any other key withdraws it. On Config, **APPLY** and **DEFAULTS** ask for a second press within a short time.
 
@@ -455,9 +455,11 @@ On Pattern, STEP lets you enter notes at the cursor while the pattern plays. LIV
 | Pads | What they do on Pattern | Ref |
 |---|---|---|
 | the 48 pads, mode NOTES (the default) | preview the sound in WATCH; write a note at the cursor in STEP | QA-PAT-006 |
-| `Shift` + `F1` | PADS: open the list of pad modes. In the list `F1` NOTES, `F2` PIANO, `F3` ISO, `F4` TRACKS, `F5` PATS, `F6` VU, `F8` BACK | QA-PAT-314, QA-PAT-529 |
-| `Shift` + `F2` / `F3` | OCT - / OCT +: the lowest C of the pads goes down or up one octave and stops at C0 and C9. The octave is saved with the project. New Community OS behaviour. | QA-PAT-313 |
-| `Shift` + `F4` / `F5` | KEY / SCALE: the root goes up a semitone (B back to C), the scale to the next of the 39 (the last back to the first). The strip names what you chose. New Community OS behaviour. | QA-PAT-551, QA-PAT-552 |
+| `F7` | PADS: open the list of pad modes. In the list `F1` NOTES, `F2` PIANO, `F3` ISO, `F4` TRACKS, `F5` PATS, `F6` VU, `F8` BACK | QA-PAT-314, QA-PAT-529 |
+| `Shift` + `F1` / `F2` | OCT - / OCT +: the lowest C of the pads goes down or up one octave and stops at C0 and C9. The octave is saved with the project. New Community OS behaviour. | QA-PAT-313 |
+| `Shift` + `F3` / `F4` | KEY / SCALE: the root goes up a semitone (B back to C), the scale to the next of the 39 (the last back to the first). The strip names what you chose. New Community OS behaviour. | QA-PAT-551, QA-PAT-552 |
+| `Shift` + `F5` | PREVIEW: sounds the note under the cursor while `F5` is held. | QA-PAT-555 |
+| `Shift` + `F6` / `F7` | INS - / INS +: the previous or next instrument, one slot at a time, stopping at 1 and 64. It is the instrument the pads and the note entry play. New Community OS behaviour. | QA-PAT-554 |
 | `Shift` + `F8` | redoes | QA-PAT-314 |
 | `Shift` held alone | the pads show the TRACKS layer while you hold it: each column is a track, with rows for track, mute, mute mode and solo. New Community OS behaviour. | - |
 
@@ -2734,7 +2736,7 @@ Example: put the TB-303 in slot 4, write a line on a track, then add a Glide to 
 - **Stored:** the app's own rows are kept with the project (the last 12 apps): a change to them survives leaving the app, a relaunch, and a save and load. `Delete` puts a row's default back, and that is kept too. A value the project has not kept reads the app's default. The target rows (pattern, track, row and instrument) are not kept. What an app writes into a pattern is ordinary pattern data, and the edit is undoable.
 - **Ended:** `F8` (**BACK**), a screen button, or `F7` + `F8` together, which leaves even a hung app.
 
-Example: open Rhythm Gen from `F7` (**TOOLS**) on Pattern. It starts at your cursor, builds a rhythm with its rows, and **APPLY** writes it into the pattern. `F8` on Pattern takes it back.
+Example: open Rhythm Gen from `F6` (**TOOLS**) on Pattern. It starts at your cursor, builds a rhythm with its rows, and **APPLY** writes it into the pattern. `F8` on Pattern takes it back.
 
 An app asks before its first launch of a boot when it edits the project or writes files: `F1` reads **LAUNCH?** and the strip says what it will do. Press `F1` again to start it. An app that only listens asks nothing, and an app opened from the Pattern's APPS page asks only when it writes files.
 
@@ -2786,7 +2788,7 @@ You should see the list of apps on the card.
 
 Start on any screen. This is new in track3r-os.
 
-1. Press `Shift` + `Pattern`. A list titled **APPS** opens with the apps that are not tools: the scope, the tuner, the loudness meter, the MIDI monitor and the like. The tools (Chords, Humanize and the other pattern tools) stay on their own page, `F7` on Pattern.
+1. Press `Shift` + `Pattern`. A list titled **APPS** opens with the apps that are not tools: the scope, the tuner, the loudness meter, the MIDI monitor and the like. The tools (Chords, Humanize and the other pattern tools) stay on their own page, `F6` on Pattern.
 2. Turn the encoder to the app.
 3. Press `F1` (**LAUNCH**). The app starts as it does from `F1` on the Modules screen, and asks you to press `F1` again when it writes files.
 
@@ -2830,7 +2832,7 @@ To save the values in force as a card preset, press `Shift` + `F5` (**SAVE**) on
 
 Start on the Pattern screen, with the cursor on the track and row you want to work on.
 
-1. Press `F7` (**TOOLS**). The list holds **EXPORT PATTERN** and the tool apps, sorted by name.
+1. Press `F6` (**TOOLS**). The list holds **EXPORT PATTERN** and the tool apps, sorted by name.
 2. Choose an app and press `F1`. The app opens with its rows set to your cursor: pattern, track and row.
 
 Humanize runs in the TOOLS panel beside the Pattern: it shows only its own rows and works on the block you selected, or on the cursor step. The rows PATTERN, TRACK, ROW and ROWS (TRACKS on Chords) are the target of the other apps, such as Chords and Rhythm Gen, which keep the full app screen. In Rhythm Gen they are on the last page, reached with `Right`; in Chords, on the second page. Press `Down` to a row and turn the encoder. `Shift` + the encoder takes the coarse step. The encoder moves one step and stops at the ends of the pattern. `Delete` puts the value you opened on back. A pattern that does not exist reads **(EMPTY)**, and **APPLY** says so. **APPLY** writes at the track and rows the page shows, and nowhere else. After `F8` the rows read the cursor again. Opened from the Modules screen there is no cursor, and the rows are dim dashes.
@@ -2848,7 +2850,7 @@ Every app page answers the same keys. `Up` and `Down` choose a row, the encoder 
 | Loudness VU | PEAK and RMS bars in dBFS, a clip lamp with a CLIPS count, and a 24 second RMS history. The SOURCE row picks `2` MASTER (what you hear) or `1` INPUT (the line input). The HOLD row keeps the highest peak for 1 to 10 seconds. `F1` (**CLEAR**) resets the clip count, HOLD and MAX. | QA-MOD-017, QA-MOD-018, QA-MOD-019, QA-MOD-020, QA-MOD-021 |
 | Tuner | Reads a held note between 30 Hz and 2.1 kHz: the note name, **FREQ**, **CENTS** and a needle, which is in tune within 5 cents. The A4 row sets the reference from 415 to 466 Hz (440 by default). SOURCE picks INPUT or MASTER. With no clear pitch it says **NO SIGNAL**. | QA-MOD-024, QA-MOD-025, QA-MOD-026, QA-MOD-027 |
 | Scope Spectrum | VIEW `1` draws the wave, steady on a trigger. TIMEBASE sets the span from 2.9 to 34.8 ms. VIEW `2` draws 48 spectrum bars from 40 Hz to 20 kHz with the **PEAK** frequency under them. SOURCE picks INPUT or MASTER. | QA-MOD-028, QA-MOD-029, QA-MOD-030, QA-MOD-031, QA-MOD-032 |
-| SMF Export | Open it from `F7` (**TOOLS**) on Pattern. `F1` writes the pattern, or the block, as a MIDI file in `AppExport/smfexport/` on the card. A file is never replaced: the next ones are `PAT001_001.mid` and so on. It lists the FX it cannot write. | QA-MOD-092, QA-MOD-093, QA-MOD-094, QA-MOD-096 |
+| SMF Export | Open it from `F6` (**TOOLS**) on Pattern. `F1` writes the pattern, or the block, as a MIDI file in `AppExport/smfexport/` on the card. A file is never replaced: the next ones are `PAT001_001.mid` and so on. It lists the FX it cannot write. | QA-MOD-092, QA-MOD-093, QA-MOD-094, QA-MOD-096 |
 | Rhythm Gen, Humanize, Chords, Mutate, Morph | The pattern tools. See [Pattern tools](pattern_tools.md). Rhythm Gen plays a lane's hits while you turn the encoder. After **APPLY** and `F8` in Rhythm Gen, Humanize or Chords, the Pattern has the cursor on the first step written and the written block selected. Mutate and Morph change instrument parameters, not steps. | QA-MOD-129, QA-MOD-131 |
 
 ### Copy a module to the card
@@ -3963,7 +3965,7 @@ App: a module you run from the Modules screen, for example MIDI Monitor or Tuner
 
 Navigator: the list of screens that opens when you press `Song` and `Pattern` together (or `Master` and `Song`). Turn the encoder to a screen and press `F1` (**GO**).
 
-TOOLS: the `F7` key on Pattern. It opens a list of tools, among them EXPORT PATTERN and the apps that edit the project or write files.
+TOOLS: the `F6` key on Pattern. It opens a list of tools, among them EXPORT PATTERN and the apps that edit the project or write files.
 
 Firmware file: the file with the `.ptf` extension that holds a firmware image. The unit's bootloader flashes it from the `Firmware/` folder of the card.
 
@@ -4067,11 +4069,11 @@ The advanced and slightly complex keys of track3r-os up to version 1.3.0, one ar
 
 | Keys | What it does |
 |---|---|
-| `F7` (**TOOLS**) | Opens the verb menu. Pads 1 to 16 pick a verb: INVERT is pad 9, DUPLICATE x2 pad 10, EXPAND x2 pad 11, SHRINK /2 pad 12. Pad 16 (**APPS >**) lists the tool apps. |
+| `F6` (**TOOLS**) | Opens the verb menu. Pads 1 to 16 pick a verb: INVERT is pad 9, DUPLICATE x2 pad 10, EXPAND x2 pad 11, SHRINK /2 pad 12. Pad 16 (**APPS >**) lists the tool apps. |
 | `F4` (**FILL**) | Opens the Fill dialog. TYPE is EVERY N, EUCLID, RANDOM or SCALE. MODE is CONST, RAMP or RANDOM. `F1` fills, `F8` leaves with nothing written. |
 | `F2` (**VARY**) | In a random fill: takes the fill back and draws again. |
-| `F7`, then `F6` (**RE FILL**) | Repeats the last fill or the last TOOLS apply. **(new in 1.3.0: `F6` on the key row now opens EVENTS, so the repeat sits behind `F7`.)** |
-| `F6` (**EVENTS**) | The event list: notes, CC, pitch bends and lane rows, in time order. **(new in 1.3.0: opens straight from `F6`.)** |
+| `F6`, then `F6` (**RE FILL**) | Repeats the last fill or the last TOOLS apply. The repeat is the verb menu's own `F6`. |
+| `F5` (**EVENTS**) | The event list: notes, CC, pitch bends and lane rows, in time order. **(new in 1.3.0: opens straight from the key row.)** |
 | EVENTS: `F2`, `Insert`, `Delete`, `F7` | `F2` (**QUANT**) snaps a row to its step. `Insert` copies a row. `Delete` clears it. `F7` (**UNDO**) takes back a list edit; `Shift` + `F7` redoes it. |
 | `Rec`, `Shift` + `Rec`, `Rec` then `Play` | STEP on, LIVE on, or LIVE on at once. Only a key ends a mode. `Shift` + `Rec` from stopped counts in first when COUNT-IN is on. |
 | `Shift` + arrows, `Copy`, `Shift` + `Copy` | Select a block. Copy it. Paste at the cursor in STEP. Hold `F1` and press `Copy` to copy the whole pattern. |
@@ -4146,7 +4148,7 @@ The advanced and slightly complex keys of track3r-os up to version 1.3.0, one ar
 | `Shift` + `F5` (**SAVE**) on a module page | Saves the parameter set as a preset in `modules/presets/<module>/`. `F5` lists presets; `F1` loads one. |
 | `Shift` + pad, on Instrument **(new in 1.3.0)** | Plays the instrument in view. `F6` and `F7` change the instrument. |
 | `Shift` + `Pattern`, `F1` (**LAUNCH**) | Lists the apps that are not tools and starts one. `F7` + `F8` leaves any app. |
-| `F7` (**TOOLS**), pad 16 on Pattern | The APPS page of the tool apps, such as Rhythm Gen and Humanize. |
+| `F6` (**TOOLS**), pad 16 on Pattern | The APPS page of the tool apps, such as Rhythm Gen and Humanize. |
 
 **More:** [Modules and apps](modules.md#three-kinds-of-module), [TB-303, FM and Chip](module-sounds.md#the-tb-303s-mods-page), [SID](module-sounds.md#sid-a-chip-voice-with-four-pages), [Presets](modules.md#presets-load-and-save), [App pages](module_app.md#go-back-to-where-you-opened-the-app).
 
@@ -4283,10 +4285,10 @@ Held at power-on, until the strip shows the mode:
 | `Shift` + `Up` or `Down` | selects a block |
 | `Shift` + `Left` or `Right` | grows the block one column; past the last column it takes the next track whole, then a track at a time |
 | `F4` (**FILL**) | opens the Fill dialog |
-| `F5` (**PREVIEW**) | sounds the note under the cursor while held |
-| `F7` then `F6` (**RE FILL**) | repeats the last fill of the `F4` dialog or the last APPLY of the TOOLS dialog (the key then reads **REPEAT**) |
-| `F6` (**EVENTS**) | opens the event list |
-| `F7` (**TOOLS**) | opens the verb menu: pads 1-16 pick a verb (INVERT is pad 9), its `F6` repeats the last fill or apply, **APPS >** (pad 16) lists the tool apps; DUPLICATE, EXPAND, SHRINK and the exports are pads 10 to 12, 14 and 15 |
+| `Shift` + `F5` (**PREVIEW**) | sounds the note under the cursor while `F5` is held |
+| `F6` then `F6` (**RE FILL**, the menu's own key) | repeats the last fill of the `F4` dialog or the last APPLY of the TOOLS dialog (the key then reads **REPEAT**) |
+| `F5` (**EVENTS**) | opens the event list |
+| `F6` (**TOOLS**) | opens the verb menu: pads 1-16 pick a verb (INVERT is pad 9), its `F6` repeats the last fill or apply, **APPS >** (pad 16) lists the tool apps; DUPLICATE, EXPAND, SHRINK and the exports are pads 10 to 12, 14 and 15 |
 | `F8` (**UNDO**), `Shift` + `F8` (**REDO**) | take back and redo a pattern change |
 | `Note`, `Instr`, `Vol`, `Fx` | select the column; hold to open its popup |
 | `Note` + `Instr` | cycles the zoom: 5, 8 or 12 tracks |
@@ -4296,17 +4298,17 @@ Held at power-on, until the strip shows the mode:
 
 ## Shift combinations
 
-The soft keys with `Shift` held. `-` means the key does nothing. On Pattern, `Shift` + `F1` (PADS) opens the list that chooses what the pads do (NOTES, PIANO, ISO, TRACKS, PATS, VU), `F2` and `F3` (OCT - and OCT +) move the pads' lowest C down and up an octave, `F4` (KEY) steps the root and `F5` (SCALE) the scale.
+The soft keys with `Shift` held. `-` means the key does nothing. On Pattern, `F7` (PADS) opens the list that chooses what the pads do (NOTES, PIANO, ISO, TRACKS, PATS, VU); with `Shift`, `F1` and `F2` (OCT - and OCT +) move the pads' lowest C down and up an octave, `F3` (KEY) steps the root, `F4` (SCALE) the scale, `F5` (PREVIEW) sounds the note under the cursor and `F6` / `F7` (INS - and INS +) change the instrument.
 
 | Key | Pattern | Instrument | Sample load | Mixer | File |
 |---|---|---|---|---|---|
-| `Shift` + `F1` | **PADS** | **NAME** | **0/4** | **NAME** | **0/4** |
-| `Shift` + `F2` | **OCT -** | **COPY** | **1/4** | - | **1/4** |
-| `Shift` + `F3` | **OCT +** | **PASTE** | **2/4** | - | **2/4** |
-| `Shift` + `F4` | **KEY** | **DELETE** | **3/4** | - | **3/4** |
-| `Shift` + `F5` | **SCALE** | **SAVE** | **END** | - | **END** |
-| `Shift` + `F6` | - | **<USED** | **MARK** | - | **NAME** |
-| `Shift` + `F7` | - | **USED>** | **INST -** | **UNMUTE** | **PURGE** |
+| `Shift` + `F1` | **OCT -** | **NAME** | **0/4** | **NAME** | **0/4** |
+| `Shift` + `F2` | **OCT +** | **COPY** | **1/4** | - | **1/4** |
+| `Shift` + `F3` | **KEY** | **PASTE** | **2/4** | - | **2/4** |
+| `Shift` + `F4` | **SCALE** | **DELETE** | **3/4** | - | **3/4** |
+| `Shift` + `F5` | **PREVIEW** | **SAVE** | **END** | - | **END** |
+| `Shift` + `F6` | **INS -** | **<USED** | **MARK** | - | **NAME** |
+| `Shift` + `F7` | **INS +** | **USED>** | **INST -** | **UNMUTE** | **PURGE** |
 | `Shift` + `F8` | **REDO** | **REDO** | **INST +** | **UNSOLO** | - |
 
 | Other `Shift` keys | What it does |
@@ -4340,7 +4342,7 @@ The soft keys `F1` to `F8`, left to right, as the key row shows them.
 
 | Screen | Button | F1 to F8 |
 |---|---|---|
-| [Pattern](pattern.md) | `Pattern` | **PATTERN**, **LENGTH**, **JUMP**, **FILL**, **PREVIEW**, **EVENTS**, **TOOLS**, **UNDO** |
+| [Pattern](pattern.md) | `Pattern` | **PATTERN**, **LENGTH**, **JUMP**, **FILL**, **EVENTS**, **TOOLS**, **PADS**, **UNDO** |
 | [Instrument](instrument.md) | `Params` | **SAMPLE**, **VOICE**, **FILTER**, **MOD**, **SENDS**, **<INS**, **INS>**, **UNDO** |
 | [Sample load](sample_load.md) | `Sample Loader` | **LOAD**, **UP**, **ENTER**, **ADD**, **PLAY**, **RESCAN**, **WT AUTO**, **CH MIX** |
 | [Sample edit](sample_edit.md) | `Sample Editor` | **CROP**, **NORM**, **REVERSE**, **FADE IN**, **FADE OUT**, **AMP**, **PREVIEW**, **UNDO** |
@@ -4875,7 +4877,7 @@ Start on a sample instrument.
 2. Press `Down` to **PLAY MODE**. Turn the encoder through ONE SHOT, LOOP FWD, LOOP BWD, PING-PONG, SLICE, BEAT SLICE, WAVETABLE and GRANULAR. It stops at each end.
 3. Press `Delete` on **PLAY MODE** to go back to ONE SHOT.
 
-You should see the rows of the new mode. The waveform on the right follows each edit: the start and end (and the loop), the slice lines, the wavetable window or the grain, such as `GRAIN 50.0 MS AT 1.373 s` or `WINDOW 20 OF 0..63`.
+You should see the rows of the new mode. The waveform on the right follows each edit: the start and end (and the loop), the slice lines, the wavetable window or the grain, such as `GRAIN 50.0 MS AT 1.373 s` or `WINDOW 20 OF 0..63`.  In **SLICE** and **BEAT SLICE**, while a slice sounds (a pad, a MIDI note or a note of the pattern), the **SLICE** row reads `LIVE` and the slice number, the graph shades that slice and its start line lights up in the play colour; they clear when the note ends.
 
 | Play mode | Rows under PLAY MODE |
 |---|---|
@@ -5095,7 +5097,7 @@ Every app, such as MIDI Monitor or Rhythm Gen, draws its own page, and the OS ke
 
 ## What it is for
 
-Use this page to find your way around any app. You open an app from the **MODULES** screen with `F1`, or from Pattern: `F7` (**TOOLS**), then `F1` runs the app. You leave it with `F8`.
+Use this page to find your way around any app. You open an app from the **MODULES** screen with `F1`, or from Pattern: `F6` (**TOOLS**), then `F1` runs the app. You leave it with `F8`.
 
 ## The screen at a glance
 
@@ -5220,7 +5222,7 @@ Start with a new project. To hear the notes, put a sample on instrument 1 (see [
 | Grid | One row per step. Each track has the columns **Note**, **Instr**, **Vol** and **Fx**. The cursor row is always the 8th of the 16 rows, also on the first and last step; the rows past the ends are blank.  |
 | Info line | The record mode chip (**WATCH**, **STEP** or **LIVE**) at the left edge, then the scale and the track, the pattern name such as `P01 intro`, and the pads' mode (`pads NOTES`, `pads TRACKS` and so on). A **METRO** chip and the hint for a block come after them, and `undo` and its depth stand at the right edge. |
 | Key row | `F1` to `F8`. `F1` to `F3` are **PATTERN**, **LENGTH** and **JUMP**. |
-| Shift row | The labels drawn while `Shift` is held: the pad layouts (PADS), the pad octave (OCT - and OCT +), the root (KEY) and the scale (SCALE). |
+| Shift row | The labels drawn while `Shift` is held: the pad layouts (PADS), the pad octave (OCT - and OCT +), the root (KEY), the scale (SCALE) and the instrument (INS - and INS +). |
 
 ## More tasks
 
@@ -5313,7 +5315,7 @@ Start on the Pattern screen, with the transport playing. Use this to go from a v
 
 The playing pattern changes at the next step and goes on at the same row. Notes still sounding end. The last pick wins, and picking the pattern that plays takes back a pick that has not landed. An empty pattern works too: the strip says **EMPTY**, and nothing is created until you write a note.  When the song plays, the pick leaves the song and loops your pattern (**LEAVES THE SONG**); press `Play` to stop, then `Play` on the Song screen to start the song again.  When the transport is stopped or counting in, the pick only chooses the pattern to view and edit.
 
-In LIVE the take goes on, and a note you play between the pick and the next step is refused with **THE PLAYHEAD IS IN ANOTHER PATTERN**. In PATS (`Shift` + `F6`) a pad queues the pattern for the end of the one that plays.  The official firmware also switches while one plays, at once, with the `Pattern` button held. Here the held `F1` does it, at the next step.  With PAT SWITCH on **Pattern end** (Config, PATTERN page), a pick in the held `F1` chooser waits for the end of the pattern, as a PATS pad does: the pick is queued, the view follows the playing pattern once you let go, and the same pad again takes the queue back.
+In LIVE the take goes on, and a note you play between the pick and the next step is refused with **THE PLAYHEAD IS IN ANOTHER PATTERN**. In PATS (`F7`, then `F5`) a pad queues the pattern for the end of the one that plays.  The official firmware also switches while one plays, at once, with the `Pattern` button held. Here the held `F1` does it, at the next step.  With PAT SWITCH on **Pattern end** (Config, PATTERN page), a pick in the held `F1` chooser waits for the end of the pattern, as a PATS pad does: the pick is queued, the view follows the playing pattern once you let go, and the same pad again takes the queue back.
 
 ### Show more tracks at once
 
@@ -5351,13 +5353,13 @@ The key row, and the row drawn while `Shift` is held. `-` means the key does not
 
 | Key | Label | With `Shift` |
 |---|---|---|
-| `F1` | **PATTERN** | **PADS** |
-| `F2` | **LENGTH** | **OCT -** |
-| `F3` | **JUMP** | **OCT +** |
-| `F4` | **FILL** | **KEY** |
-| `F5` | **PREVIEW** | **SCALE** |
-| `F6` | **EVENTS** | - |
-| `F7` | **TOOLS** | - |
+| `F1` | **PATTERN** | **OCT -** |
+| `F2` | **LENGTH** | **OCT +** |
+| `F3` | **JUMP** | **KEY** |
+| `F4` | **FILL** | **SCALE** |
+| `F5` | **EVENTS** | **PREVIEW** |
+| `F6` | **TOOLS** | **INS -** |
+| `F7` | **PADS** | **INS +** |
 | `F8` | **UNDO** | **REDO** |
 
 | Key | What it does | Ref |
@@ -5385,19 +5387,19 @@ The key row, and the row drawn while `Shift` is held. `-` means the key does not
 | `F1` (**PATTERN**) | Tap or hold: the chooser (a tap keeps it open until `F1` or `F8`, a hold closes it when you let go). Playing, a pick switches the pattern. With the chooser open, `Copy` copies the whole pattern and `Shift` + `Copy` writes it over the one shown. | QA-PAT-254, QA-PAT-255, QA-PAT-260, QA-PAT-285, QA-PAT-286, QA-PAT-527 |
 | `F2` (**LENGTH**), `F3` (**JUMP**) | Hold to open a chooser. | QA-PAT-253 |
 | `F4` (**FILL**) | Opens the Fill dialog in Edit. | QA-PAT-086 |
-| `F7` (**TOOLS**) | Opens the verb menu: pads 1-16 pick a verb directly (**INVERT** is pad 9), `F1` (**RUN**) runs the verb under the cursor, `F8` (**BACK**) closes. The menu's `F6` is **RE FILL** (**REPEAT** after a TOOLS apply), which closes the menu and repeats the last apply (see below). The last row, **APPS >** (pad 16), opens the APPS page with the tool apps only; DUPLICATE x2, EXPAND x2, SHRINK /2 and the exports are pads of the menu itself. It opens in STEP and WATCH while playing; only in LIVE the strip says THE PLAYHEAD HOLDS THE CURSOR IN LIVE. | QA-PAT-436, QA-PAT-437, QA-PAT-438, QA-PAT-439, QA-PAT-447, QA-PAT-160, QA-PAT-161, QA-PAT-448, QA-PAT-449, QA-PAT-280 |
+| `F6` (**TOOLS**) | Opens the verb menu: pads 1-16 pick a verb directly (**INVERT** is pad 9), `F1` (**RUN**) runs the verb under the cursor, `F8` (**BACK**) closes. The menu's own `F6` is **RE FILL** (**REPEAT** after a TOOLS apply), which closes the menu and repeats the last apply (see below). The last row, **APPS >** (pad 16), opens the APPS page with the tool apps only; DUPLICATE x2, EXPAND x2, SHRINK /2 and the exports are pads of the menu itself. It opens in STEP and WATCH while playing; only in LIVE the strip says THE PLAYHEAD HOLDS THE CURSOR IN LIVE. | QA-PAT-436, QA-PAT-437, QA-PAT-438, QA-PAT-439, QA-PAT-447, QA-PAT-160, QA-PAT-161, QA-PAT-448, QA-PAT-449, QA-PAT-280 |
 | `F8` (**UNDO**), `Shift` + `F8` (**REDO**) | Take back and redo the Pattern changes. | QA-PAT-246 |
 
-`F5` (**PREVIEW**) sounds the note under the cursor while you hold it. `F7`, then `F6` (**RE FILL**) repeats the last apply with its settings (the `F6` of the Pattern key row itself opens the event list, **EVENTS**): the last fill of the `F4` dialog (a random fill draws again), or the last `F1` (**APPLY**) of the TOOLS dialog (TRANSPOSE, INSTRUMENT, CLEAR) with the same amount, whichever you ran later; the menu key reads **REPEAT** after a TOOLS apply. A verb of the `F7` menu that has no dialog (ROTATE, INVERT, an export) is never repeated. Before any in the session, and after a new or opened project, the strip says **NOTHING TO REPEAT**; one undo unit, and outside STEP and LIVE with a fill done the strip says **FILL: TURN EDIT ON**.  INVERT is the verb menu's pad 9 (`F7`, then pad 9, or `F7` held + pad 9): with no block the strip says **SELECT A BLOCK TO INVERT**, and outside STEP and LIVE **TURN EDIT ON**.  A tap of `F2` or `F3` opens its chooser, and a second tap closes it. A chooser shows its own name on `F1` to `F3` with the open one inverted and **BACK** on `F8`; in the **PATTERN** chooser `F1` reads **PATTERN**, and in TOOLS `F1` reads **RUN**. The step popup shows **CANCEL** on `F8` alone.
+`Shift` + `F5` (**PREVIEW**) sounds the note under the cursor while you hold `F5`; letting go of `F5` ends it, even if `Shift` went up first. `F6`, then `F6` again (**RE FILL**, the menu's own key) repeats the last apply with its settings (the `F5` of the Pattern key row opens the event list, **EVENTS**): the last fill of the `F4` dialog (a random fill draws again), or the last `F1` (**APPLY**) of the TOOLS dialog (TRANSPOSE, INSTRUMENT, CLEAR) with the same amount, whichever you ran later; the menu key reads **REPEAT** after a TOOLS apply. A verb of the `F6` menu that has no dialog (ROTATE, INVERT, an export) is never repeated. Before any in the session, and after a new or opened project, the strip says **NOTHING TO REPEAT**; one undo unit, and outside STEP and LIVE with a fill done the strip says **FILL: TURN EDIT ON**.  INVERT is the verb menu's pad 9 (`F6`, then pad 9, or `F6` held + pad 9): with no block the strip says **SELECT A BLOCK TO INVERT**, and outside STEP and LIVE **TURN EDIT ON**.  A tap of `F2` or `F3` opens its chooser, and a second tap closes it. A chooser shows its own name on `F1` to `F3` with the open one inverted and **BACK** on `F8`; in the **PATTERN** chooser `F1` reads **PATTERN**, and in TOOLS `F1` reads **RUN**. The step popup shows **CANCEL** on `F8` alone.
 
-The Shift row opens the PADS picker and sets the pads' octave, root and scale. They are the note-entry octave, root and scale (saved with the project, and the same ones the note panel edits); the pad mode stays until you change it and is not saved. No key picks the STEP pad layout. New in track3r-os.
+`F7` (**PADS**) opens the PADS picker and the Shift row sets the pads' octave, root and scale, previews the note and changes the instrument. They are the note-entry octave, root and scale (saved with the project, and the same ones the note panel edits); the pad mode stays until you change it and is not saved. No key picks the STEP pad layout. New in track3r-os.
 
-`Shift` + `F1` (**PADS**) opens the PADS picker, a small dialog over the Pattern screen that changes nothing until you pick. Its keys:
+`F7` (**PADS**) opens the PADS picker, a small dialog over the Pattern screen that changes nothing until you pick. Its keys:
 
 | Key | Pads |
 |---|---|
-| `F1` (**NOTES**) | the usual note pads. The LEDs show the scale: a note of the scale is bright (the root too), a note outside the scale is dim. With no scale (Chromatic), or with SCALE LOCK on, every note pad is bright; a new project starts in C Major |
-| `F2` (**PIANO**) | two octaves laid out like a piano. The LEDs light the notes the same way as in NOTES: scale notes bright, others dim. The two octave pads are dim at C3 and bright on the side the octave has moved to. The eight pads of columns 10 and 11 are a pitch-bend strip: rows 1 to 4 bend +2, +1, -1 and -2 semitones while held, and the pitch returns when you let go (a MIDI instrument gets a pitch bend scaled by its bend range). Amiga and module instruments are not bent. While you record (`Rec` or LIVE) on a sample instrument the bend is written into the pattern as Slide up or Slide down (FX 41 and 42) at the press, and a Slide 0 at the release that glides back to the note's own pitch; a MIDI instrument is not written. A MIDI keyboard's pitch wheel bends the sounding sample voices by -2 to +2 semitones in any pad mode. The two pads of column 12 in rows 2 and 3 are a vibrato pad: while you hold one, the notes you hold and start on a sample instrument get the Finetune LFO (the effect of FX 33) at a fixed rate of about 5 Hz, and a MIDI instrument gets CC1 (modulation wheel) 127 at the press and 0 at the release. Letting go ends it. Nothing is written to the pattern. New in track3r-os.  |
+| `F1` (**NOTES**) | the usual note pads. The LEDs show the scale: a pad outside the scale is dark, a note of the scale is lit dim, and the root a step brighter (still dim); a pad you hold lights bright. With no scale (Chromatic), or with SCALE LOCK on, every note pad is lit. New in track3r-os. A new project starts in C Major  |
+| `F2` (**PIANO**) | two octaves laid out like a piano. The LEDs light the notes the same way as in NOTES: scale notes dim, the root a step brighter, others dark. The two octave pads are dim at C3 and bright on the side the octave has moved to. The eight pads of columns 10 and 11 are a pitch-bend strip: rows 1 to 4 bend +2, +1, -1 and -2 semitones while held, and the pitch returns when you let go (a MIDI instrument gets a pitch bend scaled by its bend range). Amiga and module instruments are not bent. While you record (`Rec` or LIVE) on a sample instrument the bend is written into the pattern as Slide up or Slide down (FX 41 and 42) at the press, and a Slide 0 at the release that glides back to the note's own pitch; a MIDI instrument is not written. A MIDI keyboard's pitch wheel bends the sounding sample voices by -2 to +2 semitones in any pad mode. The two pads of column 12 in rows 2 and 3 are a vibrato pad: while you hold one, the notes you hold and start on a sample instrument get the Finetune LFO (the effect of FX 33) at a fixed rate of about 5 Hz, and a MIDI instrument gets CC1 (modulation wheel) 127 at the press and 0 at the release. Letting go ends it. Nothing is written to the pattern. New in track3r-os.  |
 | `F3` (**ISO**) | each column a semitone, each row up a fourth. The LEDs light the notes the same way as in NOTES |
 | `F4` (**TRACKS**) | each column is a track; rows for track, mute, mute mode and solo |
 | `F5` (**PATS**) | each pad is a pattern, 1 to 48. A tap queues it |
@@ -5406,11 +5408,15 @@ The Shift row opens the PADS picker and sets the pads' octave, root and scale. T
 
 A pick closes the picker. The picker marks the mode now in use.
 
-`Shift` + `F3` (**OCT +**) moves the pads' lowest C up one octave and `Shift` + `F2` (**OCT -**) down one. They stop at C9 and C0 and do not wrap round. The strip says the octave, for example `OCTAVE 4`, and the info line shows the root and octave. It applies to NOTES, PIANO and ISO.
+`Shift` + `F2` (**OCT +**) moves the pads' lowest C up one octave and `Shift` + `F1` (**OCT -**) down one. They stop at C9 and C0 and do not wrap round. The strip says the octave, for example `OCTAVE 4`, and the info line shows the root and octave. It applies to NOTES, PIANO and ISO.
 
-`Shift` + `F4` (**KEY**) steps the root up a semitone, from B back to C, and `Shift` + `F5` (**SCALE**) steps to the next of the 39 scales, in the order of the note panel, from the last back to the first. The strip names the choice (`KEY D#`, `SCALE Dorian`) and the info line and the lit pads follow. With SCALE LOCK on, the NOTES pads lay the scale out. None of these keys is an undo step. New in track3r-os.
+`Shift` + `F3` (**KEY**) steps the root up a semitone, from B back to C, and `Shift` + `F4` (**SCALE**) steps to the next of the 39 scales, in the order of the note panel, from the last back to the first. The strip names the choice (`KEY D#`, `SCALE Dorian`) and the info line and the lit pads follow. With SCALE LOCK on, the NOTES pads lay the scale out. None of these keys is an undo step. New in track3r-os.
+
+`Shift` + `F7` (**INS +**) selects the next instrument and `Shift` + `F6` (**INS -**) the previous one, one slot at a time, empty slots included. They stop at 1 and 64 and do not wrap round. It is the instrument the pads and the note entry play: the info line shows its number and name and the strip says `INSTRUMENT 03`. Plain `F6` (TOOLS) and `F7` (PADS) are unchanged. New Community OS behaviour.
 
 The octave, root and scale are also the ROOT, SCALE and OCTAVE rows of the note panel (hold `Note`) and the octave pads of PIANO: all of them agree.  A lone `Shift` held down shows the TRACKS layout until you let go.
+
+A pad you tap plays on the cursor's track and cuts the note that pad (or another) left ringing there, so tapping the same pad again always restarts the note. Pads you hold together (a chord) take the next tracks, and a muted track is never used (when every track is muted, the pad plays on the cursor's track). While the song plays, a tap also cuts the note the sequencer has on the cursor's track; a chord skips the tracks the sequencer is sounding on. A MIDI keyboard still spreads its notes over free tracks.  New Community OS behaviour.
 
 ## Good to know
 
@@ -5441,7 +5447,7 @@ The octave, root and scale are also the ROOT, SCALE and OCTAVE rows of the note 
 
 Status: draft
 
-These tools write a stretch of the pattern by a rule, where you would otherwise enter one step at a time. **FILL** (`F4`) writes notes, instruments, volumes or an effect on every Nth step, on a Euclid rhythm, on random steps or along a scale, with one value, along a ramp or at random. The verb menu (`F7`) opens in the right-hand panel beside the grid (the right 300 px of the screen, `x 500..800`; while it is up the grid is drawn in the 500 px left of it — three tracks at the 5-track zoom — and scrolls so the block's first track stays in view) and picks a tool by pad — **INTERPOLATE** (4), **RANDOMISE** (5), **HUMANISE** (6), **ROTATE UP / DOWN** (7 / 8), **INVERT** (9), **DUPLICATE x2**, **EXPAND x2** and **SHRINK /2** (pads 10-12), and **APPS >** (pad 16) opens the list of the apps on the card that edit the project; hold `F7` and press a pad to run that verb without opening the menu. Holding `F1` with `Copy` copies one whole pattern onto another. The official firmware has a Fill dialog, duplicate, expand and shrink, and a whole-pattern copy too; here they work as this chapter says.  The apps in the TOOLS list are new in track3r-os.
+These tools write a stretch of the pattern by a rule, where you would otherwise enter one step at a time. **FILL** (`F4`) writes notes, instruments, volumes or an effect on every Nth step, on a Euclid rhythm, on random steps or along a scale, with one value, along a ramp or at random. The verb menu (`F6`) opens in the right-hand panel beside the grid (the right 300 px of the screen, `x 500..800`; while it is up the grid is drawn in the 500 px left of it — three tracks at the 5-track zoom — and scrolls so the block's first track stays in view) and picks a tool by pad — **INTERPOLATE** (4), **RANDOMISE** (5), **HUMANISE** (6), **ROTATE UP / DOWN** (7 / 8), **INVERT** (9), **DUPLICATE x2**, **EXPAND x2** and **SHRINK /2** (pads 10-12), and **APPS >** (pad 16) opens the list of the apps on the card that edit the project; hold `F6` and press a pad to run that verb without opening the menu. Holding `F1` with `Copy` copies one whole pattern onto another. The official firmware has a Fill dialog, duplicate, expand and shrink, and a whole-pattern copy too; here they work as this chapter says.  The apps in the TOOLS list are new in track3r-os.
 
 ## What it is for
 
@@ -5474,7 +5480,7 @@ The dialog keeps its rows until you switch the unit off, FROM included: reopen i
 
 ### What are the tools?
 
-The TOOLS menu is the verb menu that `F7` opens. Its pads hold the length tools, **DUPLICATE x2** (pad 10), **EXPAND x2** (pad 11) and **SHRINK /2** (pad 12), which change a pattern's length in one press, and the two exports, on [Export](export.md). On the Pattern key row `F6` (**EVENTS**) lists the pattern's MIDI events, the track under the cursor or the selected block, as rows in time order (see [See a track as MIDI events](#see-a-track-as-midi-events)). The last pad, **APPS >** (pad 16), opens the APPS page, which lists the tool apps on the card and nothing else. The tool apps, such as RHYTHM GEN, are small programs that write into the pattern. The page opens on the first app. EVENTS opens while the transport plays in WATCH and STEP; in LIVE the playhead holds the cursor and the strip says **THE PLAYHEAD HOLDS THE CURSOR IN LIVE**.
+The TOOLS menu is the verb menu that `F6` opens. Its pads hold the length tools, **DUPLICATE x2** (pad 10), **EXPAND x2** (pad 11) and **SHRINK /2** (pad 12), which change a pattern's length in one press, and the two exports, on [Export](export.md). On the Pattern key row `F5` (**EVENTS**) lists the pattern's MIDI events, the track under the cursor or the selected block, as rows in time order (see [See a track as MIDI events](#see-a-track-as-midi-events)). The last pad, **APPS >** (pad 16), opens the APPS page, which lists the tool apps on the card and nothing else. The tool apps, such as RHYTHM GEN, are small programs that write into the pattern. The page opens on the first app. EVENTS opens while the transport plays in WATCH and STEP; in LIVE the playhead holds the cursor and the strip says **THE PLAYHEAD HOLDS THE CURSOR IN LIVE**.
 
 A tool is stored when you run it: it edits the pattern at once, and one `F8` (**UNDO**) takes back the whole change. An app that only edits the pattern starts at once, with no question. Leave an app with `F7` and `F8` together.  For example, EXPAND x2 on a short pattern makes one twice as long, at half speed, with a gap between every note, ready to fill the gaps by hand.
 
@@ -5482,7 +5488,7 @@ HUMANIZE, the one small tool app on the panel's list, opens in the same right-ha
 
 ### The block's hint on the info line
 
-In Edit, with a block selected, the info line says what it is and what the keys do to it: **BLOCK 16 STEPS  ENC: TRANSPOSE  F7: TOOLS  PAD: SET  DEL: CLEAR** (the parts that do not fit are left off, from the end; outside Edit — in WATCH — the line shows no hint, since the encoder, the pads and `Del` all need Edit). The encoder acts on the column under the cursor (TRANSPOSE on Note, INSTRUMENT, VOLUME, FX VALUE), and with `Shift` held on Note it reads **OCTAVE**; on an FX column the FX reading is still drawn after the hint; the verb menu (`F7`) holds TRANSPOSE and INSTRUMENT as dialog verbs (see [The TOOLS dialog over a block](#the-tools-dialog-over-a-block)).
+In Edit, with a block selected, the info line says what it is and what the keys do to it: **BLOCK 16 STEPS  ENC: TRANSPOSE  F6: TOOLS  PAD: SET  DEL: CLEAR** (the parts that do not fit are left off, from the end; outside Edit — in WATCH — the line shows no hint, since the encoder, the pads and `Del` all need Edit). The encoder acts on the column under the cursor (TRANSPOSE on Note, INSTRUMENT, VOLUME, FX VALUE), and with `Shift` held on Note it reads **OCTAVE**; on an FX column the FX reading is still drawn after the hint; the verb menu (`F6`) holds TRANSPOSE and INSTRUMENT as dialog verbs (see [The TOOLS dialog over a block](#the-tools-dialog-over-a-block)).
 
 ### The TOOLS dialog over a block
 
@@ -5505,7 +5511,7 @@ The verb menu's **TRANSPOSE** (pad 1) and **INSTRUMENT** (pad 2) rows open the T
 
    (Picture: Pattern after the fill: notes on steps 1 and 8, the first two of the five hits, and the strip names the fill.)
 
-5. Press `F7` (**TOOLS**). The verb menu opens, with the length tools **DUPLICATE x2**, **EXPAND x2** and **SHRINK /2** on pads 10 to 12.
+5. Press `F6` (**TOOLS**). The verb menu opens, with the length tools **DUPLICATE x2**, **EXPAND x2** and **SHRINK /2** on pads 10 to 12.
 6. Press pad 11 (**EXPAND x2**). The track is twice as long, and the strip says **EXPANDED: 64 STEPS**. Each note sits twice as far from step 1, so step 8 is empty now.
 
    (Picture: Pattern after EXPAND x2: the length reads 64, and step 8 is empty now because its note moved further down.)
@@ -5577,7 +5583,7 @@ Start on the Pattern screen, in **STEP**. Put the cursor on the first step of th
 
 Start on the Pattern screen, with the transport stopped.
 
-1. Press `F7` (**TOOLS**), then pad 16 (**APPS >**). The APPS page opens, with the tool apps only.
+1. Press `F6` (**TOOLS**), then pad 16 (**APPS >**). The APPS page opens, with the tool apps only.
 2. Press `Down` to the app, for example **RHYTHMGEN**.
 3. Press `F1` (**RUN**). An app that only edits the project starts at once, with no question.
 4. Work in the app, then press `F7` and `F8` together. You are back on the Pattern screen.
@@ -5598,7 +5604,7 @@ You should see the app's notes on the Pattern screen. One `F8` (**UNDO**) takes 
 
 Start on the Pattern screen, with the transport stopped. Select a block first to list its tracks and rows instead of the cursor's track.
 
-1. Press `F6` (**EVENTS**). The grid pane becomes the event list.
+1. Press `F5` (**EVENTS**). The grid pane becomes the event list.
 2. One row per note, with its length in **LEN**; one per MIDI CC (`CC A` to `CC F`); one per note-off that ends no note above it. `Up` and `Down` move the row; `Left` and `Right` move across its fields.
 3. In Edit (`Rec`), the encoder changes the boxed field of the row — TIME by a microstep (a whole step with `Shift`), DATA by a semitone, VAL by 1, LEN by a step, TYPE to the next CC letter, CH to the next channel, IN to the next instrument — and a pad enters the pad's note on **DATA**, the 0..127 ramp on **VAL**, or sounds the row's step anywhere else. Each press writes the step and is one undo step.
 4. The columns read TIME (the step and the percent of it, so a micro-moved note reads `009.50`), CH, DATA (the note, or what the CC sends, such as `#074`, `PROG` or `--`), VAL, IN and FL. A note with nothing below it reads `>` in LEN and plays on past the track's end. A row of a take lane has an `L` in the SRC column (see "Edit the events of a take lane" below).
@@ -5642,7 +5648,7 @@ Start in the event list with Edit on (`Rec`), on a track that has a lane.
 
 Start on the Pattern screen, with the transport stopped and Edit on (`Rec`).
 
-1. Press `F7` (**TOOLS**). The verb menu opens with **DUPLICATE x2** (pad 10), **EXPAND x2** (pad 11) and **SHRINK /2** (pad 12).
+1. Press `F6` (**TOOLS**). The verb menu opens with **DUPLICATE x2** (pad 10), **EXPAND x2** (pad 11) and **SHRINK /2** (pad 12).
 2. Press the pad of the tool you want.
 3. The menu closes and the tool runs. With a block selected, the tool changes the tracks of the block. With none, it changes every track.
 
@@ -5680,14 +5686,14 @@ At the first or last pattern, `Left` or `Right` says **NO PREVIOUS PATTERN** or 
 | `F1` (**FILL**) | Fills the selection: the block, the track or the pattern selected with `Shift` + `Up` on step 1, or the cursor step alone. | QA-PAT-088, QA-PAT-092 |
 | `F2` (**VARY**) | Live while the fill draws at random (TYPE RANDOM, or MODE RANDOM): takes back the fill just made and draws again; the dialog stays up. | QA-PAT-451 |
 | `F8` (**BACK**) | Leaves the Fill dialog without a fill. | QA-PAT-086 |
-| `F7` (**TOOLS**) | Opens the verb menu in the right-hand panel beside the grid (pads 1-16 pick a verb, `F1` RUN, `F8` BACK); `F6` (**RE FILL**, **REPEAT** after an APPLY) repeats the last apply; **APPS >** (pad 16) turns the panel into the APPS page, the tool apps only. Held + a pad 1-16 runs that verb without opening the menu. It opens in STEP and WATCH while playing; refused only in LIVE (the strip says THE PLAYHEAD HOLDS THE CURSOR IN LIVE). | QA-PAT-436, QA-PAT-456, QA-PAT-160, QA-PAT-161, QA-PAT-448, QA-PAT-449 |
-| `F7`, pad 1 / pad 2 | Opens the TOOLS dialog in the right-hand panel beside the block on TRANSPOSE / INSTRUMENT: the OP row, the AMOUNT / TO row, the footer with the target and the count. | QA-PAT-457, QA-PAT-459 |
+| `F6` (**TOOLS**) | Opens the verb menu in the right-hand panel beside the grid (pads 1-16 pick a verb, `F1` RUN, `F8` BACK); `F6` (**RE FILL**, **REPEAT** after an APPLY) repeats the last apply; **APPS >** (pad 16) turns the panel into the APPS page, the tool apps only. Held + a pad 1-16 runs that verb without opening the menu. It opens in STEP and WATCH while playing; refused only in LIVE (the strip says THE PLAYHEAD HOLDS THE CURSOR IN LIVE). | QA-PAT-436, QA-PAT-456, QA-PAT-160, QA-PAT-161, QA-PAT-448, QA-PAT-449 |
+| `F6`, pad 1 / pad 2 | Opens the TOOLS dialog in the right-hand panel beside the block on TRANSPOSE / INSTRUMENT: the OP row, the AMOUNT / TO row, the footer with the target and the count. | QA-PAT-457, QA-PAT-459 |
 | `Up`, `Down` | Choose a row in the TOOLS dialog. | QA-PAT-457 |
 | `Left`, `Right`, encoder | The row's value in the TOOLS dialog: the OP flips, AMOUNT moves a semitone, TO an instrument. In the HUMANIZE panel only the encoder changes the value. | QA-PAT-457, QA-PAT-461 |
 | `Shift` + encoder | The row's coarse step in the TOOLS dialog: an octave on AMOUNT, 8 on TO. | QA-PAT-458 |
 | `F1` (**APPLY**) | Runs the dialog's tool over the block as one undo step (`TRANSPOSED: 3 STEPS +12 ST`). | QA-PAT-458 |
 | `F8` (**BACK**) | Leaves the TOOLS dialog with nothing written. | QA-PAT-457 |
-| `F7` (**TOOLS**), `F6` (**RE FILL**, **REPEAT** after an APPLY) | Repeats the last APPLY of the TOOLS dialog with the same amount, on the selection as it is now; after a fill, the fill (the later of the two wins). | QA-PAT-459 |
+| `F6` (**TOOLS**), `F6` (**RE FILL**, **REPEAT** after an APPLY) | Repeats the last APPLY of the TOOLS dialog with the same amount, on the selection as it is now; after a fill, the fill (the later of the two wins). | QA-PAT-459 |
 | `Up`, `Down`, encoder | Choose a row on the APPS page. `Shift` + `Up` or `Down` moves a page of eight. | QA-PAT-160 |
 | `F1` (**RUN**) | Runs the chosen item. | QA-PAT-160 |
 | `F7` + `F8` | Leaves an app's page, back to the Pattern screen. | QA-PAT-165 |
@@ -5696,7 +5702,7 @@ At the first or last pattern, `Left` or `Right` says **NO PREVIOUS PATTERN** or 
 | `Copy`, with `F1` held | Copies the pattern the chooser shows, whole. | QA-PAT-285 |
 | `Shift` + `Copy`, with `F1` held | Writes the copy over the pattern the chooser shows. | QA-PAT-286 |
 | `F8` (**UNDO**) | Takes back a fill, a tool, a whole-pattern paste, or everything an app wrote in one run. | QA-PAT-089, QA-PAT-166, QA-PAT-280, QA-PAT-287 |
-| `F6` (**EVENTS**) | Opens the event list over the grid pane, on the cursor's track or the block. | QA-PAT-436, QA-PAT-400, QA-PAT-401, QA-PAT-409 |
+| `F5` (**EVENTS**) | Opens the event list over the grid pane, on the cursor's track or the block. | QA-PAT-436, QA-PAT-400, QA-PAT-401, QA-PAT-409 |
 | `Up`, `Down`, encoder | The row of the list; `Shift` + `Up` / `Down` a page. | QA-PAT-400 |
 | `Left`, `Right` | The field of the row (TIME, TYPE, CH, DATA, VAL, LEN, IN). | QA-PAT-400 |
 | `F1` (**FILTER**) | Shows every row, only the notes, or only the CC rows. | QA-PAT-407 |
@@ -5710,7 +5716,7 @@ At the first or last pattern, `Left` or `Right` says **NO PREVIOUS PATTERN** or 
 
 ## Good to know
 
-- The TOOLS menu does not open in LIVE, where the playhead holds the cursor. The strip says **THE PLAYHEAD HOLDS THE CURSOR IN LIVE**. Leave LIVE (`Shift` + `Rec`), then press `F7`. In WATCH it opens, but the edit entries say **TURN EDIT ON**. The event list does not open while the view follows the playhead (**STOP PLAYING TO OPEN EVENTS**).
+- The TOOLS menu does not open in LIVE, where the playhead holds the cursor. The strip says **THE PLAYHEAD HOLDS THE CURSOR IN LIVE**. Leave LIVE (`Shift` + `Rec`), then press `F6`. In WATCH it opens, but the edit entries say **TURN EDIT ON**. The event list does not open while the view follows the playhead (**STOP PLAYING TO OPEN EVENTS**).
 - `F8` undoes the Pattern area only. A song or Params edit stays, and when nothing is left the strip says **NOTHING TO UNDO HERE**.
 - With no tool app on the card, the APPS page says **NO TOOL APPS ON THE CARD**. The read-only apps, MIDI Monitor and Loudness VU, are not on the page; the Modules screen lists them.
 - An app that writes files (it has the export files capability) asks once on its first `F1` from the page, then starts at once until the unit restarts. An app that only edits the project never asks.

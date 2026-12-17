@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Whole-pattern operations (PAT-OPS, docs/specs/PAT-OPS.md; NEW COMMUNITY OS BEHAVIOUR; documented in the release notes and manual of the official firmware, not verified on a unit: OS-009:151):
-//   PAT-OPS-A  pattern.op      DUPLICATE x2, EXPAND x2 and SHRINK /2 of the pattern in view (Pattern F7 TOOLS runs it, tools_run), the pure rules in model/pattern_ops.h
+//   PAT-OPS-A  pattern.op      DUPLICATE x2, EXPAND x2 and SHRINK /2 of the pattern in view (Pattern F6 TOOLS runs it, tools_run), the pure rules in model/pattern_ops.h
 //   PAT-OPS-B  pattern.clip_*  the whole pattern into the clipboard and back over a chosen pattern number, with F1 held (the PATTERN chooser): Copy and Shift + Copy
 // Each is ONE undo unit (the dispatcher's): the steps go through set_steps (only the span of a track that changed), the lengths through set_track_length, the name through set_pattern_name.
 #include "pattern_edit_util.h"

@@ -43,7 +43,7 @@ snap walk_4
 
 # Step 5. Press `F7` (the verb menu). The sixteen verbs are on the pads, DUPLICATE, EXPAND and SHRINK among them. No picture: step 6 shows the result.
 wait 3000
-tap f7
+tap f6
 wait 20
 
 # Step 6. Press pad 11 (EXPAND x2). Each note moves to every second step and the strip names the new length.

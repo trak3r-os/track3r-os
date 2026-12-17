@@ -136,7 +136,7 @@ struct Spec {
   unsigned moves_others = 0;  // a bit per row whose change moves another row too (Morph's INSTRUMENT A re-lists SOURCE B): the "every other row is untouched" check leaves it out
   unsigned declared = 0;     // the rows the app declares (set_own_param): the OS lists none of them
   bool pads_act = false;               // the pads are the app's own keys (Tap Calc's taps change its BPM): the probe leaves them out
-  bool open_from_modules = false;      // the app is not a tool (it is not in Pattern F7 TOOLS): it is opened from the MODULES list
+  bool open_from_modules = false;      // the app is not a tool (it is not in Pattern F6 TOOLS): it is opened from the MODULES list
   bool relaunch_from_modules = false;  // the kept row is the start of a launch from MODULES (a launch from TOOLS starts at the Pattern cursor: SMF Export's PATTERN)
   unsigned text_rows = 0;  // a bit per row whose value is not a number to compare (a note name): the coarse step must differ from the fine one, in the same direction
   std::vector<std::string> page_first_row;  // empty: one page
@@ -183,7 +183,7 @@ struct AppRig {
     }
     return at < ui->app_entry_count() && launched(stem);
   }
-  // From Pattern F7 TOOLS at the cursor (track 1, row 1; no block), as a user opens a tool: the app gets its launch context.
+  // From Pattern F6 TOOLS at the cursor (track 1, row 1; no block), as a user opens a tool: the app gets its launch context.
   bool open_tool(const std::string& stem, const std::string& card_dir) {
     return setup(card_dir) && launch_from_tools(stem);
   }
@@ -212,7 +212,7 @@ struct AppRig {
   bool launch_from_tools(const std::string& stem) {
     sim.action(core::action_id("nav.screen"), static_cast<core::ActionArg>(app::ScreenId::Pattern));
     sim.wait_ms(20);
-    sim.tap(app::Button::F7);  // the verb menu
+    sim.tap(app::Button::F6);  // the verb menu
     sim.wait_ms(20);
     sim.pad(15);  // APPS > (pad 16) opens the TOOLS list
     sim.wait_ms(20);
@@ -488,7 +488,7 @@ inline int row_index(const Page& p, const char* name) {
   return -1;
 }
 
-// What a tool app's target rows are (docs/specs/OS-APPUX.md 3.7): launched from Pattern F7 TOOLS at the cursor (pattern 1, track 1, row 1, no block), the app starts there; TRACK and ROW move the target and
+// What a tool app's target rows are (docs/specs/OS-APPUX.md 3.7): launched from Pattern F6 TOOLS at the cursor (pattern 1, track 1, row 1, no block), the app starts there; TRACK and ROW move the target and
 // nothing else, Delete puts the launch value back, a pattern that does not exist reads (EMPTY), and nothing is kept: after F8 and a relaunch the rows read the cursor again. `pages_right`: the Right presses to the
 // page with the rows. `writes`: the app writes notes into an empty pattern (Rhythm Gen, Chords): its APPLY lands on the moved target and nowhere else.
 struct TargetSpec {

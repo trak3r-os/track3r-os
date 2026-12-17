@@ -9,7 +9,7 @@
   {"state": {"screen": "PATTERN"}, "within": 3},
   {"run": "_stop"},
   {"cmd": "cpu reset", "note": "(the cpu counters are since boot or since this reset: a scenario that checks underruns / over-budget starts from zero)"},
-  {"keys": ["+shift", "f1", "-shift", "f1"], "gap": 0.3},
+  {"keys": ["f7", "f1"], "gap": 0.3},
   {"state": {"pads": "NOTES"}, "within": 2, "note": "(the pads mode is set before the Shift layer, as cpu_mute_ab does: a former run may have left another one)"},
   {"say": "the project saves tracks 1 6 7 8 muted: no mute is left to chance (a blind tap toggles): the MUTE row is read back from the pad LEDs and only a wrong pad is tapped, then asserted"},
   {"state": {"screen": "PATTERN"}, "within": 3, "note": "arm play_start: the TRACKS layer works on the Pattern screen only"},

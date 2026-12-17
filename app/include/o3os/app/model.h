@@ -53,8 +53,11 @@ struct LiveHead {
   bool span_on = false;
   std::uint32_t span_begin = 0, span_end = 0;
   bool span_pend = false;
+  bool slice_on = false;  // OS-LIVESLICE: a slice-mode voice of `slot` sounds; `slice` is the slice it plays (0-based; the Params screen marks it)
+  std::uint8_t slice = 0;
   bool operator==(const LiveHead& o) const noexcept {
-    return on == o.on && slot == o.slot && frame == o.frame && span_on == o.span_on && span_begin == o.span_begin && span_end == o.span_end && span_pend == o.span_pend;
+    return on == o.on && slot == o.slot && frame == o.frame && span_on == o.span_on && span_begin == o.span_begin && span_end == o.span_end && span_pend == o.span_pend && slice_on == o.slice_on &&
+           slice == o.slice;
   }
   bool operator!=(const LiveHead& o) const noexcept { return !(*this == o); }
 };

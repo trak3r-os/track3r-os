@@ -119,7 +119,7 @@ struct Rig {
   }
   // OS-UXF-PAT 7: the pads' modes are the PADS picker's (Shift + F1, OS-PADKEYS, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); `old` is the former Shift key of the mode (F2 NOTES .. F7 VU).
   void pad_mode(Button old) {
-    shift_tap(Button::F1);
+    tap(Button::F7);  // OS-PATFKEYS: the PADS picker is F7 (it was Shift + F1)
     tap(static_cast<Button>(static_cast<unsigned>(old) - 1u));
   }
   void hold_f1() {
@@ -381,8 +381,8 @@ TEST_CASE("patswitch app: in Song mode every pick, the playing pattern's own pad
 TEST_CASE("patswitch app: the pads light with the patterns while F1 is held, as PATS lights them: Front plays (stopped: the view), Back has content, Off empty; a tap-opened LENGTH chooser has none") {
   Rig rig;
   PadRole roles[48];
-  NEED(rig.lights(roles));            // NOTES lights its notes by scale (OS-NOTESLED2): pad 36 (C, in the default chromatic scale) Front
-  CHECK(roles[36] == PadRole::Front);
+  NEED(rig.lights(roles));            // NOTES lights its notes by scale (OS-PADLEDDIM): pad 36 (C, the default root) Root
+  CHECK(roles[36] == PadRole::Root);
   rig.hold_f1();
   NEED(rig.lights(roles));
   CHECK(roles[0] == PadRole::Front);  // stopped: the pattern in view (1)
@@ -390,8 +390,8 @@ TEST_CASE("patswitch app: the pads light with the patterns while F1 is held, as 
   CHECK(roles[2] == PadRole::Off);    // 3 exists and holds nothing
   CHECK(roles[8] == PadRole::Off);    // 9 does not exist
   rig.release_f1();
-  NEED(rig.lights(roles));  // back to the NOTES board's lights (C major, OS-DEFSCALE: C# is outside the scale, Back)
-  CHECK(roles[37] == PadRole::Back);
+  NEED(rig.lights(roles));  // back to the NOTES board's lights (C major, OS-DEFSCALE: C# is outside the scale, Off: OS-PADLEDDIM)
+  CHECK(roles[37] == PadRole::Off);
   rig.play(2, 3);
   rig.hold_f1();
   NEED(rig.lights(roles));

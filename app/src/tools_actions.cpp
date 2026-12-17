@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Pattern F7 TOOLS (OS-H3A, ADR 0014 slice H3; docs/specs/OS-H3A.md section 2): the list is the verb menu's APPS page (OS-PTOOLS2 S6b), F1 runs the item under the cursor. An app is launched with the Pattern's
+// Pattern F6 TOOLS (OS-H3A, ADR 0014 slice H3; docs/specs/OS-H3A.md section 2): the list is the verb menu's APPS page (OS-PTOOLS2 S6b), F1 runs the item under the cursor. An app is launched with the Pattern's
 // block as its launch context (ModuleUi::launch_app's `ctx`, its second caller after MODULES) and its page opens; its exit chord comes back to Pattern with the cursor and the block as they were
 // (module_actions.cpp: ViewState::modules.from_tools). NEW COMMUNITY OS BEHAVIOUR.
 // OS-PTOOLS2 S1: the list remembers its row and opens in STEP and WATCH while playing (refused only in LIVE); the exports are its last rows (tools_list.h). Since OS-PTOOLS2 S3 the list is the F7 verb

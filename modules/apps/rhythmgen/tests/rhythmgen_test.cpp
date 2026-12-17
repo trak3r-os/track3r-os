@@ -482,7 +482,7 @@ TEST_CASE("rhythm gen app: the refusals: opened from the app list, a pattern tha
     NEED(a.ok);
     a.press(O3M_BTN_F1);
     CHECK((a.api.begins == 0 && a.api.groups.empty()));
-    CHECK(a.shows(a.draw(), "OPEN IT FROM PATTERN F7 TOOLS"));
+    CHECK(a.shows(a.draw(), "OPEN IT FROM PATTERN F6 TOOLS"));
   }
   {
     App a;

@@ -159,7 +159,9 @@ TEST_CASE("simulator: time only moves when told, one tick per pass") {
   sim::Simulator simulator;
   simulator.step();
   CHECK(simulator.app().frames() == 1u);
-  simulator.tap(app::Button::F5);  // PREVIEW (OS-CFGWIRE): the simulator has no engine, and says so
+  simulator.press(app::Button::Shift);
+  simulator.step();
+  simulator.tap(app::Button::F5);  // Shift + F5 is PREVIEW (OS-CFGWIRE, OS-PATFKEYS): the simulator has no engine, and says so (Shift stays down until the end: its release clears nothing, but it is one tick more)
   CHECK(std::string(simulator.app().message()) == "PREVIEW: NO AUDIO OUTPUT");
   simulator.wait_ms(1998);  // the press was handled on a tick of its own; the release took the next one
   CHECK(std::string(simulator.app().message()) == "PREVIEW: NO AUDIO OUTPUT");

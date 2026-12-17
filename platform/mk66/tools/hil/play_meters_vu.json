@@ -53,11 +53,10 @@
    }
   },
   {
-   "note": "Shift + F7 picks the VU pads; the 12 columns are the 12 tracks' meters",
+   "note": "F7, then F6 picks the VU pads; the 12 columns are the 12 tracks' meters",
    "keys": [
-    "+shift",
     "f7",
-    "-shift"
+    "f6"
    ],
    "gap": 0.3
   },

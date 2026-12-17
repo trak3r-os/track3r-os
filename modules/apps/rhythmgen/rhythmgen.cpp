@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // "Rhythm Gen" (OS-H3A, new Community OS behaviour, ABI 1.5: capabilities read_project and edit_project): a polyrhythm generator for the Pattern's block, the first app that edits the project.
-// Opened from Pattern F7 TOOLS, it is given the block (pattern, first track, tracks, first row, rows) in the launch context and writes notes into it.
+// Opened from Pattern F6 TOOLS, it is given the block (pattern, first track, tracks, first row, rows) in the launch context and writes notes into it.
 //
 //   LANES    one per track of the block, up to four (LANES 4 OF n says the rest are left alone). With no block there is one lane: the cursor's track, 16 rows from the cursor row (or to the end of the track).
 //   PER LANE HITS 0..LENGTH, LENGTH 1..64 (the cycle repeats over the block), ROTATE 0..LENGTH-1, NOTE, PROB 0..100 %. Different LENGTHs on different lanes are the polyrhythm.
@@ -650,7 +650,7 @@ void view_draw(void* raw, uint32_t, o3m_canvas* c) {
       n = put_text(text, n, ")");
       break;
     case kMsgNoPattern: n = put_text(text, n, "THE PATTERN DOES NOT EXIST YET: ENTER A NOTE FIRST"); break;
-    case kMsgNoContext: n = put_text(text, n, "OPEN IT FROM PATTERN F7 TOOLS"); break;
+    case kMsgNoContext: n = put_text(text, n, "OPEN IT FROM PATTERN F6 TOOLS"); break;
     case kMsgNoEdit: n = put_text(text, n, "THIS HOST CANNOT EDIT"); break;
     default: break;
   }

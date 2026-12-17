@@ -114,8 +114,8 @@ def start_on_pattern(load=True):
 
 
 def pad_pick(fkey):
-    # OS-UXF-PAT item 7, OS-PADKEYS: Shift + F1 opens the PADS picker, then its key picks the mode and closes it (F1 NOTES, F2 PIANO, F3 ISO, F4 TRACKS, F5 PATS, F6 VU)
-    return K("+shift", "f1", "-shift", fkey, gap=0.3)
+    # OS-UXF-PAT item 7, OS-PATFKEYS: F7 opens the PADS picker (it was Shift + F1), then its key picks the mode and closes it (F1 NOTES, F2 PIANO, F3 ISO, F4 TRACKS, F5 PATS, F6 VU)
+    return K("f7", fkey, gap=0.3)
 
 
 def pad_mode_notes():
@@ -342,7 +342,7 @@ pm = start_on_pattern() + [
     pad_pick("f4"), ST({"pads": "TRACKS"}, within=2), LEDS({"differs_from": "piano", "within": 3, "snap": "tracks"}),
     pad_pick("f3"), ST({"pads": "ISO"}, within=2), LEDS({"differs_from": "tracks", "within": 3, "snap": "iso"}),
     PAD(20, "down", note="ISO: a pad plays"), VOX({"min_in_use": 1}, soft=True), PAD(20, "up"),
-    shift_pick("f3"), ST({"pads": "ISO"}, within=2, note="QA-PAT-313 (OS-PADOCT, OS-PADKEYS): Shift + F3 is OCT +, not a mode: the pads stay ISO (the STEP mode has no key, QA-PAT-250)"),
+    shift_pick("f2"), ST({"pads": "ISO"}, within=2, note="QA-PAT-313 (OS-PADOCT, OS-PADKEYS, OS-PATFKEYS): Shift + F2 is OCT +, not a mode: the pads stay ISO (the STEP mode has no key, QA-PAT-250)"),
     pad_pick("f5"), ST({"pads": "PATS"}, within=2), LEDS({"differs_from": "iso", "within": 3, "snap": "pats"}),
     PAD(2, note="PATS, stopped: a pad selects pattern n+1 for editing"), ST({"pattern": "3"}, within=2),
     PAD(0), ST({"pattern": "1"}, within=2),
@@ -368,8 +368,8 @@ pm += [
     K("-shift", gap=0.3), ST({"shift": "0"}, within=2),
     LEDS({"differs_from": "momentary", "within": 3}, note="released: the pads are NOTES again"),
 ]
-add("pad_modes", "the pad modes NOTES PIANO TRACKS ISO PATS VU FADERS by Shift + F1 (the PADS picker, then its F1..F6) (Shift + F3 is OCT +: the pads stay as they are, QA-PAT-313) and the Shift hold: state pads, the LEDs differ per mode, VU lights while playing, a FADERS tap lowers the master and undo restores", pm,
-    finally_=[K("-shift", gap=0.2), PAD(12, "up"), PAD(20, "up")] + clear_overlays() + [K("pattern", gap=0.4), undo_many(13, gap=0.2), shift_pick("f6"), PAD(0), pad_mode_notes(), RUN("_stop")])
+add("pad_modes", "the pad modes NOTES PIANO TRACKS ISO PATS VU FADERS by F7 (the PADS picker, then its F1..F6) (Shift + F2 is OCT +: the pads stay as they are, QA-PAT-313) and the Shift hold: state pads, the LEDs differ per mode, VU lights while playing, a FADERS tap lowers the master and undo restores", pm,
+    finally_=[K("-shift", gap=0.2), PAD(12, "up"), PAD(20, "up")] + clear_overlays() + [K("pattern", gap=0.4), undo_many(13, gap=0.2), PAD(0), pad_mode_notes(), RUN("_stop")])
 
 # ======================================================================================================================================
 # 4. mute_solo

@@ -164,7 +164,7 @@ App: a module you run from the Modules screen, for example MIDI Monitor or Tuner
 
 Navigator: the list of screens that opens when you press `Song` and `Pattern` together (or `Master` and `Song`). Turn the encoder to a screen and press `F1` (**GO**).
 
-TOOLS: the `F7` key on Pattern. It opens a list of tools, among them EXPORT PATTERN and the apps that edit the project or write files.
+TOOLS: the `F6` key on Pattern. It opens a list of tools, among them EXPORT PATTERN and the apps that edit the project or write files.
 
 Firmware file: the file with the `.ptf` extension that holds a firmware image. The unit's bootloader flashes it from the `Firmware/` folder of the card.
 

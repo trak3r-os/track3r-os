@@ -70,12 +70,13 @@ inline bool pattern_counting_in(const Model& model, const ViewState& view) noexc
 }
 
 // F1..F8 of the pattern screen (product-ux section 4). One table: the key row draws it and the F-key placeholder says it.
-// (OS-PADS-A: FILL and EXPORT moved to Shift + Fx; OS-CFGWIRE: Shift + Fx is pattern.fill, Shift + Copy pattern.export, F6 was INVERT; OS-PTOOLS: F4 is FILL, the dialog (Shift + Fx repeated the last fill until OS-QJUMP took the key for the 3/4 jump: pattern.fill has no key now); F7 is TOOLS (OS-H3A: the list of the tool apps; OS-WAVEXP: EXPORT PATTERN is its first entry); OS-PTOOLS2 S3 (Q1) made F6 the REPEAT of the last parameterised apply (RE FILL, REPEAT after a TOOLS APPLY); OS-F6EVENTS (new Community OS behaviour): F6 is EVENTS, the list opens directly, and RE FILL / REPEAT (tools.repeat) moved to F6 of the verb menu (F7 then F6), whose key row reads the label of the last verb (key_prompt.cpp); INVERT took the menu's pad 9.)
-inline constexpr const char* kPatternSoftKeys[8] = {"PATTERN", "LENGTH", "JUMP", "FILL", "PREVIEW", "EVENTS", "TOOLS", "UNDO"};
-// What the key row shows while Shift is held (OS-PADS-A, OS-PADOCT, OS-PADKEYS): Shift + F1 the PADS picker (OS-UXF-PAT 7: an overlay whose F1..F6 pick the pads' mode, pads_picker_overlay.cpp), F2 / F3 the
-// pads' octave down / up (pads.octave, clamped at 0 and 9), F4 KEY the note-entry root (pads.root) and F5 SCALE its scale (pads.scale), the last two cycling and wrapping; the info line says the root, octave and scale
-// in force and a strip message names what a press chose. Shift + F6, F7 are free and blank, Shift + F8 is redo. The STEP pads have no key: the mode is off until OS-STEPPAD (OS-STEPPADOFF).
-inline constexpr const char* kPatternShiftKeys[8] = {"PADS", "OCT -", "OCT +", "KEY", "SCALE", "-", "-", "REDO"};
+// (OS-PADS-A: FILL and EXPORT moved to Shift + Fx; OS-CFGWIRE: Shift + Fx is pattern.fill, Shift + Copy pattern.export, F6 was INVERT; OS-PTOOLS: F4 is FILL, the dialog (Shift + Fx repeated the last fill until OS-QJUMP took the key for the 3/4 jump: pattern.fill has no key now); F7 is TOOLS (OS-H3A: the list of the tool apps; OS-WAVEXP: EXPORT PATTERN is its first entry); OS-PTOOLS2 S3 (Q1) made F6 the REPEAT of the last parameterised apply (RE FILL, REPEAT after a TOOLS APPLY); OS-F6EVENTS (new Community OS behaviour): F6 is EVENTS, the list opens directly, and RE FILL / REPEAT (tools.repeat) moved to F6 of the verb menu, whose key row reads the label of the last verb (key_prompt.cpp); INVERT took the menu's pad 9. OS-PATFKEYS (new Community OS behaviour, maintainer decision 2026-12-17): F5 is EVENTS, F6 TOOLS (the verb menu, F6 then F6 is RE FILL / REPEAT), F7 PADS (the picker); PREVIEW moved to Shift + F5.)
+inline constexpr const char* kPatternSoftKeys[8] = {"PATTERN", "LENGTH", "JUMP", "FILL", "EVENTS", "TOOLS", "PADS", "UNDO"};
+// What the key row shows while Shift is held (OS-PADS-A, OS-PADOCT, OS-PADKEYS, OS-PATFKEYS): Shift + F1 / F2 the pads' octave down / up (pads.octave, clamped at 0 and 9), F3 KEY the note-entry root (pads.root) and F4 SCALE its
+// scale (pads.scale), the last two cycling and wrapping; the info line says the root, octave and scale in force and a strip message names what a press chose. Shift + F5 PREVIEW (pattern.preview: the step under the cursor sounds
+// while the key is down), Shift + F6 / F7 INS - / INS + the previous / next instrument (pattern.instrument, OS-PATINSNAV), Shift + F8 is redo. The PADS picker (OS-UXF-PAT 7: an overlay whose F1..F6 pick the pads' mode,
+// pads_picker_overlay.cpp) is plain F7. The STEP pads have no key: the mode is off until OS-STEPPAD (OS-STEPPADOFF).
+inline constexpr const char* kPatternShiftKeys[8] = {"OCT -", "OCT +", "KEY", "SCALE", "PREVIEW", "INS -", "INS +", "REDO"};
 
 // The first registered screen: PatternView (pattern_view.h) behind the Screen interface.
 class PatternScreen final : public Screen {

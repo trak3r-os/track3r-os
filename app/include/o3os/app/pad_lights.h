@@ -89,10 +89,10 @@ void patterns_roles(const ViewState& view, const PatternContent& content, bool b
 // pattern the project lacks or past 255 Off.
 void dj_pattern_roles(const Model& model, const ViewState& view, bool blink, PadRole (&roles)[48]) noexcept;
 
-// The LEDs of a fixed PIANO / ISO / ... mode (pad_layer.h): view.padmode.fixed() says which. A note pad (OS-NOTESLED2): a note in the scale (the root too) Front, a note outside the
-// scale Back, a pad with no note Off; no scale or SCALE LOCK: every note pad Front; the pattern jumps Back; the octave pads Front in the direction the octave is shifted from the default (kEntryDefaultOctave), else Back, Off at the end of 0..9. STEP: step_roles. PATS: Back = has content, Front = playing (stopped:
+// The LEDs of a fixed PIANO / ISO / ... mode (pad_layer.h): view.padmode.fixed() says which. A note pad (OS-PADLEDDIM; before it OS-NOTESLED2: HIGH / LOW): a note in the scale Back
+// (dim), the root's pitch class Root (one step brighter, still dim), a note outside the scale or a pad with no note Off; SCALE LOCK: every note pad is a scale pad; the pattern jumps Back; the octave pads Front in the direction the octave is shifted from the default (kEntryDefaultOctave), else Back, Off at the end of 0..9. STEP: step_roles. PATS: Back = has content, Front = playing (stopped:
 // the pattern being edited), blinking Front / Off = queued (`blink`: the phase, blink_on). NOTES (OS-NOTESLED): the board's own notes (view.edit.pads) lit the same way, a note in the scale
-// Front, one outside it Back (the board has no jump or octave pads); with SCALE LOCK the board holds scale notes only, so all its pads are Front. VU: column c is track c, a 4-row bar from the bottom of the track's published peak (the board's
+// Back, the root Root, one outside it Off (the board has no jump or octave pads); with SCALE LOCK the board holds scale notes only. A pad held down is Front whatever its role (the platform). VU: column c is track c, a 4-row bar from the bottom of the track's published peak (the board's
 // MeterState on the DbScale: a quarter of the scale a row), the top lit pad Front; FADERS: the same pads lit to the track's volume (a row is 25 %).
 void mode_roles(const Model& model, const ViewState& view, const PatternContent& content, bool blink, PadRole (&roles)[48]) noexcept;
 

@@ -170,7 +170,7 @@ bool apps_close(ActionContext& ctx, core::ActionArg) noexcept {
   return true;
 }
 
-// Where the exit chord of an app's page goes (OS-H3A): back to Pattern when the app was opened from its F7 TOOLS list (the cursor and the block are the view state's, untouched), to MODULES when it
+// Where the exit chord of an app's page goes (OS-H3A): back to Pattern when the app was opened from its F6 TOOLS list (the cursor and the block are the view state's, untouched), to MODULES when it
 // was opened from there. One level of return. Clears the mark.
 ScreenId app_exit_screen(ViewState& view) noexcept {
   const bool tools = view.modules.from_tools;

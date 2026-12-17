@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-// The items of the Pattern TOOLS menu's APPS page (OS-H3A, ADR 0014 slice H3; docs/specs/OS-H3A.md section 2; the F7 verb menu's APPS > row since OS-PTOOLS2 S3). One place that the page's overlay
+// The items of the Pattern TOOLS menu's APPS page (OS-H3A, ADR 0014 slice H3; docs/specs/OS-H3A.md section 2; the F6 verb menu's APPS > row since OS-PTOOLS2 S3). One place that the page's overlay
 // (screens/verb_menu_overlay.cpp), the action that runs an item (tools_actions.cpp) and the tests ask.
 //
 // OS-TOOLSDEDUP: the page lists only the tool apps, the installed apps whose file asks for edit_project (ModuleUi::scan_tools), sorted by name. They launch with the Pattern's block as their context

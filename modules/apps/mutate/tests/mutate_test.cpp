@@ -314,7 +314,7 @@ TEST_CASE("mutate app: the refusals: not a sample or module instrument, opened f
     NEED(r.start(O3M_MUTATE_HOST_SO));
     r.press(O3M_BTN_F1);
     CHECK(r.api.begins == 0);
-    CHECK(r.shows(r.draw(), "OPEN IT FROM PATTERN F7 TOOLS"));
+    CHECK(r.shows(r.draw(), "OPEN IT FROM PATTERN F6 TOOLS"));
   }
   {
     Rig r(false);

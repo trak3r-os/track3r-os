@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The WAV export's actions (OS-WAVEXP slice A; docs/specs/OS-WAVEXP.md section 5; export_view.h): the File screen's EXPORT page (F1 starts the row in view, the encoder picks the pattern of the PATTERN
-// row), the export of the pattern in view from anywhere (Pattern F7 TOOLS / EXPORT PATTERN, bound by OS-H3A), and the progress overlay's F8 CANCEL.
+// row), the export of the pattern in view from anywhere (Pattern F6 TOOLS / EXPORT PATTERN, bound by OS-H3A), and the progress overlay's F8 CANCEL.
 //
 // The order of a start: the transport is stopped first (the live render stands down for the render, so the sequencer must not be running: OfflineRender refuses
 // "STOP THE TRANSPORT FIRST"). The sequencer follows a stop a block later, so the export is ARMED and the App's pass (App::poll_export) runs it (export.run) as soon as the published position says
@@ -215,7 +215,7 @@ bool file_export(ActionContext& ctx, core::ActionArg) noexcept {
   return begin(ctx, rq, ExportView::stems_row(row) ? ExportView::Stems : ExportView::Mix);
 }
 
-// The pattern in view (the Pattern screen's), once, with its tail: Pattern F7 TOOLS / EXPORT PATTERN.
+// The pattern in view (the Pattern screen's), once, with its tail: Pattern F6 TOOLS / EXPORT PATTERN.
 bool export_pattern(ActionContext& ctx, core::ActionArg) noexcept {
   audio::OfflineRequest rq;
   rq.what = audio::OfflineRequest::What::Pattern;

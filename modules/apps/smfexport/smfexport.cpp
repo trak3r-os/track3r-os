@@ -3,7 +3,7 @@
 // "SMF Export" (OS-H4, new Community OS behaviour, ABI 1.7: capabilities read_project and export_files): the pattern as a Standard MIDI File on the card, in AppExport/smfexport/. It reads the project and
 // writes nothing to it; the file is the OS's own atomic export (a Temp, a read-back, a rename that never replaces): this app only feeds it bytes.
 //
-//   RANGE    opened from Pattern F7 TOOLS with a block: the block's tracks and rows; without a block, or from the MODULES list: every track of the pattern, each over its own length. PATTERN (the
+//   RANGE    opened from Pattern F6 TOOLS with a block: the block's tracks and rows; without a block, or from the MODULES list: every track of the pattern, each over its own length. PATTERN (the
 //            encoder) names the pattern; from TOOLS it starts as the pattern in view.
 //   FILE     PAT<nnn>.mid (PAT<nnn>_SEL.mid for a block); a name that is taken becomes ..._001, the OS's rule. Type 1, 96 PPQ, 24 ticks to a row, tempo and 4/4 in the first track, one track per
 //            track that has a note (smfexport_math.h has the rest: Micro-move, velocity, the channel, what is not exported).
@@ -372,7 +372,7 @@ int init(void* raw, const o3m_host* host) {
   return 0;
 }
 
-// The one declared row, PATTERN (0 = AUTO: the pattern the page opened on, 1..255 a pattern): the OS hands back what the project kept before enter(). Opened from Pattern F7 TOOLS the target is the cursor's
+// The one declared row, PATTERN (0 = AUTO: the pattern the page opened on, 1..255 a pattern): the OS hands back what the project kept before enter(). Opened from Pattern F6 TOOLS the target is the cursor's
 // (a relaunch from TOOLS starts at the cursor), so the kept pattern is the start of a launch from MODULES.
 void set_param(void* raw, uint32_t index, float v) {
   State* s = static_cast<State*>(raw);

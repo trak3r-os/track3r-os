@@ -4,7 +4,7 @@
   "kind": "app",
   "abi": "1.10",
   "capabilities": ["read_project", "edit_project"],
-  "description": "A chord progression into the Pattern's block. Pick a key, a scale and one of eight progressions; CHORD FX writes each chord's root with the Chord FX 14 (a MIDI instrument plays the whole chord), SPREAD puts one chord tone on each track of the block (it sounds on every instrument). F1 APPLY writes one undo unit. Opened from Pattern F7 TOOLS. New Community OS behaviour.",
+  "description": "A chord progression into the Pattern's block. Pick a key, a scale and one of eight progressions; CHORD FX writes each chord's root with the Chord FX 14 (a MIDI instrument plays the whole chord), SPREAD puts one chord tone on each track of the block (it sounds on every instrument). F1 APPLY writes one undo unit. Opened from Pattern F6 TOOLS. New Community OS behaviour.",
   "state_bytes": 256,
   "params": [
     {"name": "Key", "min": 0, "max": 11, "default": 0, "type": "int", "learnable": false},

@@ -424,7 +424,7 @@ typedef struct o3m_keys {
 #define O3M_CAPS_ABI_1_7 (O3M_CAPS_ABI_1_4 | O3M_CAP_EXPORT_FILES)
 #define O3M_CAPS_ABI_1_10 (O3M_CAPS_ABI_1_7 | O3M_CAP_PLAY_NOTES)
 
-/* The launch context: what the app was opened on. An app opened from the MODULES list gets all zeros (flags 0). Pattern F7 TOOLS (ABI 1.5) fills it with the Pattern's selection and sets
+/* The launch context: what the app was opened on. An app opened from the MODULES list gets all zeros (flags 0). Pattern F6 TOOLS (ABI 1.5) fills it with the Pattern's selection and sets
  * O3M_LAUNCH_FROM_TOOLS; the other fields mean something only then (pattern 0 and track 0 are real). Read it with o3m_read_api.launch_ctx.
  *   pattern       the pattern id in view (1..255, the id the read and edit tables take).
  *   track         0-based: the first track of the block, or the cursor's track when there is no block.

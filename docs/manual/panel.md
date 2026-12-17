@@ -33,9 +33,9 @@ Each soft key does what its label says on the screen in view. These are examples
 | `F2` | opens the LENGTH chooser | shows the ROUTING page | - |
 | `F3` | opens the JUMP chooser | shows the MST FX page | - |
 | `F4` | **FILL**: opens the Fill dialog | shows the STEMS page | QA-PAT-086 |
-| `F5` | **PREVIEW** | **CUE LVL**: goes to the cue level | - |
-| `F6` | **EVENTS** (the event list; **RE FILL** / **REPEAT**, the last fill or TOOLS apply again, is `F6` of the `F7` verb menu) | - | QA-PAT-435, QA-PAT-470 |
-| `F7` | **TOOLS**: opens the verb menu (pads 1-16 pick a verb); held + a pad runs the verb directly | **MUTE**: mutes the track under the cursor | QA-PAT-436, QA-PAT-456 |
+| `F5` | **EVENTS** (the event list) | **CUE LVL**: goes to the cue level | QA-PAT-470 |
+| `F6` | **TOOLS**: opens the verb menu (pads 1-16 pick a verb; **RE FILL** / **REPEAT**, the last fill or TOOLS apply again, is the menu's own `F6`); held + a pad runs the verb directly | - | QA-PAT-435, QA-PAT-436, QA-PAT-456 |
+| `F7` | **PADS**: opens the pad-mode picker | **MUTE**: mutes the track under the cursor | QA-PAT-314 |
 | `F8` | **UNDO** (`Shift` + `F8` is **REDO**) | **SOLO**: solos the track under the cursor | QA-PAT-089 |
 
 If a `Shift` + soft key has no label, it does nothing. It never acts as the plain key. <!-- QA-GLB-013 -->
@@ -182,7 +182,7 @@ Most screen buttons act when you press them. `Pattern`, `Song`, `Master` and `In
 
 The buttons have no lights. The screen shows the state instead, for example the mode chip and the red **REC** badge on Pattern. <!-- QA-PAT-001 -->
 
-Some keys act on a tap and some only while you hold them. On Pattern, `F1` opens the pattern picker on a tap and while you hold it. On Pattern, `F7` held with a pad runs that verb without opening the menu, so a tap of `F7` opens the menu. On Pattern, `F1`, `F2` and `F3` toggle a chooser with a tap. On Song, `F7` selects the tempo field, and a second tap taps the tempo. On the Mixer, `F1` on the MIXER page changes nothing. <!-- QA-MIX-032, QA-PAT-456 -->
+Some keys act on a tap and some only while you hold them. On Pattern, `F1` opens the pattern picker on a tap and while you hold it. On Pattern, `F6` held with a pad runs that verb without opening the menu, so a tap of `F6` opens the menu. On Pattern, `F1`, `F2` and `F3` toggle a chooser with a tap. On Song, `F7` selects the tempo field, and a second tap taps the tempo. On the Mixer, `F1` on the MIXER page changes nothing. <!-- QA-MIX-032, QA-PAT-456 -->
 
 While a dialog or a list is open, it owns the key row: the row shows only the dialog's own keys, every other key is blank and does nothing, and `Shift` does not change the row. `F8` goes back. On the on-screen keyboard, `F1` keeps the text and `F8` cancels. Learn shows **BACK** on `F8` alone until it has a target or a binding, and **FOLLOW** on `F5` when the target is a bound instrument parameter (see "Learn a MIDI control" above). Fill shows **FILL** on `F1` and **BACK** on `F8`, and a running WAV export shows **CANCEL** on `F8`. The Navigator reads **GO** on `F1` and **BACK** on `F8`, and the same with `Shift` held. The screen buttons do nothing until the dialog closes. New in track3r-os. On Song, a question on the strip asks **ALL** (`F1`) or **UNIQUE** (`F2`), and any other key withdraws it. On Config, **APPLY** and **DEFAULTS** ask for a second press within a short time. <!-- QA-GLB-118, QA-GLB-119, QA-INS-050 -->
 
@@ -201,9 +201,11 @@ On Pattern, STEP lets you enter notes at the cursor while the pattern plays. LIV
 | Pads | What they do on Pattern | Ref |
 |---|---|---|
 | the 48 pads, mode NOTES (the default) | preview the sound in WATCH; write a note at the cursor in STEP | QA-PAT-006 |
-| `Shift` + `F1` | PADS: open the list of pad modes. In the list `F1` NOTES, `F2` PIANO, `F3` ISO, `F4` TRACKS, `F5` PATS, `F6` VU, `F8` BACK | QA-PAT-314, QA-PAT-529 |
-| `Shift` + `F2` / `F3` | OCT - / OCT +: the lowest C of the pads goes down or up one octave and stops at C0 and C9. The octave is saved with the project. New Community OS behaviour. | QA-PAT-313 |
-| `Shift` + `F4` / `F5` | KEY / SCALE: the root goes up a semitone (B back to C), the scale to the next of the 39 (the last back to the first). The strip names what you chose. New Community OS behaviour. | QA-PAT-551, QA-PAT-552 |
+| `F7` | PADS: open the list of pad modes. In the list `F1` NOTES, `F2` PIANO, `F3` ISO, `F4` TRACKS, `F5` PATS, `F6` VU, `F8` BACK | QA-PAT-314, QA-PAT-529 |
+| `Shift` + `F1` / `F2` | OCT - / OCT +: the lowest C of the pads goes down or up one octave and stops at C0 and C9. The octave is saved with the project. New Community OS behaviour. | QA-PAT-313 |
+| `Shift` + `F3` / `F4` | KEY / SCALE: the root goes up a semitone (B back to C), the scale to the next of the 39 (the last back to the first). The strip names what you chose. New Community OS behaviour. | QA-PAT-551, QA-PAT-552 |
+| `Shift` + `F5` | PREVIEW: sounds the note under the cursor while `F5` is held. | QA-PAT-555 |
+| `Shift` + `F6` / `F7` | INS - / INS +: the previous or next instrument, one slot at a time, stopping at 1 and 64. It is the instrument the pads and the note entry play. New Community OS behaviour. | QA-PAT-554 |
 | `Shift` + `F8` | redoes | QA-PAT-314 |
 | `Shift` held alone | the pads show the TRACKS layer while you hold it: each column is a track, with rows for track, mute, mute mode and solo. New Community OS behaviour. | - |
 

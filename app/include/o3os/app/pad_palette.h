@@ -7,7 +7,8 @@
 // available).
 //
 //   Front  the theme's Accent token (the one hot colour: the cursor), its luminance spread over [kFrontMin, kFrontMax];
-//   Back   the theme's Sel token (the selection), its luminance spread over [kBackMin, kBackMax].
+//   Back   the theme's Sel token (the selection), its luminance spread over [kBackMin, kBackMax];
+//   Root   (OS-PADLEDDIM) halfway between Back and kPadFrontMin: one step above Back, still dim, always below Front (the root note of the note pads; a pressed pad stays Front).
 //
 // No colour literal: the tokens are the theme's. The bounds are this OS's: nothing is brighter than 255, the brightest level the
 // board's driver accepts, and the back layer never exceeds kPadBackMax (132), so a theme with a bright selection cannot light a whole grid at the front level. Back is always
@@ -19,7 +20,7 @@
 
 namespace o3os::app {
 
-enum class PadRole : std::uint8_t { Off, Back, Front };
+enum class PadRole : std::uint8_t { Off, Back, Front, Root };
 
 inline constexpr std::uint8_t kPadFrontMin = 160;
 inline constexpr std::uint8_t kPadFrontMax = 255;
@@ -42,6 +43,8 @@ constexpr std::uint8_t pad_level(const ui::Theme& theme, PadRole role) noexcept 
       return spread(token_luma(theme.rgb(ui::Color::Accent)), kPadFrontMin, kPadFrontMax);
     case PadRole::Back:
       return spread(token_luma(theme.rgb(ui::Color::Sel)), kPadBackMin, kPadBackMax);
+    case PadRole::Root:
+      return static_cast<std::uint8_t>((spread(token_luma(theme.rgb(ui::Color::Sel)), kPadBackMin, kPadBackMax) + kPadFrontMin) / 2u);
     case PadRole::Off:
       break;
   }

@@ -45,7 +45,7 @@ constexpr Frame make_frame(const ui::Theme& theme, int rows) noexcept {
 
 inline constexpr int kFrameRows = 16;  // rows of the pane on the 800 x 480 panel
 
-// OS-PTOOLS2 S3p (docs/specs/OS-PTOOLS2.md 3.1 point 3, mock-ups A and B): the right-hand panel the F7 verb menu and the Pattern TOOLS dialog
+// OS-PTOOLS2 S3p (docs/specs/OS-PTOOLS2.md 3.1 point 3, mock-ups A and B): the right-hand panel the F6 verb menu and the Pattern TOOLS dialog
 // render in — x 500..800, the full height of the header and the data pane, docked to the right edge. The strip, the info line and the key row
 // stay full width, and the grid is drawn in the 500 px left of it while the panel is up (PatternScreen::render passes the width to
 // PatternView::draw), so three tracks stay visible at the 5-track zoom and the block and the cursor stay in view.

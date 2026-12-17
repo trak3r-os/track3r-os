@@ -1148,6 +1148,10 @@ class VoicePool {
   // For a granular voice: live_span()'s bits 0..23 are the grain's start (gstart), live_slen()'s bits 0..15 its far loop point from there (gl2, at most 65535), bit 16 the pending flag (a position or
   // length is queued for the grain's next wrap). live_span(): bit 31 the voice is sounding (live_slen() has no bit 31); both words: bits 24..30 the descriptor slot + 1 (the reader checks both: the two words are separate relaxed stores). 0: no live voice of these kinds is sounding (a plain sampler voice
   // publishes no span: its playhead is live_position()'s). The Wave / Params screens draw the LIVE interval from these.
+  // OS-LIVESLICE: a voice of a slice descriptor (beat_slice with a slice table) publishes the slice it plays: live_span()'s bits 0..7 are the slice index (0-based, < slice_count), live_slen()'s bits 0..7 the
+  // table's slice_count and bit 17 (kLiveSlice) marks the pair as a slice's (a wavetable or granular pair never sets it; bits 24..30 and live_span()'s bit 31 are as above). Derived in publish_live_span from
+  // the voice's data pointer (cold, no per-sample work). A followed pattern voice needs follow_position(slot, true), as for a wavetable or granular one.
+  static constexpr std::uint32_t kLiveSlice = 1u << 17;
   std::uint32_t live_span() const noexcept { return live_span_.load(std::memory_order_relaxed); }
   std::uint32_t live_slen() const noexcept { return live_slen_.load(std::memory_order_relaxed); }
 

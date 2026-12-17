@@ -3485,10 +3485,10 @@ int probe_selftest(const Options& base) {
 
 }  // namespace
 
-// B2's proof: a fault planted in the state (the Pattern cursor on an FX column, a state a walk reaches first at step 265 of seed 2) is found by the walk, shrunk to a few commands, written as a scenario, and that
+// B2's proof: a fault planted in the state (the Pattern cursor on an FX column, a state a walk reaches first at step 254 of seed 68; the F-key remap moved the walk, and 68 is a seed that plants late (scan of seeds 1..160 after OS-PATFKEYS: 35 plant at all, 5 at step 240 or later)) is found by the walk, shrunk to a few commands, written as a scenario, and that
 // scenario fails under the real `o3sim` with the message the harness gave. Every single command of the result is needed (1-minimal).
 constexpr const char* kPlantHold = "col=~^[^F]";
-constexpr std::uint64_t kPlantSeed = 2;
+constexpr std::uint64_t kPlantSeed = 68;
 
 int shrink_selftest(const Options& base) {
   int bad = 0;

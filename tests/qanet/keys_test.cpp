@@ -1057,7 +1057,7 @@ TEST_CASE("qanet keys self-test: the walk excuses a key by its sibling, flags ev
   // (A planted press runs the control: the same time, the same Shift, and no key. A timer must not be taken for the key's doing.)
   walk_state(pattern, card.dir.path(), [](sim::Simulator& s, const Probe& p) { quiet(s, p); }, none);
   CHECK(none.setup_errors.empty());
-  CHECK(names(none).count("Shift+F1 (pads.picker 0)") == 1u);  // (OS-UXF-PAT 7: Shift + F1 opens the picker; the modes are picked inside it)
+  CHECK(names(none).count("F7 (pads.picker 0)") == 1u);  // (OS-UXF-PAT 7: F7 opens the picker (OS-PATFKEYS); the modes are picked inside it)
   // It acts: the finding goes away.
   Report one;
   walk_state(pattern, card.dir.path(), [](sim::Simulator& s, const Probe& p) {
@@ -1066,8 +1066,8 @@ TEST_CASE("qanet keys self-test: the walk excuses a key by its sibling, flags ev
       s.action(core::action_id("pads.picker"), 0);
     }
   }, one);
-  CHECK(names(one).count("Shift+F1 (pads.picker 0)") == 0u);
-  CHECK(names(one).count("F6 (events.open 0)") == 1u);  // a key with no sibling is still silent (OS-F6EVENTS: Pattern F6 EVENTS; it was tools.repeat)
+  CHECK(names(one).count("F7 (pads.picker 0)") == 0u);
+  CHECK(names(one).count("F5 (events.open 0)") == 1u);  // a key with no sibling is still silent (OS-F6EVENTS: Pattern F6 EVENTS then, F5 since OS-PATFKEYS; it was tools.repeat)
   // An action whose argument names a function is no peer of the others: LATCH acts and RESET, which has nothing to turn off, is still silent.
   KeyState perform;
   perform.name = "Perform";

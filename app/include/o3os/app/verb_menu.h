@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-// The F7 verb menu of the Pattern screen (OS-PTOOLS2 S3, docs/specs/OS-PTOOLS2.md section 3.2 and mock-up A): two columns of eight rows, pads 1-16 pick a verb
+// The F6 verb menu of the Pattern screen (OS-PTOOLS2 S3, docs/specs/OS-PTOOLS2.md section 3.2 and mock-up A): two columns of eight rows, pads 1-16 pick a verb
 // directly (pad n = entry n-1: the left column is pads 1-8, the right one pads 9-16, row by row), BACK closes. One constexpr table that the overlay
 // (screens/verb_menu_overlay.cpp), the actions that run a verb (verb_actions.cpp) and the tests ask, so a new verb is one row here.
 //

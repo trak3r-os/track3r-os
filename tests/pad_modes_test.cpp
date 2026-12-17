@@ -104,19 +104,21 @@ struct Rig {
   }
   // OS-STEPPADOFF: Shift + F5 no longer picks STEP (the mode is kept, with no key until OS-STEPPAD); the tests of its code pick it through the action.
   void steps_on() { (void)app->invoke(core::action_id("pads.mode"), static_cast<core::ActionArg>(app::PadMode::Steps)); }
-  // OS-UXF-PAT 7, OS-PADKEYS: the pads' modes are the PADS picker's (Shift + F1, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); the old Shift + F2..F7 of a test still name the mode, so this opens the
-  // picker and presses the key that is one lower. The other Shift keys are what they say (oct_down / oct_up are Shift + F2 / F3).
+  // OS-UXF-PAT 7, OS-PADKEYS, OS-PATFKEYS: the pads' modes are the PADS picker's (plain F7, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); the old Shift + F2..F7 of a test still name the mode, so this opens the
+  // picker and presses the key that is one lower. The other Shift keys are what they say (oct_down / oct_up are Shift + F1 / F2).
   void shift_tap(Button b) {
     const unsigned n = static_cast<unsigned>(b);
     const bool mode = n >= static_cast<unsigned>(Button::F2) && n <= static_cast<unsigned>(Button::F7);
+    if (mode) {
+      tap(Button::F7);
+      tap(static_cast<Button>(n - 1u));
+      return;
+    }
     press(Button::Shift);
     pass(1);
-    tap(mode ? Button::F1 : b);
+    tap(b);
     release(Button::Shift);
     pass(1);
-    if (mode) {
-      tap(static_cast<Button>(n - 1u));
-    }
   }
   void shift_key(Button b) {  // a Shift row key as it is, no picker
     press(Button::Shift);
@@ -125,10 +127,10 @@ struct Rig {
     release(Button::Shift);
     pass(1);
   }
-  void oct_down() { shift_key(Button::F2); }
-  void oct_up() { shift_key(Button::F3); }
-  void key_next() { shift_key(Button::F4); }
-  void scale_next() { shift_key(Button::F5); }
+  void oct_down() { shift_key(Button::F1); }
+  void oct_up() { shift_key(Button::F2); }
+  void key_next() { shift_key(Button::F3); }
+  void scale_next() { shift_key(Button::F4); }
   // The note-entry settings through the panel (held Note, then its pads): root 0..11, a scale pad of row 2 (0..11), lock 0 / 1.
   void set_entry(unsigned root, unsigned scale, unsigned lock) {
     hold_open(Button::Note);
@@ -151,7 +153,7 @@ TEST_CASE("pad lights: the Instr popup lights the instruments with content Back,
   rig.instrument(5, model::InstrumentKind::Sample);
   PadRole roles[48];
   NEED(rig.lights(roles));  // no popup, Browse: the NOTES board's lights (OS-NOTESLED), not the popup's
-  CHECK(roles[36] == PadRole::Front);
+  CHECK(roles[36] == PadRole::Root);  // (C, the default root: OS-PADLEDDIM)
   rig.hold_open(Button::Instr);
   NEED(rig.state().overlay == app::OverlayId::StepPopup);
   CHECK(rig.state().instrument == 1);
@@ -172,7 +174,7 @@ TEST_CASE("pad lights: the Instr popup lights the instruments with content Back,
   CHECK(roles[2] == PadRole::Back);
   rig.let_go(Button::Instr);
   NEED(rig.lights(roles));  // the NOTES board again
-  CHECK(roles[36] == PadRole::Front);
+  CHECK(roles[36] == PadRole::Root);
 }
 
 TEST_CASE("pad lights: the Fx popup lights the current FX") {
@@ -294,10 +296,10 @@ TEST_CASE("pad modes in the App: Shift + F1..F3 choose, the picker is on the key
   CHECK(rig.state().padmode.effective() == app::PadMode::Piano);
   // pattern.fill (OS-CFGWIRE; no key since OS-QJUMP, Shift + Fx is the 3/4 jump) is an edit: outside Edit it says so (and where EXPORT, the key's other half, will come from)
   (void)rig.app->invoke(core::action_id("pattern.fill"));
-  CHECK(std::string(rig.app->message()) == "FILL: TURN EDIT ON (EXPORT: F7 APPS >)");
-  // the plain F7 is the verb menu (OS-PTOOLS2 S3), whose APPS > row is the TOOLS list (OS-H3A): with a document it lists EXPORT PATTERN even with no module system (OS-WAVEXP); F8 closes it
+  CHECK(std::string(rig.app->message()) == "FILL: TURN EDIT ON (EXPORT: F6 APPS >)");
+  // the plain F6 is the verb menu (OS-PTOOLS2 S3, OS-PATFKEYS), whose APPS > row is the TOOLS list (OS-H3A): with a document it lists EXPORT PATTERN even with no module system (OS-WAVEXP); F8 closes it
   rig.pass(3000);
-  tap(Button::F7);
+  tap(Button::F6);
   rig.tap_pad(15);  // APPS > (pad 16)
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   tap(Button::F8);
@@ -523,8 +525,8 @@ TEST_CASE("TRACKS pads: the LEDs of each row (Front = yours, Back = silenced by 
   }
   rig.release(Button::Shift);
   rig.pass(1);
-  NEED(rig.lights(roles));  // NOTES again: its own lights (OS-NOTESLED2: a note in the scale Front; no scale, every note)
-  CHECK(roles[36] == PadRole::Front);
+  NEED(rig.lights(roles));  // NOTES again: its own lights (OS-PADLEDDIM: the root Root, a note in the scale Back, the others Off)
+  CHECK(roles[36] == PadRole::Root);
 }
 
 TEST_CASE("TRACKS pads: the track flash lights for a moment per note counter change, nothing at start-up, nothing without a sink") {
@@ -916,13 +918,13 @@ TEST_CASE("VibHold: two pads, on while any is down, a release of a pad not held 
   CHECK_FALSE(h.clear());
 }
 
-TEST_CASE("PIANO: the LEDs light the existing keys by scale (in the scale Front, outside Back, the root like the rest), no key Off, the jump and octave pads as before (OS-NOTESLED2)") {
+TEST_CASE("PIANO: the LEDs light the existing keys by scale (in the scale Back, the root Root, outside it Off), the jump and octave pads as before (OS-PADLEDDIM)") {
   Rig rig;
   rig.shift_tap(Button::F3);
   PadRole roles[48];
   NEED(rig.lights(roles));
-  CHECK(roles[37] == PadRole::Front);  // C
-  CHECK(roles[38] == PadRole::Front);  // D: Chromatic has every note in the scale
+  CHECK(roles[37] == PadRole::Root);   // C, the default root
+  CHECK(roles[38] == PadRole::Back);   // D: Chromatic has every note in the scale
   CHECK(roles[0] == PadRole::Back);    // the navigation column
   CHECK(roles[4] == PadRole::Off);     // no key there
   CHECK(roles[21] == PadRole::Back);   // (row 2 col 10: a bend pad, OS-PIANOBEND)
@@ -930,18 +932,18 @@ TEST_CASE("PIANO: the LEDs light the existing keys by scale (in the scale Front,
   CHECK(roles[11] == PadRole::Back);   // octave up
   rig.set_entry(2, 1, 0);  // D major
   NEED(rig.lights(roles));
-  CHECK(roles[38] == PadRole::Front);  // D (the root: no marker of its own)
-  CHECK(roles[39] == PadRole::Front);  // E
-  CHECK(roles[40] == PadRole::Back);   // F is not in D major
-  CHECK(roles[26] == PadRole::Front);  // C#, the 7th of D major
+  CHECK(roles[38] == PadRole::Root);   // D, the root
+  CHECK(roles[39] == PadRole::Back);   // E
+  CHECK(roles[40] == PadRole::Off);    // F is not in D major
+  CHECK(roles[26] == PadRole::Back);   // C#, the 7th of D major
   CHECK(roles[0] == PadRole::Back);    // the jump and octave pads do not follow the scale
   CHECK(roles[11] == PadRole::Back);
   CHECK(roles[4] == PadRole::Off);
-  rig.set_entry(2, 1, 1);  // SCALE LOCK on: a key plays the locked note, so every key is lit Front (F plays E or F#)
+  rig.set_entry(2, 1, 1);  // SCALE LOCK on: a key plays the locked note, so every key is lit (F plays E or F#)
   NEED(rig.lights(roles));
-  CHECK(roles[38] == PadRole::Front);
-  CHECK(roles[40] == PadRole::Front);
-  CHECK(roles[26] == PadRole::Front);
+  CHECK(roles[38] == PadRole::Root);
+  CHECK(roles[40] == PadRole::Back);
+  CHECK(roles[26] == PadRole::Back);
   CHECK(roles[0] == PadRole::Back);   // the jump pad is unchanged
   CHECK(roles[4] == PadRole::Off);    // no key there
 }
@@ -976,32 +978,39 @@ TEST_CASE("PIANO: the octave pads light HIGH in the direction the octave is shif
   }
 }
 
-// OS-NOTESLED / OS-NOTESLED2: the NOTES board lit as PIANO and ISO light theirs; what a pad plays is not touched.
-TEST_CASE("NOTES: the LEDs light by scale, a note in the scale Front (the root too), one outside Back, and with SCALE LOCK or no scale every pad Front (OS-NOTESLED2)") {
+// OS-NOTESLED / OS-PADLEDDIM: the NOTES board lit as PIANO and ISO light theirs; what a pad plays is not touched.
+TEST_CASE("NOTES: the LEDs light by scale, a note in the scale Back (dim), the root Root (a step above), one outside Off, and with SCALE LOCK or no scale every pad lit (OS-PADLEDDIM)") {
   Rig rig;
   PadRole roles[48];
   NEED(rig.state().padmode.fixed() == app::PadMode::Notes);
   rig.set_entry(0, 0, 0);   // Chromatic (a new project starts in C major, OS-DEFSCALE): every note is in the scale
   NEED(rig.lights(roles));
-  for (const PadRole r : roles) {
-    CHECK(r == PadRole::Front);
+  for (unsigned pad = 0; pad < 48u; ++pad) {
+    CHECK(roles[pad] == (rig.state().edit.pads.note(pad) % 12u == 0u ? PadRole::Root : PadRole::Back));  // the C pads are the root
   }
   rig.set_entry(2, 1, 0);  // D major, lock off: the board keeps its chromatic notes
   NEED(rig.lights(roles));
-  unsigned back = 0;
+  unsigned off = 0;
+  unsigned root = 0;
   for (unsigned pad = 0; pad < 48u; ++pad) {
     const unsigned n = rig.state().edit.pads.note(pad);
     const unsigned pc = n % 12u;
     const bool in_scale = pc == 2u || pc == 4u || pc == 6u || pc == 7u || pc == 9u || pc == 11u || pc == 1u;  // D E F# G A B C#
-    CHECK(roles[pad] == (in_scale ? PadRole::Front : PadRole::Back));
-    back += roles[pad] == PadRole::Back ? 1u : 0u;
+    CHECK(roles[pad] == (!in_scale ? PadRole::Off : (pc == 2u ? PadRole::Root : PadRole::Back)));
+    off += roles[pad] == PadRole::Off ? 1u : 0u;
+    root += roles[pad] == PadRole::Root ? 1u : 0u;
   }
-  CHECK(back > 0u);  // F, G#, A#, D#, C are on the chromatic board and not in the scale
-  CHECK(roles[36 + 2] == PadRole::Front);  // D, the root: lit like the other scale notes
+  CHECK(off > 0u);   // F, G#, A#, D#, C are on the chromatic board and not in the scale: dark
+  CHECK(root > 0u);  // D
+  CHECK(roles[36] == PadRole::Root);      // D, the root (the board starts at the root)
+  CHECK(roles[36 + 1] == PadRole::Off);   // D#
+  CHECK(roles[36 + 2] == PadRole::Back);  // E
+  CHECK(roles[36 + 4] == PadRole::Back);  // F#
   rig.set_entry(2, 1, 1);  // SCALE LOCK on: the board holds the scale's notes only
   NEED(rig.lights(roles));
   for (unsigned pad = 0; pad < 48u; ++pad) {
-    CHECK(roles[pad] == PadRole::Front);  // every note of the board is in the scale
+    CHECK(roles[pad] != PadRole::Off);  // every note of the board is in the scale
+    CHECK((roles[pad] == PadRole::Root) == (rig.state().edit.pads.note(pad) % 12u == 2u));
   }
   // PIANO keeps its own lights and leaving it for NOTES brings these back.
   rig.shift_tap(Button::F3);
@@ -1009,7 +1018,8 @@ TEST_CASE("NOTES: the LEDs light by scale, a note in the scale Front (the root t
   CHECK(roles[0] == PadRole::Back);  // PIANO's navigation column
   rig.shift_tap(Button::F2);
   NEED(rig.lights(roles));
-  CHECK(roles[0] == PadRole::Front);
+  CHECK(roles[0] != PadRole::Off);
+  CHECK(roles[0] != PadRole::Front);  // (a scale note: no pad is Front until it is pressed)
 }
 
 // ---- OS-PADS-B: ISOMORPHIC ----------------------------------------------------------------------------------------------------------------------
@@ -1034,18 +1044,19 @@ TEST_CASE("ISO: a column is a semitone and a row up is a fourth; Shift + F4 keep
   PadRole roles[48];
   rig.set_entry(0, 0, 0);              // Chromatic (a new project starts in C major, OS-DEFSCALE)
   NEED(rig.lights(roles));
-  CHECK(roles[36] == PadRole::Front);  // C-3
-  CHECK(roles[31] == PadRole::Front);  // C-4: 12 above, 7 columns right and a row up (7 + 5)
-  CHECK(roles[37] == PadRole::Front);  // Chromatic: every note is in the scale (OS-NOTESLED2: Front by scale, no root marker)
+  CHECK(roles[36] == PadRole::Root);   // C-3, the root
+  CHECK(roles[31] == PadRole::Root);   // C-4: 12 above, 7 columns right and a row up (7 + 5)
+  CHECK(roles[37] == PadRole::Back);   // Chromatic: every note is in the scale (OS-PADLEDDIM: dim)
   rig.set_entry(0, 1, 0);              // C major
   NEED(rig.lights(roles));
-  CHECK(roles[36] == PadRole::Front);  // C, the root: like the other scale notes
-  CHECK(roles[37] == PadRole::Back);   // C# is outside the scale
-  CHECK(roles[38] == PadRole::Front);  // D
-  rig.set_entry(2, 1, 1);              // D major with SCALE LOCK: the pads play the locked notes, so every pad is Front
+  CHECK(roles[36] == PadRole::Root);   // C, the root
+  CHECK(roles[37] == PadRole::Off);    // C# is outside the scale
+  CHECK(roles[38] == PadRole::Back);   // D
+  rig.set_entry(2, 1, 1);              // D major with SCALE LOCK: the pads play the locked notes, so every pad is lit
   NEED(rig.lights(roles));
   for (unsigned pad = 0; pad < 48u; ++pad) {
-    CHECK_MESSAGE(roles[pad] == PadRole::Front, "pad " << pad);
+    CHECK_MESSAGE(roles[pad] != PadRole::Off, "pad " << pad);
+    CHECK_MESSAGE(roles[pad] != PadRole::Front, "pad " << pad);
   }
 }
 
@@ -1298,41 +1309,33 @@ TEST_CASE("STEP has no key: the PADS picker's F1..F6 pick the other modes (OS-ST
   }
 }
 
-TEST_CASE("PADS picker: Shift + F1 opens it over Pattern and changes nothing; F8 closes it with the mode kept; F7 is no key of it; a pick closes it (OS-UXF-PAT 7, OS-PADKEYS)") {
+TEST_CASE("PADS picker: F7 opens it over Pattern and changes nothing; F8 closes it with the mode kept; F7 is no key of it; a pick closes it (OS-UXF-PAT 7, OS-PATFKEYS)") {
   Rig rig;
   rig.shift_tap(Button::F4);  // ISO (through the picker)
   NEED(rig.state().padmode.fixed() == app::PadMode::Iso);
-  rig.press(Button::Shift);
-  rig.pass(1);
-  rig.tap(Button::F1);
-  rig.release(Button::Shift);
-  rig.pass(1);
+  rig.tap(Button::F7);
   CHECK(rig.state().overlay == app::OverlayId::PadsPicker);
   CHECK(rig.state().padmode.fixed() == app::PadMode::Iso);
   rig.tap(Button::F8);  // BACK
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.state().padmode.fixed() == app::PadMode::Iso);
   // F7 is not a key of the picker: it stays open and the mode is unchanged
-  rig.press(Button::Shift);
-  rig.pass(1);
-  rig.tap(Button::F1);
-  rig.release(Button::Shift);
-  rig.pass(1);
+  rig.tap(Button::F7);
   rig.tap(Button::F7);
   CHECK(rig.state().overlay == app::OverlayId::PadsPicker);
   CHECK(rig.state().padmode.fixed() == app::PadMode::Iso);
   rig.tap(Button::F6);  // VU
   CHECK(rig.state().padmode.fixed() == app::PadMode::Vu);
   CHECK(rig.state().overlay == app::OverlayId::None);
-  // the Shift row of Pattern (OS-PADKEYS): PADS, OCT -, OCT +, KEY, SCALE, two blanks, REDO
-  const char* const want[8] = {"PADS", "OCT -", "OCT +", "KEY", "SCALE", "-", "-", "REDO"};
+  // the Shift row of Pattern (OS-PADKEYS, OS-PATINSNAV, OS-PATFKEYS): OCT -, OCT +, KEY, SCALE, PREVIEW, INS -, INS +, REDO
+  const char* const want[8] = {"OCT -", "OCT +", "KEY", "SCALE", "PREVIEW", "INS -", "INS +", "REDO"};
   for (unsigned n = 0; n < 8; ++n) {
     CHECK(std::strcmp(app::kPatternShiftKeys[n], want[n]) == 0);
     CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[n], want[n]) == 0);
   }
 }
 
-TEST_CASE("OCTAVE: Shift + F3 / F2 move the pads' base C up / down one and clamp at 9 and 0 with no wrap, the strip says it, the mode stays (OS-PADKEYS, OS-PADOCT)") {
+TEST_CASE("OCTAVE: Shift + F2 / F1 move the pads' base C up / down one and clamp at 9 and 0 with no wrap, the strip says it, the mode stays (OS-PADKEYS, OS-PADOCT, OS-PATFKEYS)") {
   Rig rig;
   CHECK(rig.state().edit.entry.octave == 3);
   rig.oct_up();
@@ -1382,7 +1385,7 @@ TEST_CASE("OCTAVE: it moves the PIANO and ISO pads too, and the octave keys of P
   CHECK(rig.state().edit.entry.octave == 2);
 }
 
-TEST_CASE("KEY: Shift + F4 steps the note-entry root up a semitone and B wraps to C, the NOTES board follows, the strip names it, no undo unit (OS-PADKEYS)") {
+TEST_CASE("KEY: Shift + F3 steps the note-entry root up a semitone and B wraps to C, the NOTES board follows, the strip names it, no undo unit (OS-PADKEYS)") {
   Rig rig;
   CHECK(rig.state().edit.entry.root == 0);
   rig.key_next();
@@ -1401,7 +1404,7 @@ TEST_CASE("KEY: Shift + F4 steps the note-entry root up a semitone and B wraps t
   CHECK(rig.depth() == 0u);
 }
 
-TEST_CASE("SCALE: Shift + F5 steps the note-entry scale through the 39 in the official order and the last wraps to the first, the strip names it (OS-PADKEYS)") {
+TEST_CASE("SCALE: Shift + F4 steps the note-entry scale through the 39 in the official order and the last wraps to the first, the strip names it (OS-PADKEYS)") {
   Rig rig;
   const unsigned start = rig.state().edit.entry.scale;
   CHECK(start == model::kNoteNewProjectScale);
@@ -1453,4 +1456,48 @@ TEST_CASE("KEY / SCALE / OCT keys and the held-Note panel edit the same NoteEntr
   rig.let_go(Button::Note);
   // and the other way: the keys' state is what the board lays out from
   CHECK(rig.state().edit.pads.note(36) == 6 * 12 + 6);
+}
+
+TEST_CASE("INSTRUMENT: Shift + F7 / F6 step the current instrument on / back one, clamp at 64 and 1 with no wrap, the strip says it, no undo unit (OS-PATINSNAV)") {
+  Rig rig;
+  CHECK(rig.state().instrument == 1);
+  rig.shift_key(Button::F7);
+  CHECK(rig.state().instrument == 2);
+  CHECK(std::strcmp(rig.state().notify.last_text(), "INSTRUMENT 02") == 0);
+  rig.shift_key(Button::F7);
+  rig.shift_key(Button::F6);
+  CHECK(rig.state().instrument == 2);
+  rig.shift_key(Button::F6);
+  rig.shift_key(Button::F6);  // the limit: 1 stays 1, no wrap to 64
+  CHECK(rig.state().instrument == 1);
+  CHECK(std::strcmp(rig.state().notify.last_text(), "INSTRUMENT 01") == 0);
+  for (unsigned n = 0; n < 70; ++n) {
+    rig.shift_key(Button::F7);
+  }
+  CHECK(rig.state().instrument == static_cast<int>(model::kMaxInstruments));  // clamped: no wrap to 1
+  CHECK(std::strcmp(rig.state().notify.last_text(), "INSTRUMENT 64") == 0);
+  rig.shift_key(Button::F6);
+  CHECK(rig.state().instrument == 63);
+  CHECK(rig.state().screen == app::ScreenId::Pattern);
+  CHECK(rig.depth() == 0u);  // the view's choice, no document edit
+}
+
+TEST_CASE("INSTRUMENT: F6 alone still opens the verb menu and a hold of F6 does not step the instrument; Shift + F7 does not open the PADS picker (OS-PATINSNAV, OS-PATFKEYS)") {
+  Rig rig;
+  rig.tap(Button::F6);
+  CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
+  CHECK(rig.state().instrument == 1);
+  rig.tap(Button::F8);  // BACK
+  CHECK(rig.state().overlay == app::OverlayId::None);
+  rig.hold_open(Button::F6);  // verb.hold
+  rig.let_go(Button::F6);
+  CHECK(rig.state().instrument == 1);
+  rig.shift_key(Button::F7);
+  CHECK(rig.state().instrument == 2);
+  CHECK(rig.state().overlay == app::OverlayId::None);
+  rig.tap(Button::F5);  // F5 alone is the EVENTS list, the instrument stays
+  CHECK(rig.state().instrument == 2);
+  // the Shift row names the keys
+  CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[5], "INS -") == 0);
+  CHECK(std::strcmp(app::kPatternScreen.shift_row(rig.state())[6], "INS +") == 0);
 }

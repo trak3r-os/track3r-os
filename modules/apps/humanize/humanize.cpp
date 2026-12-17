@@ -259,7 +259,7 @@ void view_draw(void* raw, uint32_t, o3m_canvas* c) {
       n = put_text(answer, n, ")");
       break;
     case kMsgNoPattern: n = put_text(answer, n, "THE PATTERN DOES NOT EXIST YET: ENTER A NOTE FIRST"); break;
-    case kMsgNoContext: n = put_text(answer, n, "OPEN IT FROM PATTERN F7 TOOLS"); break;
+    case kMsgNoContext: n = put_text(answer, n, "OPEN IT FROM PATTERN F6 TOOLS"); break;
     case kMsgNoEdit: n = put_text(answer, n, "THIS HOST CANNOT EDIT"); break;
     default: break;
   }

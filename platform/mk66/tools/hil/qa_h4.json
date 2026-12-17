@@ -1,6 +1,6 @@
 {
  "name": "qa_h4",
- "title": "OS-H4, rows QA-MOD-090..098 of docs/qa/catalogue/modules.md: the SMF EXPORT app and the first app that writes files (ABI 1.7): the first-launch confirm, F7 TOOLS listing an export app, the whole pattern and a block exported, a second export that becomes _001, a pulled card; the files are checked on a PC by hand",
+ "title": "OS-H4, rows QA-MOD-090..098 of docs/qa/catalogue/modules.md: the SMF EXPORT app and the first app that writes files (ABI 1.7): the first-launch confirm, F6 TOOLS listing an export app, the whole pattern and a block exported, a second export that becomes _001, a pulled card; the files are checked on a PC by hand",
  "needs": [
   "card"
  ],
@@ -57,14 +57,14 @@
    "within": 4
   },
   {
-   "say": "QA-MOD-091: F7 TOOLS lists the apps that hold edit_project OR export_files. Select NO block first (the whole pattern is exported; QA-MOD-093 does the block)."
+   "say": "QA-MOD-091: F6 TOOLS lists the apps that hold edit_project OR export_files. Select NO block first (the whole pattern is exported; QA-MOD-093 does the block)."
   },
   {
    "keys": [
-    "f7"
+    "f6"
    ],
    "gap": 0.5,
-   "note": "QA-MOD-091: F7 TOOLS"
+   "note": "QA-MOD-091: F6 TOOLS"
   },
   {
    "state": {
@@ -204,7 +204,7 @@
    "within": 4
   },
   {
-   "say": "QA-MOD-093: a block. Put the cursor on ROW 1 of TRACK 1, Shift+Right (tracks 1 and 2) and Shift+Down 7 times (rows 1..8), then F7, SMFEXPORT, F1 (no confirm: it was answered this boot), F1 to export."
+   "say": "QA-MOD-093: a block. Put the cursor on ROW 1 of TRACK 1, Shift+Right (tracks 1 and 2) and Shift+Down 7 times (rows 1..8), then F6, SMFEXPORT, F1 (no confirm: it was answered this boot), F1 to export."
   },
   {
    "keys": [
@@ -225,7 +225,7 @@
   },
   {
    "keys": [
-    "f7"
+    "f6"
    ],
    "gap": 0.5
   },
@@ -299,7 +299,7 @@
    "expect_not": "(?i)_o3save\\.tmp"
   },
   {
-   "say": "QA-MOD-098: leave with the exit chord during nothing, then pull the card OUT of the unit (touch nothing on it), open SMF EXPORT from Pattern F7 again, press F1. The page must say NO CARD OR IT CANNOT BE WRITTEN NOW (or NOT WRITTEN) and the unit must not hang. Put the card back (QA-MOD-097 needs it)."
+   "say": "QA-MOD-098: leave with the exit chord during nothing, then pull the card OUT of the unit (touch nothing on it), open SMF EXPORT from Pattern F6 again, press F1. The page must say NO CARD OR IT CANNOT BE WRITTEN NOW (or NOT WRITTEN) and the unit must not hang. Put the card back (QA-MOD-097 needs it)."
   },
   {
    "keys": [

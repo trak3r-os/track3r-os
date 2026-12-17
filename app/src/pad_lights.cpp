@@ -25,6 +25,15 @@ bool instrument_has_content(const Model& model, unsigned slot) noexcept {
   return model.samples != nullptr ? model.samples->pcm(slot).frames != 0u : in->sample_path[0] != '\0';
 }
 
+// OS-PADLEDDIM: a note pad of the NOTES / PIANO / ISO boards. No note on it, or a note outside the scale: Off. A note in the scale: Back (dim); the root's pitch class: Root (one step brighter, still dim).
+// The caller passes in_scale = true for every pad under SCALE LOCK (the pad plays the locked note).
+PadRole note_pad_role(const NoteEntry& e, unsigned note, bool in_scale) noexcept {
+  if (note == kNoNote || !in_scale) {
+    return PadRole::Off;
+  }
+  return note % 12u == e.root ? PadRole::Root : PadRole::Back;
+}
+
 }  // namespace
 
 void tracks_roles(const Model& model, const ViewState& view, bool perform, std::uint16_t flash, bool blink, PadRole (&roles)[48]) noexcept {
@@ -191,7 +200,7 @@ void mode_roles(const Model& model, const ViewState& view, const PatternContent&
   if (view.padmode.fixed() == PadMode::Notes) {  // OS-NOTESLED: the NOTES board lit as PIANO and ISO light their notes (nothing else on the pads: no jump, no octave pads)
     for (unsigned pad = 0; pad < kPadCount; ++pad) {
       const unsigned n = view.edit.pads.note(pad);
-      roles[pad] = n == kNoNote ? PadRole::Off : (e.in_scale(n) ? PadRole::Front : PadRole::Back);  // OS-NOTESLED2: scale notes HIGH, the others LOW (with SCALE LOCK or no scale: all Front)
+      roles[pad] = note_pad_role(e, n, n != kNoNote && e.in_scale(n));  // OS-PADLEDDIM: scale notes dim (Back), the root a step above (Root), the others Off (OS-NOTESLED2 had HIGH / LOW)
     }
     return;
   }
@@ -212,7 +221,7 @@ void mode_roles(const Model& model, const ViewState& view, const PatternContent&
       case PadKey::Note: {
         const unsigned n = pad_fn_note(e, fn);
         // OS-NOTESLED2: with SCALE LOCK the pad plays the locked note (pad_mode_actions.cpp), so every note pad is in the scale
-        role = n == kNoNote ? PadRole::Off : (e.lock != 0u || e.in_scale(n) ? PadRole::Front : PadRole::Back);
+        role = note_pad_role(e, n, n != kNoNote && (e.lock != 0u || e.in_scale(n)));  // OS-PADLEDDIM: as NOTES
         break;
       }
       case PadKey::Nav:

@@ -149,7 +149,7 @@ void VerbMenuOverlay::render(const Model& model, const ViewState& view, ui::Rend
     r.text(cx + label_x_off, ui::caps_y(t, Face::Data, y, pitch), label.c_str(), ink, Face::Data);
   }
   const int foot = d.body.y + static_cast<int>(kVerbRows) * pitch;
-  const char* pads = "PAD 1-16: PICK   F7+PAD: RUN";
+  const char* pads = "PAD 1-16: PICK   F6+PAD: RUN";
   r.text(x, ui::caps_y(t, Face::Label, foot, pitch), pads, Color::ChromeDim, Face::Label);
   (void)draw_prompt_hints(r, x, foot + pitch, pitch, prompt_in_force(model, view), 2);
 }

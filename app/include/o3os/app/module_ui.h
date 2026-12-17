@@ -371,7 +371,7 @@ class ModuleUi {
   void scan_apps() noexcept;
   unsigned app_entry_count() const noexcept { return app_count_; }
   const CatalogEntry* app_entry_at(unsigned i) const noexcept { return i < app_count_ ? &apps_[i] : nullptr; }
-  // OS-H3A, Pattern F7 TOOLS: the apps that hold edit_project (OS-H4: or export_files), in the catalog's order (sorted by name). scan_tools() reads the card again (scan_apps) and each file's header (64 bytes; a loaded app is
+  // OS-H3A, Pattern F6 TOOLS: the apps that hold edit_project (OS-H4: or export_files), in the catalog's order (sorted by name). scan_tools() reads the card again (scan_apps) and each file's header (64 bytes; a loaded app is
   // not read again), so it is for when the list opens, not for every frame. tool_entry(i) is the index launch_app takes.
   void scan_tools() noexcept;
   unsigned tool_count() const noexcept { return tool_count_; }
@@ -380,7 +380,7 @@ class ModuleUi {
   std::uint32_t app_caps(unsigned entry) const noexcept;
   // The name an app's undo unit carries for the user: the module's own name (upper case) when it is loaded, else the file stem. `entry` is the unit's argument.
   bool app_title(unsigned entry, char* out, unsigned cap) const noexcept;
-  // `project` is the document the app's read calls see (nullptr: none open). `ctx` is the launch context (OS-H1: nullptr = opened from the app list, all zeros; Pattern F7 TOOLS passes the
+  // `project` is the document the app's read calls see (nullptr: none open). `ctx` is the launch context (OS-H1: nullptr = opened from the app list, all zeros; Pattern F6 TOOLS passes the
   // Pattern's block, OS-H3A). An app that holds edit_project is not started the first time per boot: NeedsConfirm (the caller says so), and the next launch of the same app goes through.
   LaunchResult launch_app(unsigned entry, const model::Project* project = nullptr, const o3m_launch_ctx* ctx = nullptr) noexcept;
   static const char* launch_text(LaunchResult r) noexcept;

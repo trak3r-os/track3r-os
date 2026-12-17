@@ -403,6 +403,14 @@ class Graph {
   // OS-ODD11 (the voice gate): the tracks whose strip was inaudible at the end of the last run_tracks (bit t = track t, tracks 0..kAuditionTrack-1): the strip is active and its level and both
   // send gains are closed in the smoothers (a mute, a solo elsewhere, a fader at 0 with shut sends), never the mute flag. Render context only (the render is the one writer and reader).
   std::uint16_t quiet_tracks() const noexcept { return quiet_; }
+  // OS-BUG-PADRETRIG: the tracks a new live note must not take: quiet_tracks() plus the strips the project does not have (inactive: the strip pass skips them, a note there is silent). Render context.
+  std::uint32_t mute_for_live() const noexcept {
+    std::uint32_t m = quiet_;
+    for (unsigned t = 0; t < kTracks; ++t) {
+      m |= strips_[t].active ? 0u : 1u << t;
+    }
+    return m;
+  }
   void clear_quiet() noexcept { quiet_ = 0; }  // the gate stays open for one block: the export's (Engine::render_offline) and the first live one after it
 
  private:

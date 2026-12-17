@@ -97,7 +97,7 @@ assert model pat.1.1.0.note=65
 assert model pat.1.1.2.note=68
 
 # 3. PAT-OPS: DUPLICATE x2 (the verb menu's pad 10) repeats the four steps into eight; the second half then gets its own first note (F-5 on T1, step 5).
-tap f7
+tap f6
 pad 9
 assert state msg=~DUPLICATED
 assert model pat.1.4.4.note=61
@@ -142,7 +142,7 @@ release shift
 release f1
 wait 10
 assert state pattern=3 msg=~PATTERN_03_REPLACED_BY_01
-tap f7
+tap f6
 pad 11
 assert state msg=SHRUNK:_4_STEPS
 action cursor.jump_fraction 0

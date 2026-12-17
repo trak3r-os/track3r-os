@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The pads' mode list (OS-UXF-PAT 7): the six modes a key picks, opened by Shift + F1 PADS (OS-PADKEYS) on the Pattern screen. The keys are the choice (F1..F6 = padmode.pick, F8 BACK), so there is no cursor.
+// The pads' mode list (OS-UXF-PAT 7): the six modes a key picks, opened by F7 PADS (OS-PATFKEYS; Shift + F1 before, OS-PADKEYS) on the Pattern screen. The keys are the choice (F1..F6 = padmode.pick, F8 BACK), so there is no cursor.
 #include <o3os/app/key_prompt.h>
 #include <o3os/app/pad_layer.h>
 #include <o3os/app/screens/overlay.h>

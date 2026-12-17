@@ -402,7 +402,7 @@ TEST_CASE("chords app: the refusals: opened from the app list, a pattern that do
     NEED(r.start(O3M_CHORDS_HOST_SO));
     r.press(O3M_BTN_F1);
     CHECK(r.api.begins == 0);
-    CHECK(EditRig::shows(r.draw(), "OPEN IT FROM PATTERN F7 TOOLS"));
+    CHECK(EditRig::shows(r.draw(), "OPEN IT FROM PATTERN F6 TOOLS"));
   }
   {
     EditRig r;

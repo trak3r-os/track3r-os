@@ -70,7 +70,7 @@ extern const ScreenState kSampleLoadStates[6];
 extern const ScreenState kWaveStates[9];
 
 // The Params F1 source page (screens_sample.cpp, OS-INSTUI S3): one shot (the points), a loop, beat slice (the slices), wavetable (the window), granular (the grain), and an instrument with no audio.
-extern const ScreenState kSourceStates[6];
+extern const ScreenState kSourceStates[7];
 
 // The Sample edit screen (screens_sample.cpp): a selection over the break, zoomed in on its start edge, an instrument with no sample, and the selection with Shift held (the Shift row).
 extern const ScreenState kSampleEditStates[4];

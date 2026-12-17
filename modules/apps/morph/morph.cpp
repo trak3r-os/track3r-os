@@ -292,7 +292,7 @@ void view_draw(void* raw, uint32_t, o3m_canvas* c) {
       n = put_uint(answer, n, static_cast<uint32_t>(s->msg_code), 1);
       n = put_text(answer, n, ")");
       break;
-    case kMsgNoContext: n = put_text(answer, n, "OPEN IT FROM PATTERN F7 TOOLS"); break;
+    case kMsgNoContext: n = put_text(answer, n, "OPEN IT FROM PATTERN F6 TOOLS"); break;
     case kMsgNoEdit: n = put_text(answer, n, "THIS HOST CANNOT EDIT"); break;
     default: break;
   }

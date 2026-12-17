@@ -696,6 +696,8 @@ struct Source {
   unsigned wt_size = 0;     // the window the engine plays with
   unsigned wt_windows = 0;  // how many of them the sample holds (0 without a sample)
   bool has_live = false;    // the published span belongs to this instrument
+  bool has_slice = false;   // OS-LIVESLICE: a slice-mode voice of this instrument sounds; `live_slice` is the slice (0-based, below `slices`)
+  unsigned live_slice = 0;
   bool wt_silent = false;   // OS-INSTUI S6: a sample is there but holds no whole window of the stored size, so the engine plays nothing (wt_play_size 0)
 };
 
@@ -709,6 +711,8 @@ Source source_state(const Model& m, const model::Instrument* in, unsigned slot) 
   s.mode = in->sampler.play_mode & 7u;
   s.has_live = m.head.on && m.head.span_on && m.head.slot == slot && s.mode >= kPlayModeWavetable;
   s.slices = in->sampler.slice_count > kMaxSliceCount ? kMaxSliceCount : in->sampler.slice_count;
+  s.has_slice = m.head.on && m.head.slice_on && m.head.slot == slot && play_mode_is_slice(s.mode) && m.head.slice < s.slices;
+  s.live_slice = m.head.slice;
   const unsigned fit = wt_engine_size(in->sampler.wavetable_window_size, s.frames);
   s.wt_size = fit != 0u ? fit : wt_size_eff(in->sampler.wavetable_window_size);
   const unsigned play = wt_play_size(in->sampler.wavetable_window_size, s.frames);
@@ -797,6 +801,11 @@ void draw_source_wave(Renderer& r, const Model& m, const Source& s, unsigned slo
       marks.has_selection = true;
       marks.sel_begin = point_to_frame(p.slices[k], frames);
       marks.sel_end = k + 1u < s.slices ? point_to_frame(p.slices[k + 1u], frames) : frames;
+      if (s.has_slice) {  // OS-LIVESLICE: the sounding slice, as the LIVE band the wavetable and granular modes use
+        marks.has_live = true;
+        marks.live_begin = point_to_frame(p.slices[s.live_slice], frames);
+        marks.live_end = s.live_slice + 1u < s.slices ? point_to_frame(p.slices[s.live_slice + 1u], frames) : frames;
+      }
     }
     (void)ui::plot::draw_wave(r, lane, *m.peaks, 0, ui::plot::WaveWindow{0, frames}, ui::plot::WaveMode::Vector, nullptr, 0, 0, marks, ui::plot::WaveStyle{});
     if (s.mode <= 3u) {  // START and END, as Wave draws them
@@ -804,7 +813,7 @@ void draw_source_wave(Renderer& r, const Model& m, const Source& s, unsigned slo
       r.panel({x_of(end) - 1, lane.y, 2, lane.h}, Color::Accent);
     } else if (play_mode_is_slice(s.mode)) {
       for (unsigned i = 0; i < s.slices; ++i) {
-        r.panel({x_of(point_to_frame(p.slices[i], frames)), lane.y, 1, lane.h}, i == p.selected_slice ? Color::Accent : Color::Text);
+        r.panel({x_of(point_to_frame(p.slices[i], frames)), lane.y, 1, lane.h}, s.has_slice && i == s.live_slice ? Color::Play : (i == p.selected_slice ? Color::Accent : Color::Text));
       }
     }
   }
@@ -1422,7 +1431,7 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
   for (unsigned i = 0; i < rows.n; ++i) {
     const core::ParamDesc* d = descs[i];
     const Rect area = {l.bar_x, row_y(i) + (f.row_pitch - l.bar_h) / 2, l.bar_w, l.bar_h};
-    if (group == ip::GroupSource && src.has_live && (rows.field[i] == ip::WtPos || rows.field[i] == ip::GrainPos)) {
+    if (group == ip::GroupSource && ((src.has_live && (rows.field[i] == ip::WtPos || rows.field[i] == ip::GrainPos)) || (src.has_slice && rows.field[i] == ip::Slice))) {
       // Keep the editable base value intact. The bar has room for all five digits of the live position.
       const Rect label = {l.bar_x, row_y(i), l.bar_w, f.row_pitch};
       if (!hidden(label)) {
@@ -1430,7 +1439,11 @@ void ParamsScreen::render(const Model& model, const ViewState& view, Renderer& r
         position.assign("LIVE ");
         const auto& head = model.head;
         const unsigned size = head.span_end - head.span_begin;
-        append_uint(position, rows.field[i] == ip::WtPos && size != 0u ? head.span_begin / size : frame_to_point(head.span_begin, src.frames));
+        if (rows.field[i] == ip::Slice) {
+          append_uint(position, src.live_slice + 1u);  // OS-LIVESLICE: the sounding slice, 1-based as the row's "3 of 16"
+        } else {
+          append_uint(position, rows.field[i] == ip::WtPos && size != 0u ? head.span_begin / size : frame_to_point(head.span_begin, src.frames));
+        }
         r.text(label.x, ui::caps_y(t, Face::Label, label.y, label.h), position.c_str(), ink_of(i == cursor, Color::Play), Face::Label);
       }
     } else if (d != nullptr && !hidden(area)) {

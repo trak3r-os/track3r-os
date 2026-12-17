@@ -7,7 +7,7 @@
 //   - the group: one undo unit named after the app, the field mask, the limits (2,048 steps, 4,096 calls) with the whole group dropped and the project untouched, bad arguments writing
 //     nothing, one group per call, the rate, a group left open when the call returns or the app is stopped, set_tempo joining the group, the undo property over random groups;
 //   - a fuzz of every entry (random patterns, tracks, rows, counts, masks and NULLs, in and out of groups, in and out of input());
-//   - Pattern F7 TOOLS: the list, the launch context with the block, the way back to Pattern;
+//   - Pattern F6 TOOLS: the list, the launch context with the block, the way back to Pattern;
 //   - Rhythm Gen through the whole stack: one APPLY is one undo unit, the notes are the Fill dialog's Euclid, UNDO restores the project byte for byte.
 //
 // OS-H3B (ABI 1.6) adds, below, the instrument-parameter entries: instrument_info / get_param_desc / get_instrument_param in the read table and set_instrument_param in the edit table (it joins the open
@@ -1245,7 +1245,7 @@ TEST_CASE("edit pass budget: a flood of large groups is spread over passes, none
     }
   };
   // the page of the running app is the screen the App routes the events to: launched from TOOLS (the fixed entries come first, the first app is "Editor"; an edit-only app is not confirmed from TOOLS, Q9b)
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   r.press(Button::F1);
   NEED(r.state().screen == app::ScreenId::ModuleApp);
@@ -1449,11 +1449,11 @@ TEST_CASE("fuzz: random calls of every read and edit entry, in and out of groups
   CHECK(r.mods->ui.groups_applied() + r.mods->ui.groups_dropped() + r.mods->ui.groups_abandoned() > 0u);
 }
 
-// ---- Pattern F7 TOOLS -----------------------------------------------------------------------------------------------------------------------------
+// ---- Pattern F6 TOOLS -----------------------------------------------------------------------------------------------------------------------------
 
 TEST_CASE("tools: F7 on Pattern opens the list of the apps that hold edit_project, sorted by name, under a modal overlay; F8 closes it") {
   Rig r;
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   CHECK(r.state().overlay == app::OverlayId::VerbMenu);
   const app::ModuleUi& ui = r.mods->ui;
@@ -1489,7 +1489,7 @@ TEST_CASE("tools: OS-PTOOLS2 S1: the list opens in WATCH while playing, and is r
   r.position.publish(true, 1, 0, 12000);
   r.pass(40);
   CHECK(r.state().play.playing);
-  r.press(Button::F7);  // WATCH (Browse, playing): the verb menu opens (the target is the block or the cursor, which are the user's)
+  r.press(Button::F6);  // WATCH (Browse, playing): the verb menu opens (the target is the block or the cursor, which are the user's)
   CHECK(r.state().overlay == app::OverlayId::VerbMenu);
   CHECK(r.state().notify.size() == 0u);
   r.pad(15);  // APPS > opens the TOOLS list
@@ -1499,27 +1499,27 @@ TEST_CASE("tools: OS-PTOOLS2 S1: the list opens in WATCH while playing, and is r
   (void)r.invoke("pattern.rec_free");  // LIVE: Edit following the playhead
   NEED(app::pattern_editable(r.state()));
   NEED(!r.state().edit.rec_free);
-  r.press(Button::F7);
+  r.press(Button::F6);
   CHECK(r.state().overlay == app::OverlayId::None);
   CHECK(r.state().notify.size() == 1u);
   CHECK(std::string(r.state().notify.last_text()) == "THE PLAYHEAD HOLDS THE CURSOR IN LIVE");
   r.position.publish(false, 1, 0, 12000);
   r.pass(40);
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   CHECK(r.state().overlay == app::OverlayId::VerbMenu);
 }
 
 TEST_CASE("tools: OS-PTOOLS2 S1: the page opens on the row it was left on, kept inside the list when the card shrinks") {
   Rig r;
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // APPS > opens the TOOLS list
   NEED(r.state().overlay == app::OverlayId::VerbMenu);
   CHECK(r.state().modules.tools == 0);
   for (unsigned k = 0; k < 3u; ++k) r.press(Button::Down);
   CHECK(r.state().modules.tools == 3);
   r.press(Button::F8);
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);
   CHECK(r.state().overlay == app::OverlayId::VerbMenu);
   CHECK(r.state().modules.tools == 3);  // the same row
@@ -1528,7 +1528,7 @@ TEST_CASE("tools: OS-PTOOLS2 S1: the page opens on the row it was left on, kept 
   CHECK(r.state().modules.tools == last);
   r.press(Button::F8);
   fs::remove_all(r.card.root / "modules");  // the card lost its apps: the page is empty now, the row stays inside it
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);
   CHECK(r.state().overlay == app::OverlayId::VerbMenu);
   CHECK(app::tools_count(r.app->model()) == 0u);
@@ -1537,7 +1537,7 @@ TEST_CASE("tools: OS-PTOOLS2 S1: the page opens on the row it was left on, kept 
 
 TEST_CASE("tools: OS-TOOLSDEDUP: the APPS page starts on the first tool app, F6 on it opens EVENTS and starts no app") {
   Rig r;
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // the verb menu's APPS > row (pad 16)
   NEED(r.state().overlay == app::OverlayId::VerbMenu);
   CHECK(r.state().verb_menu.apps);
@@ -1692,7 +1692,7 @@ TEST_CASE("tools: with no tool app on the card the APPS page is empty, Down stay
   fs::create_directories(r.card.root / "modules" / "apps");
   Rig r2;  // (a fresh rig: its natives are in the set, the empty card is the scan's)
   fs::remove_all(r2.card.root / "modules");
-  r2.press(Button::F7);
+  r2.press(Button::F6);
   r2.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   CHECK(r2.state().overlay == app::OverlayId::VerbMenu);
   CHECK(app::tools_count(r2.app->model()) == 0u);
@@ -1721,7 +1721,7 @@ TEST_CASE("tools: F1 runs the app with the block as its context (no confirm for 
   const app::Selection::Block b = r.state().edit.selection.block(r.state().pattern.row(), r.state().pattern.track());
   NEED(r.state().edit.selection.active);
   const int row = r.state().pattern.row(), track = r.state().pattern.track();
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   NEED(r.state().overlay == app::OverlayId::VerbMenu);
   // the page opens on "Editor" (the first app)
@@ -1760,7 +1760,7 @@ TEST_CASE("tools: with no block the context carries the cursor: block_length 0, 
   r.invoke("nav.scroll", 7);
   (void)r.invoke("cursor.track", 1);
   CHECK(!r.state().edit.selection.active);
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   r.press(Button::F1);
   NEED(r.mods->ui.app_running());
@@ -1788,7 +1788,7 @@ TEST_CASE("tools: an app opened from the MODULES list still exits to MODULES, an
   CHECK(r.state().screen == app::ScreenId::Modules);
   // from TOOLS, then the modules are cleared (a project load): the page goes back to Pattern by itself
   r.invoke("nav.screen", static_cast<core::ActionArg>(app::ScreenId::Pattern));
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   r.press(Button::F1);
   NEED(r.state().screen == app::ScreenId::ModuleApp);
@@ -1887,7 +1887,7 @@ TEST_CASE("rhythm gen: through the keys of the unit: F7, the list, F1 twice, F1 
   extend_tracks(r, 1);
   r.input.push(core::make_button_event(r.clock.now(), static_cast<std::uint8_t>(Button::Shift), false));
   r.pass(1);
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   NEED(r.state().overlay == app::OverlayId::VerbMenu);
   // move the cursor to rhythmgen
@@ -3394,9 +3394,9 @@ TEST_CASE("abi 1.7: the confirm is remembered with the bits it covered: a file r
   ui.app_exit();
 }
 
-TEST_CASE("abi 1.7: Pattern F7 TOOLS lists the apps that hold edit_project OR export_files, and the confirm shows in the list") {
+TEST_CASE("abi 1.7: Pattern F6 TOOLS lists the apps that hold edit_project OR export_files, and the confirm shows in the list") {
   Rig r(12, false, true);
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   NEED(r.state().overlay == app::OverlayId::VerbMenu);
   const app::ModuleUi& ui = r.mods->ui;
@@ -3441,7 +3441,7 @@ TEST_CASE("abi 1.7: Pattern F7 TOOLS lists the apps that hold edit_project OR ex
 
 // F7 on Pattern, the cursor on SMF EXPORT in the list, F1 (the first launch says what the app does) and F1 again: the app's page is up, as the user gets there. Returns false if it did not come up.
 bool open_smf_from_tools(Rig& r) {
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   if (r.state().overlay != app::OverlayId::VerbMenu) {
     return false;
@@ -3472,7 +3472,7 @@ bool wait_for_file(Rig& r, const char* path, unsigned max = 300) {
   return r.memcard.has(path);
 }
 
-TEST_CASE("smf export through the whole stack: Pattern F7 TOOLS, F1 EXPORT, the file appears in AppExport/smfexport/ on the card, whole, with no undo unit and the project untouched") {
+TEST_CASE("smf export through the whole stack: Pattern F6 TOOLS, F1 EXPORT, the file appears in AppExport/smfexport/ on the card, whole, with no undo unit and the project untouched") {
   Rig r(12, false, true);
   model::Project& p = r.project();
   for (unsigned t = 0; t < 3; ++t) {
@@ -3513,7 +3513,7 @@ TEST_CASE("smf export through the whole stack: Pattern F7 TOOLS, F1 EXPORT, the 
   CHECK(r.memcard.violations == 0);
 }
 
-TEST_CASE("smf export through the whole stack: the F7 TOOLS block is the range; the file is PAT001_SEL.mid with only the block's tracks and rows") {
+TEST_CASE("smf export through the whole stack: the F6 TOOLS block is the range; the file is PAT001_SEL.mid with only the block's tracks and rows") {
   Rig r(12, false, true);
   model::Project& p = r.project();
   for (unsigned t = 0; t < 12; ++t) {
@@ -4150,7 +4150,7 @@ TEST_CASE("tools: after APPLY the Pattern opens on what the tool wrote: the curs
   const int track = r.state().pattern.track();
   CHECK(row == 5);
   CHECK_FALSE(r.state().edit.selection.active);
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   NEED(r.state().overlay == app::OverlayId::VerbMenu);
   for (unsigned i = 0; i < r.mods->ui.tool_count(); ++i) {
@@ -4188,7 +4188,7 @@ TEST_CASE("tools: after APPLY the Pattern opens on what the tool wrote: the curs
   const app::Selection::Block before = r.state().edit.selection.block(r.state().pattern.row(), r.state().pattern.track());
   NEED(r.state().edit.selection.active);
   CHECK(r.state().pattern.row() == before.row1);  // (the cursor is at the block's far end: after APPLY it is on the first written step)
-  r.press(Button::F7);
+  r.press(Button::F6);
   r.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   NEED(r.state().overlay == app::OverlayId::VerbMenu);
   for (unsigned k = 0; k < 40u; ++k) r.press(Button::Up);  // (the list opens on the row it was left on, OS-PTOOLS2 S1)

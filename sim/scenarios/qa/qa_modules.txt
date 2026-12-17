@@ -82,7 +82,7 @@ assert state screen=APP
 # the keys it gets. No line of keys under the rows (the key row names APPLY and VARY). the APPS page lists the tool apps only (OS-TOOLSDEDUP): chords, humanize, morph, mutate, rhythmgen: four presses of Down.
 action nav.screen 0
 wait 20
-tap f7
+tap f6
 pad 15
 wait 20
 tap down 4
@@ -167,7 +167,7 @@ assert state screen=MODULES
 # Humanize (OS-PTOOLS2 S6, QA-PAT-461): a small tool app opened from TOOLS runs in the TOOLS panel beside the grid (its three rows, the block as the target): Down stops at SEED, the encoder moves it. F8 comes back (F1 would APPLY at once, with no confirm: tests/app_tools_panel_test.cpp; it selects what it wrote, so the scenario does not press it).
 action nav.screen 0
 wait 6000
-tap f7
+tap f6
 pad 15
 wait 20
 tap up 20
@@ -185,7 +185,7 @@ assert state screen=PATTERN
 # Chords (eight rows, so the APP screen with the target rows as its second page, Right): the same rows in the same grammar.
 action nav.screen 0
 wait 20
-tap f7
+tap f6
 pad 15
 wait 20
 tap up 20
@@ -202,7 +202,7 @@ assert state screen=PATTERN
 # QA-MOD-133 (OS-APPUX S5, 3.7): Mutate and Morph take an INSTRUMENT row (the last): the instrument the Pattern shows (01), moved inside the app by the encoder, Delete the launch instrument. They keep the APP screen (OS-PTOOLS2 S6: only Humanize runs in the TOOLS panel).
 action nav.screen 0
 wait 6000
-tap f7
+tap f6
 pad 15
 wait 20
 tap up 20
@@ -219,7 +219,7 @@ wait 50
 assert state screen=PATTERN
 action nav.screen 0
 wait 20
-tap f7
+tap f6
 pad 15
 wait 20
 tap up 20
@@ -278,7 +278,7 @@ assert state screen=PATTERN
 # OS-PTOOLS2 S6 fold (QA-PAT-464): F1 in the panel shows the app's answer under the footer (the result, or why it did nothing). Last in the file: APPLY selects what it wrote.
 action nav.screen 0
 wait 6000
-tap f7
+tap f6
 pad 15
 wait 20
 tap up 20

@@ -762,7 +762,7 @@ struct Drawing final : o3os::module::ViewSink {
 // (cold part), and the descriptor read back from the placed image. `present` is false when the cross compiler did not build the file (the test then says so and passes, unless O3_CI=1).
 // OS-H3B: a rig for the editing apps (HUMANIZE, CHORDS, MUTATE, MORPH, all of the shape of RHYTHM GEN): the module's host shared object and an instance of it on a FakeApi, a ViewHost with the theme's
 // faces, and the input and draw calls as the OS makes them (under the budgets). The test fills `api` (the project, the instruments, the launch context) and then calls start(); `launch_tools` sets
-// the context Pattern F7 TOOLS would give.
+// the context Pattern F6 TOOLS would give.
 inline constexpr std::uint32_t kReadEdit = O3M_CAP_READ_PROJECT | O3M_CAP_EDIT_PROJECT;
 struct EditRig {
   Lib lib;
@@ -784,7 +784,7 @@ struct EditRig {
       }
     }
   }
-  // The launch context of F7 TOOLS: pattern 1, `track`, the 0-based instrument slot, the block's first row and rows, the tracks it covers (0 rows = no block).
+  // The launch context of F6 TOOLS: pattern 1, `track`, the 0-based instrument slot, the block's first row and rows, the tracks it covers (0 rows = no block).
   void launch_tools(std::uint32_t track, std::uint32_t instrument0, std::uint32_t row0, std::uint32_t rows, std::uint32_t block_tracks) {
     api.launch = {sizeof(o3m_launch_ctx), O3M_LAUNCH_FROM_TOOLS, 1, track, instrument0, row0, rows, static_cast<std::uint8_t>(block_tracks), {0, 0, 0}};
   }

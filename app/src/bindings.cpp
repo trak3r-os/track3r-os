@@ -55,7 +55,7 @@ constexpr core::ContextId kModulesCtx = context_id(Context::Modules);
 constexpr core::ContextId kModuleAppCtx = context_id(Context::ModuleApp);
 constexpr core::ContextId kModulePickerCtx = context_id(Context::ModulePicker);
 constexpr core::ContextId kPresetCtx = context_id(Context::Preset);
-constexpr core::ContextId kVerbMenuCtx = context_id(Context::VerbMenu);  // OS-PTOOLS2 S3: the F7 verb menu
+constexpr core::ContextId kVerbMenuCtx = context_id(Context::VerbMenu);  // OS-PTOOLS2 S3: the F6 verb menu
 constexpr core::ContextId kPToolsCtx = context_id(Context::PatternTools);  // OS-PTOOLS2 S2: the Pattern TOOLS dialog over the block
 constexpr core::ContextId kEventsCtx = context_id(Context::Events);  // OS-MIDIREC S1b
 constexpr core::ContextId kLearnMapCtx = context_id(Context::LearnMap);  // OS-LEARNMAP
@@ -98,6 +98,7 @@ constexpr core::ActionId kInstrument = core::action_id("instrument.select");
 constexpr core::ActionId kInstrumentPage = core::action_id("instrument.page");  // OS-INSTUI S1/S2
 constexpr core::ActionId kInstrumentTurn = core::action_id("instrument.turn");
 constexpr core::ActionId kInstrumentStep = core::action_id("instrument.step");
+constexpr core::ActionId kPatternInstrument = core::action_id("pattern.instrument");  // OS-PATINSNAV
 constexpr core::ActionId kInstrumentUsed = core::action_id("instrument.used");
 constexpr core::ActionId kInstrumentName = core::action_id("instrument.name");  // OS-INSTUI S7
 constexpr core::ActionId kMixerName = core::action_id("mixer.name");  // OS-NAMES
@@ -314,13 +315,13 @@ constexpr core::ActionId kAppsOpen = core::action_id("apps.open");            //
 constexpr core::ActionId kAppsClose = core::action_id("apps.close");
 constexpr core::ActionId kPresetLoad = core::action_id("preset.load");  // OS-INSFX-ABI2 A9
 constexpr core::ActionId kPresetSave = core::action_id("preset.save");  // OS-MODPRESET P4: Shift + F5 in the F5 PRESET list
-// OS-PTOOLS2 S3: the F7 verb menu (Context::VerbMenu). The TOOLS list's own key is gone: the menu's APPS > row runs tools.open by name.
+// OS-PTOOLS2 S3: the F6 verb menu (Context::VerbMenu). The TOOLS list's own key is gone: the menu's APPS > row runs tools.open by name.
 constexpr core::ActionId kVerbOpen = core::action_id("verb.open");
 constexpr core::ActionId kVerbPick = core::action_id("verb.pick");
 constexpr core::ActionId kVerbRun = core::action_id("verb.run");
 constexpr core::ActionId kVerbRepeat = core::action_id("verb.repeat");  // OS-F6EVENTS: F6 in the menu closes it and runs tools.repeat
-constexpr core::ActionId kVerbHold = core::action_id("verb.hold");          // OS-PTOOLS2 S3b: F7 held (the hold makes the tap wait, so a tap still opens the menu)
-constexpr core::ActionId kVerbHoldPad = core::action_id("verb.hold_pad");   // OS-PTOOLS2 S3b: F7 held + pad 1-16, arg = the pad's index 0..15: run the verb without the menu
+constexpr core::ActionId kVerbHold = core::action_id("verb.hold");          // OS-PTOOLS2 S3b: F6 held (the hold makes the tap wait, so a tap still opens the menu)
+constexpr core::ActionId kVerbHoldPad = core::action_id("verb.hold_pad");   // OS-PTOOLS2 S3b: F6 held + pad 1-16, arg = the pad's index 0..15: run the verb without the menu
 constexpr core::ActionId kVerbHoldEnd = core::action_id("verb.hold_end");   // OS-PTOOLS2 S3b: the release of a held F7 after its Hold
 // OS-PTOOLS2 S2: the Pattern TOOLS dialog (Context::PatternTools), opened by the menu's TRANSPOSE / INSTRUMENT rows.
 constexpr core::ActionId kPToolMove = core::action_id("ptool.move");
@@ -394,10 +395,12 @@ constexpr core::InputRef kMasterKey = button_ref(Button::Master);
 //   Shift + F1..F8       ui.none           Global     (OS-SHIFTROW: Shift + F belongs to the screen; the quarter jumps, cursor.jump_fraction 0..3 and cursor.jump_end, are bound in Song, File and Sample load;
 //                        on Pattern the pads' mode keys, below). Also: Shift + F1 in Mixer mixer.name, Shift + F6 in Song and File song.name / file.name (OS-NAMES), Shift + F7 / F8 in Mixer mixer.mute_none / solo_none, Shift + F1..F3 in Perform perform.key 0x100.. (STORE), Shift + F7 in Config
 //                        config.page_default, Shift + F5 / F6 in Record (RADIO page only) record.seek -10 / 10, Shift + F7 in Song song.pads (OS-SONGPADS: the pads' TRACKS / SLOTS), Shift + F1 in the firmware update dialog ui.none (OS-FWCONFIG: only F1 alone answers)
-//   Shift + F1         pads.picker        Pattern (OS-UXF-PAT 7, OS-PADKEYS: the PADS picker; its F1 NOTES, F2 PIANO, F3 ISO, F4 TRACKS, F5 PATS, F6 VU pick through pads.pick, F8 BACK; STEP has no key: OS-STEPPADOFF)
-//   Shift + F2 / F3    pads.octave -1 / 1 Pattern (OS-PADKEYS, OS-PADOCT: the pads' base C down / up an octave, clamped at 0 and 9)
-//   Shift + F4         pads.root          Pattern (OS-PADKEYS: the note-entry root up a semitone, B wraps to C)
-//   Shift + F5         pads.scale         Pattern (OS-PADKEYS: the note-entry scale, the next of 39, wraps)
+//   F7                 pads.picker        Pattern (OS-UXF-PAT 7, OS-PADKEYS; OS-PATFKEYS moved it from Shift + F1: the PADS picker; its F1 NOTES, F2 PIANO, F3 ISO, F4 TRACKS, F5 PATS, F6 VU pick through pads.pick, F8 BACK; STEP has no key: OS-STEPPADOFF)
+//   Shift + F1 / F2    pads.octave -1 / 1 Pattern (OS-PADKEYS, OS-PADOCT: the pads' base C down / up an octave, clamped at 0 and 9)
+//   Shift + F3         pads.root          Pattern (OS-PADKEYS: the note-entry root up a semitone, B wraps to C)
+//   Shift + F4         pads.scale         Pattern (OS-PADKEYS: the note-entry scale, the next of 39, wraps)
+//   Shift + F5         pattern.preview    Pattern (OS-PATFKEYS: PREVIEW, the note under the cursor while held)
+//   Shift + F6 / F7    pattern.instrument -1 / 1 Pattern (OS-PATINSNAV: the current instrument one back / on, 1..64, no wrap)
 //   Shift + Note / Instr / Vol / Fx   cursor.jump_fraction 0..3   Pattern (OS-QJUMP: the quarter jumps, 0, 1/4, 2/4, 3/4 of the pattern; Shift + Fx was pattern.fill, which has no key now: the Fill dialog is F4)
 //   Shift + encoder      param.coarse       Instrument (OS-002d; the plain encoder is param.edit there)
 //   Shift + F6 / F7      ui.none            InsertParams (OS-INSKEYS: an insert's parameter page, where the plain Instrument's instrument.used has no neighbour to go to)
@@ -513,7 +516,7 @@ constexpr core::Binding kBase[] = {
 
     // ---- Pattern: the screen's own keys, in every mode and field (OS-009 D3: a mode row overrides these, a field row specialises
     // them). The column buttons, Rec (tap: Browse and Edit), the choosers on F1..F3 (a tap toggles any of them, a hold opens any until the release; OS-UXF-PAT item 6: F1 PATTERN's tap opens its chooser too),
-    // F5 and F7 (reserved: they say their label until their slice lands), F8 undo, the selection and the edit keys --------------------
+    // F4 FILL, F5 EVENTS, F6 TOOLS, F7 PADS (OS-PATFKEYS), F8 undo, the selection and the edit keys --------------------
     bind(kPattern, tap(button_ref(Button::Note)), kColumn, ArgFrom::Fixed, column_arg(Column::Note)),
     bind(kPattern, tap(button_ref(Button::Instr)), kColumn, ArgFrom::Fixed, column_arg(Column::Instr)),
     bind(kPattern, tap(button_ref(Button::Vol)), kColumn, ArgFrom::Fixed, column_arg(Column::Vol)),
@@ -535,24 +538,30 @@ constexpr core::Binding kBase[] = {
     bind(kPattern, hold(button_ref(Button::F2)), kChooserHold, ArgFrom::Fixed, 1),
     bind(kPattern, hold(button_ref(Button::F3)), kChooserHold, ArgFrom::Fixed, 2),
     bind(kPattern, tap(button_ref(Button::F4)), kFillOpen),  // OS-PTOOLS: the Fill dialog
-    bind(kPattern, tap(button_ref(Button::F5)), kPreview),
-    bind(kPattern, tap(button_ref(Button::F6)), kEventsOpen),  // OS-F6EVENTS (new Community OS behaviour): F6 is EVENTS, the list opens directly. RE FILL / REPEAT (tools.repeat) moved to F6 of the verb menu (F7, then F6); pattern.invert has no key (pad 9 of the menu)
+    // OS-PATFKEYS (new Community OS behaviour, maintainer decision 2026-12-17): F5 is EVENTS (the list opens directly; it was F6), F6 is TOOLS (the verb menu; it was F7), F7 is PADS (the picker; it was Shift + F1).
+    // RE FILL / REPEAT (tools.repeat) is F6 of the verb menu (F6, then F6); pattern.invert has no key (pad 9 of the menu). PREVIEW moved to Shift + F5 (below).
+    bind(kPattern, tap(button_ref(Button::F5)), kEventsOpen),  // OS-F6EVENTS: events.open (A13's refusals)
     // F8 is the UNDO soft key of Pattern and Song (OS-002c), Shift + F8 its redo. The overlays' own F8 (Back) comes first in
     // their capturing contexts; with no document attached the key says "nothing to undo".
-    bind(kPattern, tap(button_ref(Button::F7)), kVerbOpen),  // OS-PTOOLS2 S3: F7 is the verb menu (verb_menu.h, pads 1-16 pick a verb; INVERT is pad 9). The TOOLS list (OS-H3A) is the menu's APPS > row, which runs tools.open
-    bind(kPattern, hold(button_ref(Button::F7)), kVerbHold),  // OS-PTOOLS2 S3b: F7 held + pad runs a verb without opening the menu (the same held-key + pad grammar as F1 PATTERN); the hold makes the tap wait, so a tap of F7 still opens the menu
-    bind(kPattern, hold_end(button_ref(Button::F7)), kVerbHoldEnd),  // the release after that Hold ends it (a pad that ran under the hold must not eat the next Tap)
-    bind(kPattern, tap(pad_ref(core::kAnyId), button_ref(Button::F7)), kVerbHoldPad, ArgFrom::InputId, 0),  // F7 held + pad 1-16: the verb of that pad (a pad of a verb with parameters opens what it opens today)
+    bind(kPattern, tap(button_ref(Button::F6)), kVerbOpen),  // OS-PTOOLS2 S3: F6 is the verb menu (verb_menu.h, pads 1-16 pick a verb; INVERT is pad 9). The TOOLS list (OS-H3A) is the menu's APPS > row, which runs tools.open
+    bind(kPattern, hold(button_ref(Button::F6)), kVerbHold),  // OS-PTOOLS2 S3b: F6 held + pad runs a verb without opening the menu (the same held-key + pad grammar as F1 PATTERN); the hold makes the tap wait, so a tap of F6 still opens the menu
+    bind(kPattern, hold_end(button_ref(Button::F6)), kVerbHoldEnd),  // the release after that Hold ends it (a pad that ran under the hold must not eat the next Tap)
+    bind(kPattern, tap(pad_ref(core::kAnyId), button_ref(Button::F6)), kVerbHoldPad, ArgFrom::InputId, 0),  // F6 held + pad 1-16: the verb of that pad (a pad of a verb with parameters opens what it opens today)
+    bind(kPattern, tap(button_ref(Button::F7)), kPadsPicker),  // OS-UXF-PAT 7: the PADS picker (OS-PATFKEYS: it was Shift + F1)
     bind(kPattern, tap(button_ref(Button::F8)), kUndo),
     bind(kPattern, tap(button_ref(Button::F8), kShift), kRedo),
-    // OS-PADKEYS (new Community OS behaviour, maintainer request 2026-12-15): Shift + F1 opens the PADS picker (OS-UXF-PAT 7), F2 / F3 the pads' octave down / up (OS-PADOCT; clamped at 0 and 9), F4 the
-    // note-entry root, F5 its scale (each cycles and wraps); F6 and F7 are free (blank). These also shadow Global's quarter jumps on Pattern.
-    // OS-STEPPADOFF: the STEP mode has no key: the mode is silent by design until OS-STEPPAD redesigns it.
-    bind(kPattern, tap(button_ref(Button::F1), kShift), kPadsPicker),  // OS-UXF-PAT 7: the PADS picker
-    bind(kPattern, tap(button_ref(Button::F2), kShift), kPadsOctave, ArgFrom::Fixed, -1),
-    bind(kPattern, tap(button_ref(Button::F3), kShift), kPadsOctave, ArgFrom::Fixed, 1),
-    bind(kPattern, tap(button_ref(Button::F4), kShift), kPadsRoot),
-    bind(kPattern, tap(button_ref(Button::F5), kShift), kPadsScale),
+    // OS-PADKEYS (new Community OS behaviour, maintainer request 2026-12-15; the row re-laid by OS-PATFKEYS, 2026-12-17): Shift + F1 / F2 the pads' octave down / up (OS-PADOCT; clamped at 0 and 9), F3 the note-entry root (KEY),
+    // F4 its scale (SCALE; each cycles and wraps), F5 PREVIEW (its release ends it in App::run_once, even when Shift is let go first); OS-PATINSNAV: F6 / F7 the previous / next instrument (pattern.instrument -1 / 1, 1..64, no wrap).
+    // These also shadow Global's quarter jumps on Pattern. OS-STEPPADOFF: the STEP mode has no key: the mode is silent by design until OS-STEPPAD redesigns it.
+    bind(kPattern, tap(button_ref(Button::F1), kShift), kPadsOctave, ArgFrom::Fixed, -1),
+    bind(kPattern, tap(button_ref(Button::F2), kShift), kPadsOctave, ArgFrom::Fixed, 1),
+    bind(kPattern, tap(button_ref(Button::F3), kShift), kPadsRoot),
+    bind(kPattern, tap(button_ref(Button::F4), kShift), kPadsScale),
+    bind(kPattern, tap(button_ref(Button::F5), kShift), kPreview),
+    // Shift + F6 fires at the release, after F6's hold wait (400 ms): the recogniser decides what a button waits for from the button alone (GestureHints::wants takes no modifier), and F6 has a Hold row (the verb hold), so a slow
+    // press becomes verb.hold and the instrument does not move. Firing at the press like Shift + F7 would need a modifier-aware wants() in core/gesture: a structural change, left to a follow-up.
+    bind(kPattern, tap(button_ref(Button::F6), kShift), kPatternInstrument, ArgFrom::Fixed, -1),  // OS-PATINSNAV (maintainer request 2026-12-17): the current instrument one back / on
+    bind(kPattern, tap(button_ref(Button::F7), kShift), kPatternInstrument, ArgFrom::Fixed, 1),
     // The PADS picker (OS-UXF-PAT 7): one F key picks a mode (the argument is the mode's number, pad_layer.h), F8 goes back.
     bind(kPadsPickerCtx, tap(button_ref(Button::F1)), kPadsPick, ArgFrom::Fixed, 0),  // NOTES
     bind(kPadsPickerCtx, tap(button_ref(Button::F2)), kPadsPick, ArgFrom::Fixed, 1),  // PIANO
@@ -1418,7 +1427,7 @@ constexpr ContextName kContextNames[] = {
     {"moduleapp", Context::ModuleApp},
     {"modulepicker", Context::ModulePicker},
     {"preset", Context::Preset},
-    {"verbmenu", Context::VerbMenu},  // OS-PTOOLS2 S3: the F7 verb menu
+    {"verbmenu", Context::VerbMenu},  // OS-PTOOLS2 S3: the F6 verb menu
     {"patterntools", Context::PatternTools},  // OS-PTOOLS2 S2: the Pattern TOOLS dialog over the block
     {"events", Context::Events},  // OS-MIDIREC S1b
     {"learnmap", Context::LearnMap},  // OS-LEARNMAP
@@ -1481,9 +1490,10 @@ bool find_action_name(const void*, const char* name, core::ActionId& out) noexce
 // The buttons a keymap line may name before a `+` (core/keymap.cpp): Shift, the gesture layer's constructor modifier, and Note (and Copy, below), which becomes a held modifier by being named as one (OS-ZOOM, kWantModifier in
 // core/gesture.h: the bindings decide, in the contexts that bind it). The keymap file can rebind or switch off the built-in Note + Instr / Left / Right rows or add its own `note+...` rows.
 // OS-SONGSHARE S3: and Copy, the same way: Song's built-in Copy + Up / Down rows say `copy+up` / `copy+down`, so the loader must name it (the built-in table is written and read back as keymap text in the tests).
-// OS-PTOOLS2 S3b: and F7, the same way: Pattern's built-in F7 + pad row says `f7+pad*`, so the loader must name it.
+// OS-PTOOLS2 S3b: and F6 (F7 until OS-PATFKEYS), the same way: Pattern's built-in F6 + pad row says `f6+pad*`, so the loader must name it. F7 stays named so a keymap written with `f7+...` rows still loads.
 constexpr std::uint64_t kKeymapModifiers = kModifierButtons | (std::uint64_t{1} << static_cast<unsigned>(Button::Note)) | (std::uint64_t{1} << static_cast<unsigned>(Button::Copy)) |
-                                            (std::uint64_t{1} << static_cast<unsigned>(Button::F7)) | (std::uint64_t{1} << static_cast<unsigned>(Button::Master));  // OS-MIXINSHOLD: Master
+                                            (std::uint64_t{1} << static_cast<unsigned>(Button::F6)) | (std::uint64_t{1} << static_cast<unsigned>(Button::F7)) |
+                                            (std::uint64_t{1} << static_cast<unsigned>(Button::Master));  // OS-MIXINSHOLD: Master
 
 constexpr core::KeymapNames kNames{nullptr, find_context, find_button, find_action_name, kKeymapModifiers};
 

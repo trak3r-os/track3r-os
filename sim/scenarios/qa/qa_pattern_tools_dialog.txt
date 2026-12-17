@@ -21,7 +21,7 @@ action select.extend 1
 action select.extend 1
 assert state overlay=NONE
 mark model d0
-tap f7
+tap f6
 assert state overlay=VERB_MENU
 pad 0
 assert state overlay=PATTERN_TOOLS
@@ -37,7 +37,7 @@ assert state overlay=NONE
 assert model digest=@d0
 # F1 APPLY runs the transpose as ONE undo unit: TRANSPOSED: 3 STEPS +12 ST (the AMOUNT row kept +12 from the first open, the rows are session
 # state), the undo gives the document back
-tap f7
+tap f6
 pad 0
 tap down
 tap f1
@@ -48,8 +48,8 @@ assert model pat.1.0.2.note=77
 action edit.undo
 assert model digest=@d0
 wait 10000
-# F7 then F6 REPEAT repeats the last APPLY with the same amount (+12 ST again), one undo unit
-tap f7
+# F6 then F6 REPEAT repeats the last APPLY with the same amount (+12 ST again), one undo unit
+tap f6
 tap f6
 assert state overlay=NOTIFY msg=~^TRANSPOSED:.3.STEPS.\+12.ST$
 assert model pat.1.0.0.note=73
@@ -62,7 +62,7 @@ wait 10000
 # TO at the block's first note's instrument (1), TO 5, F1 APPLY sets every note's instrument, one undo unit (an empty step would take none).
 action select.clear
 action select.column_all
-tap f7
+tap f6
 pad 1
 assert state overlay=PATTERN_TOOLS
 snap qa_pat_459

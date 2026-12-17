@@ -391,7 +391,7 @@ assert state screen=PATTERN track=0 row=0 pattern=1
 
 # QA-MOD-078 (OS-H3A) setup: Rhythm Gen with no block is one lane of 16 rows from the cursor. HITS 16 and PROB 50 (so a new SEED writes other steps), F1 APPLY, F2 VARY, F2 VARY: three writes,
 # PROB and HITS are put back to their defaults before the app is left.
-tap f7
+tap f6
 pad 15
 tap up 20
 wait 20
@@ -422,7 +422,7 @@ assert state screen=PATTERN
 
 # QA-MOD-091 (OS-H4): SMF Export is in the TOOLS list, right after Rhythm Gen (the sixth tool app, five presses of Down): from there it starts, and F1
 # on its page runs the export of the pattern in view, which now holds notes. (The file AppExport/smfexport/PAT001.mid did not appear on the card in the sim run: that assert is dropped and the row keeps the file open.)
-tap f7
+tap f6
 pad 15
 tap up 20
 wait 20
@@ -477,7 +477,7 @@ assert state track=1 row=15
 wait 20
 release shift
 wait 20
-tap f7
+tap f6
 pad 15
 tap up 20
 wait 20

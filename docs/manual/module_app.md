@@ -8,7 +8,7 @@ Every app, such as MIDI Monitor or Rhythm Gen, draws its own page, and the OS ke
 
 ## What it is for
 
-Use this page to find your way around any app. You open an app from the **MODULES** screen with `F1`, or from Pattern: `F7` (**TOOLS**), then `F1` runs the app. You leave it with `F8`.
+Use this page to find your way around any app. You open an app from the **MODULES** screen with `F1`, or from Pattern: `F6` (**TOOLS**), then `F1` runs the app. You leave it with `F8`.
 
 ## The screen at a glance
 

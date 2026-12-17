@@ -332,7 +332,7 @@ void App::poll_head() noexcept {
       // the span words are published for a wavetable / granular instrument only; the play mode comes from the model, so the render never has to
       // read the slot's descriptor to decide whether to follow a pattern voice (a rebind of the slot may be writing it)
       const model::Instrument* fin = model_.project != nullptr ? model_.project->instrument(fslot) : nullptr;
-      fspan = fin != nullptr && (fin->sampler.play_mode & 7u) >= kPlayModeWavetable;
+      fspan = fin != nullptr && ((fin->sampler.play_mode & 7u) >= kPlayModeWavetable || (state_.screen == ScreenId::Instrument && play_mode_is_slice(fin->sampler.play_mode & 7u)));  // OS-LIVESLICE: the slice modes publish their slice index too; only the Params screen reads it
     }
     samples_->follow_position(fslot, fspan);
   }
@@ -372,11 +372,21 @@ void App::poll_head() noexcept {
       const SampleBank::Pcm whole = samples_->pcm(slot);
       const std::uint8_t pm = in != nullptr ? in->sampler.play_mode : std::uint8_t{0};
       // the interval a wavetable or granular voice sounds now: the render publishes it in two words, valid when both name this slot
-      const bool span_ok = (span & audio::VoicePool::kLivePlaying) != 0u && ((span >> 24) & 0x7Fu) == slot + 1u && ((slen >> 24) & 0x7Fu) == slot + 1u && pm >= kPlayModeWavetable;
+      const bool span_ok = (span & audio::VoicePool::kLivePlaying) != 0u && ((span >> 24) & 0x7Fu) == slot + 1u && ((slen >> 24) & 0x7Fu) == slot + 1u && (slen & audio::VoicePool::kLiveSlice) == 0u && pm >= kPlayModeWavetable;  // a slice pair (kLiveSlice) never feeds a span
       // The wavetable phase is window-relative: without a valid span word the frame cannot be placed, so the head stays off. The Params screen (Instrument) shows only the LIVE interval
       // of a wavetable or granular voice: no head for a plain sampler note, and no frame (it would change at the poll rate and redraw the screen for nothing).
       const bool on_params = state_.screen == ScreenId::Instrument;
-      if (in != nullptr && whole.frames != 0u && (pm == kPlayModeWavetable ? span_ok : shows_progress(pm)) && (!on_params || span_ok)) {
+      // OS-LIVESLICE: a slice-mode voice publishes the slice it plays in the span words' low byte (voices.h kLiveSlice); the Params screen marks it. Only the index goes in the head (frame 0), so the
+      // screen redraws when the slice changes or the voice ends, not at the poll rate.
+      const bool slice_ok = on_params && (span & audio::VoicePool::kLivePlaying) != 0u && ((span >> 24) & 0x7Fu) == slot + 1u && ((slen >> 24) & 0x7Fu) == slot + 1u &&
+                            (slen & audio::VoicePool::kLiveSlice) != 0u && play_mode_is_slice(pm);
+      if (in != nullptr && whole.frames != 0u && slice_ok) {
+        head.on = true;
+        head.slot = static_cast<std::uint8_t>(slot);
+        head.frame = 0;
+        head.slice_on = true;
+        head.slice = static_cast<std::uint8_t>(span & 0xFFu);
+      } else if (in != nullptr && whole.frames != 0u && (pm == kPlayModeWavetable ? span_ok : shows_progress(pm)) && (!on_params || span_ok)) {
         head.on = true;
         head.slot = static_cast<std::uint8_t>(slot);
         if (on_params) {

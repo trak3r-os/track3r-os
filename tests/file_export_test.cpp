@@ -439,17 +439,17 @@ TEST_CASE("export: F1 on PATTERN exports the pattern of the page, and export.pat
   CHECK(rig.message() == "SAVED EXPORT/UNTITLED/UNTITLED_P1_0001.WAV");
 }
 
-TEST_CASE("export: Pattern F7 TOOLS pad 15 EXPORT PAT closes the menu and starts the export of the pattern in view; the APPS page holds no export row (OS-TOOLSDEDUP)") {
+TEST_CASE("export: Pattern F6 TOOLS pad 15 EXPORT PAT closes the menu and starts the export of the pattern in view; the APPS page holds no export row (OS-TOOLSDEDUP)") {
   Rig rig;  // (a bare App: no module system, so no tool apps)
   NEED(rig.app->model().modules == nullptr);
   rig.go(ScreenId::Pattern);
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   rig.pad(15);  // the verb menu's APPS > row (pad 16): the page lists only tool apps, none here
   CHECK(rig.view().overlay == app::OverlayId::VerbMenu);
   CHECK(app::tools_count(rig.app->model()) == 0u);
   rig.press(Button::F8);
   CHECK(rig.view().overlay == app::OverlayId::None);
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   rig.pad(14);  // EXPORT PAT (pad 15)
   CHECK(rig.view().overlay == app::OverlayId::ExportProgress);  // the menu closed, the progress overlay is up
   rig.until_progress(10);
@@ -464,7 +464,7 @@ TEST_CASE("export: Pattern F7 TOOLS pad 15 EXPORT PAT closes the menu and starts
 TEST_CASE("export: EXPORT PAT of a build with no export closes the menu and says so on the strip") {
   Rig rig(true, false);
   rig.go(ScreenId::Pattern);
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   NEED(rig.view().overlay == app::OverlayId::VerbMenu);
   rig.pad(14);  // EXPORT PAT
   CHECK(rig.view().overlay == app::OverlayId::None);
@@ -1120,7 +1120,7 @@ TEST_CASE("selection: EXPORT SELECTION is a TOOLS pad (14) that exports the bloc
   Rig rig;
   make_stem_project();
   rig.go(ScreenId::Pattern);
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   rig.pad(13);  // EXPORT SEL (pad 14) with no block: refused on the strip, no export starts
   CHECK(rig.view().overlay == app::OverlayId::None);
   CHECK(rig.message() == "NO BLOCK TO EXPORT");
@@ -1131,7 +1131,7 @@ TEST_CASE("selection: EXPORT SELECTION is a TOOLS pad (14) that exports the bloc
   NEED(rig.view().edit.selection.active);
   const app::Selection::Block b = rig.view().edit.selection.block(rig.view().pattern.row(), rig.view().pattern.track());
   CHECK((b.row0 == 0 && b.row1 == 2 && b.track0 == 0 && b.track1 == 1));
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   NEED(rig.view().overlay == app::OverlayId::VerbMenu);
   CHECK(rig.app->model().modules == nullptr);
   rig.pad(13);  // EXPORT SEL (pad 14)
@@ -1152,13 +1152,13 @@ TEST_CASE("selection: EXPORT SELECTION is a TOOLS pad (14) that exports the bloc
   (void)rig.app->invoke(core::action_id("select.clear"), 0);
   CHECK_FALSE(rig.view().edit.selection.active);
   rig.pass(4500);  // (the export's SAVED notice, a job notice of 4 s, runs out first)
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   rig.pad(13);
   CHECK(rig.message() == "NO BLOCK TO EXPORT");
   // and the next selection is numbered after it
   select_block(rig, 1, 0);
   NEED(rig.view().edit.selection.active);
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   rig.pad(13);  // EXPORT SEL
   rig.settle();
   CHECK(rig.card.has("Export/Untitled/Untitled_SEL0002.wav"));
@@ -1171,7 +1171,7 @@ TEST_CASE("selection: a block over all 16 tracks asks for the mask 0xFFFF, a cho
   rig.go(ScreenId::Pattern);
   select_block(rig, 1, 15);  // tracks 1 to 16
   NEED(rig.view().edit.selection.active);
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   rig.pad(13);  // EXPORT SEL
   rig.until_progress(10);
   CHECK(rig.renderer.request.track_mask == 0xFFFF);
@@ -1187,7 +1187,7 @@ TEST_CASE("selection: the rows of a block that runs past the pattern are cut to 
   rig.go(ScreenId::Pattern);
   select_block(rig, 20, 0);  // pattern 1 is 16 rows
   NEED(rig.view().edit.selection.active);
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   rig.pad(13);  // EXPORT SEL
   rig.until_progress(10);
   CHECK(rig.renderer.request.row_first == 0u);

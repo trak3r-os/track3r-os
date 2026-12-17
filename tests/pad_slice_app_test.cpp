@@ -99,7 +99,7 @@ struct Rig {
   }
   // OS-UXF-PAT 7: the pads' modes are the PADS picker's (Shift + F1, OS-PADKEYS, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); `old` is the former Shift key of the mode (F2 NOTES .. F7 VU).
   void pad_mode(Button old) {
-    shift_tap(Button::F1);
+    tap(Button::F7);  // OS-PATFKEYS: the PADS picker is F7 (it was Shift + F1)
     tap(static_cast<Button>(static_cast<unsigned>(old) - 1u));
   }
   void edit_mode() { (void)app->invoke(core::action_id("view.mode"), static_cast<core::ActionArg>(app::PatternMode::Edit)); }

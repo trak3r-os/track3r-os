@@ -55,7 +55,7 @@ const Overlay* overlay_of(OverlayId id) noexcept {
     case OverlayId::Preset:
       return &kPresetOverlay;
     case OverlayId::VerbMenu:
-      return &kVerbMenuOverlay;  // OS-PTOOLS2 S3: the F7 verb menu
+      return &kVerbMenuOverlay;  // OS-PTOOLS2 S3: the F6 verb menu
     case OverlayId::PatternTools:
       return &kPatternToolsOverlay;  // OS-PTOOLS2 S2: the Pattern TOOLS dialog over the block
     case OverlayId::Events:

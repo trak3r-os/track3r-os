@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-// The F7 verb menu's view state (OS-PTOOLS2 S3, app/verb_menu.h): the verb under the cursor (0..15, pad - 1). The menu remembers its last verb between opens
+// The F6 verb menu's view state (OS-PTOOLS2 S3, app/verb_menu.h): the verb under the cursor (0..15, pad - 1). The menu remembers its last verb between opens
 // (spec 3.1 point 2), unlike the TOOLS list, which opens on its first row every time.
 
 #include <o3os/app/pattern_tools_view.h>

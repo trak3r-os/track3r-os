@@ -342,7 +342,7 @@ void Engine::play_live() noexcept {
         for (unsigned t = 0; t < kLiveTracks; ++t) {
           playing |= (voices_->track_playing(t) || (modules_ != nullptr && modules_->track_busy(t)) || (amiga_ != nullptr && amiga_->track_busy(t))) ? 1u << t : 0u;  // a module's note holds its track like a voice
         }
-        const LiveNotes::Start s = held.begin(e.source, e.key, e.track, playing, e.note, e.channel);
+        const LiveNotes::Start s = held.begin(e.source, e.key, e.track, playing, e.note, e.channel, graph_.mute_for_live());  // OS-BUG-PADRETRIG: a note never goes to an inaudible strip
         if (s.cut != kLiveNone) {
           voices_->cut(s.cut);
           if (amiga_ != nullptr) {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Pattern screen's TOOLS dialog (OS-PTOOLS2 S2, docs/specs/OS-PTOOLS2.md section 3.1 point 3, the S2 row of the slice plan): the menu's TRANSPOSE and INSTRUMENT rows
-// (pads 1 and 2, F1 RUN, or F7 held + the pad) open it (ptool.open) over the selection's block — the block, a column block or the cursor step. Its keys: Up / Down choose a row,
+// (pads 1 and 2, F1 RUN, or F6 held + the pad) open it (ptool.open) over the selection's block — the block, a column block or the cursor step. Its keys: Up / Down choose a row,
 // Left / Right or the encoder change the row's value (Shift + the encoder the coarse step: an octave on AMOUNT), F1 APPLY (ptool.apply) runs the tool as ONE undo unit through
 // pe::edit_selection and F8 BACK (ui.back) leaves the project untouched. The rules are the Song TOOLS dialog's (song_edit.cpp's apply_tool): the multi-cell rule, so a note is never
 // made from nothing and cut / fade / off steps are untouched by TRANSPOSE and INSTRUMENT. F6 REPEAT in the verb menu (tools.repeat) re-runs the last APPLY with the same amount.

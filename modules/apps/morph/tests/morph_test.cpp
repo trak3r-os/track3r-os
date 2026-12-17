@@ -285,7 +285,7 @@ TEST_CASE("morph app: the refusals: not a sample or module instrument, opened fr
     NEED(r.start(O3M_MORPH_HOST_SO));
     r.press(O3M_BTN_F1);
     CHECK(r.api.begins == 0);
-    CHECK(r.shows(r.draw(), "OPEN IT FROM PATTERN F7 TOOLS"));
+    CHECK(r.shows(r.draw(), "OPEN IT FROM PATTERN F6 TOOLS"));
   }
   {
     Rig r(false);

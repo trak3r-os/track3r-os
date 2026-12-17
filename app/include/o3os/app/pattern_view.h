@@ -82,7 +82,7 @@ class PatternView {
     bool blink = false;                   // the phase of the MUTE tag of a track whose quantised mute is pending: lit or not (OS-MUTEVIS; ViewState::mute_blink)
     std::uint8_t numbering = static_cast<std::uint8_t>(Numbering::From1);  // the device setting NUMBERING: how the rows are numbered (OS-CFGWIRE; this OS's default counts from 1)
     std::int8_t octave_shift = 0;         // the device setting MIDDLE C as an octave shift of the note names (OS-CFGWIRE; 0 = the default names)
-    const char* hint = "";                // OS-PTOOLS2 S1: while a block is active, what its keys do ("BLOCK 16 STEPS  ENC: TRANSPOSE  F7: TOOLS  PAD: SET  DEL: CLEAR"): parts separated by two spaces; draw_info drops the last parts until it fits, and it replaces fx_read. "" says nothing. Owned by the caller for the call of draw()
+    const char* hint = "";                // OS-PTOOLS2 S1: while a block is active, what its keys do ("BLOCK 16 STEPS  ENC: TRANSPOSE  F6: TOOLS  PAD: SET  DEL: CLEAR"): parts separated by two spaces; draw_info drops the last parts until it fits, and it replaces fx_read. "" says nothing. Owned by the caller for the call of draw()
     const char* fx_read = "";             // the FX under the cursor in words (OS-PFX, app/fx_text.h: Chord, Arp, Tune, Slide); "" says nothing. Owned by the caller for the call of draw()
   };
 

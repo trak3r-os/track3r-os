@@ -22,7 +22,10 @@
 //
 // WHICH VOICE (NEW COMMUNITY OS BEHAVIOUR; how the official firmware assigns voices to live notes is an open research question, Q). A live note takes a track of the voice pool
 // (kVoiceTracks, one voice a track, so the track's strip, with its level, pan, sends and mute, is its strip) by pick_track(): searching from the selected track, a track that no live note
-// holds and no voice sounds on; failing that the first one no live note holds (the sequencer's voice there is taken over); a live note past kLiveMax cuts the oldest. Because the tracks and
+// holds, whose strip is audible (not muted, not soloed out: Graph::quiet_tracks) and, for MIDI, preview and app notes, no voice sounds on; failing that the first audible one no live note holds
+// (the voice there is taken over); a live note past kLiveMax cuts the oldest. A PAD note (new Community OS behaviour, maintainer decision 2026-12-17, OS-BUG-PADRETRIG) does not look at the
+// voice on the selected track: a pad tapped again cuts its previous note there, and so, while the transport plays, a pad tap cuts the sequencer's note on the selected track; a pad played while others
+// are HELD (a chord) takes the next track no pad holds and no voice sounds on. A live note never goes to an inaudible strip (when every strip is inaudible it lands on the selected track). Because the tracks and
 // the voices are shared, a sequencer note that lands on a track a live note holds takes that voice and the live Note Off then releases it; the search above avoids it unless every track sounds.
 //
 // SLICES. A pad of the Chop page plays slice n as a note: a beat slice instrument plays slice (note - kSliceRootNote) (voices.h BEAT SLICE), so the app asks for
@@ -77,20 +80,18 @@ inline constexpr unsigned kLivePerBlock = 16;   // events the render takes a blo
 inline constexpr unsigned kLiveTracks = 16;     // the graph's tracks (audio_model_ids_test holds it equal to kVoiceTracks)
 inline constexpr std::uint8_t kLiveNone = 0xFF;
 
-// The track a new live note plays on: from `base` (wrapping over the 16 tracks) the first with neither a live note (`live`, a bit a track) nor a sounding voice
-// (`playing`); else the first with no live note; else `base`. A pure function of its arguments. `base` past the last track is taken as track 0.
-constexpr unsigned pick_track(unsigned base, std::uint32_t live, std::uint32_t playing) noexcept {
+// The track a new live note plays on: from `base` (wrapping over the 16 tracks) the first with neither a live note (`live`, a bit a track), a sounding voice (`playing`) nor an
+// inaudible strip (`quiet`, Graph::quiet_tracks); else the first with no live note and an audible strip (the voice there is taken over); else the first with no live note (every strip is
+// inaudible); else `base`. A pure function of its arguments. `base` past the last track is taken as track 0.
+constexpr unsigned pick_track(unsigned base, std::uint32_t live, std::uint32_t playing, std::uint32_t quiet = 0) noexcept {
   const unsigned b = base < kLiveTracks ? base : 0u;
-  for (unsigned i = 0; i < kLiveTracks; ++i) {
-    const unsigned t = (b + i) % kLiveTracks;
-    if (((live | playing) & (1u << t)) == 0u) {
-      return t;
-    }
-  }
-  for (unsigned i = 0; i < kLiveTracks; ++i) {
-    const unsigned t = (b + i) % kLiveTracks;
-    if ((live & (1u << t)) == 0u) {
-      return t;
+  const std::uint32_t pass[3] = {live | playing | quiet, live | quiet, live};
+  for (const std::uint32_t busy : pass) {
+    for (unsigned i = 0; i < kLiveTracks; ++i) {
+      const unsigned t = (b + i) % kLiveTracks;
+      if ((busy & (1u << t)) == 0u) {
+        return t;
+      }
     }
   }
   return b;
@@ -113,8 +114,12 @@ class LiveNotes {
   };
 
   // A note on: the track it plays on, and the note it displaced if the slots were full. A key that is already held retriggers on its own track.
-  // `note` and `channel` are only remembered, for oldest().
-  constexpr Start begin(std::uint8_t source, std::uint8_t key, unsigned base, std::uint32_t playing, std::uint8_t note = 0, std::uint8_t channel = 0) noexcept {
+  // `note` and `channel` are only remembered, for oldest(). `quiet`: the tracks whose strip is inaudible, never chosen while an audible one is free (OS-BUG-PADRETRIG). The mask lags the level
+  // smoothers by a block or two (Graph::quiet_tracks), so a tap just after a mute can still reach the ramping track: harmless, it is ramping to silence.
+  // A PAD note ignores the voice that sounds on the track it lands on (new Community OS behaviour, maintainer decision 2026-12-17): the cursor track (the first audible one from `base`), ringing or in
+  // its release, and while the transport plays the sequencer's own note there, is cut by the new note, as a note of the sequencer cuts the old one. The voices on the OTHER tracks still count: only a pad
+  // still HELD keeps its track, so a chord of held pads spreads, skipping the neighbours that sound. MIDI, preview and app notes spread over the tracks that sound.
+  constexpr Start begin(std::uint8_t source, std::uint8_t key, unsigned base, std::uint32_t playing, std::uint8_t note = 0, std::uint8_t channel = 0, std::uint32_t quiet = 0) noexcept {
     const std::uint16_t id = make_id(source, key);
     for (Slot& s : slots_) {
       if (s.id == id) {
@@ -143,7 +148,8 @@ class LiveNotes {
       live &= ~(1u << cut);
       free_slot = oldest;
     }
-    const unsigned t = pick_track(base, live, playing);
+    const std::uint32_t heard = source == kLiveSourcePad ? playing & ~(1u << pick_track(base, 0u, 0u, quiet)) : playing;  // a pad cuts the voice on its own landing track only
+    const unsigned t = pick_track(base, live, heard, quiet);
     free_slot->id = id;
     free_slot->track = static_cast<std::uint8_t>(t);
     free_slot->age = ++clock_;

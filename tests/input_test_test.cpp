@@ -8,6 +8,7 @@
 
 #include <o3os/app/app.h>
 #include <o3os/app/bindings.h>
+#include <o3os/app/brightness.h>
 #include <o3os/app/buttons.h>
 #include <o3os/app/input_test.h>
 #include <o3os/app/pad_palette.h>
@@ -222,6 +223,18 @@ TEST_CASE("pad palette: front is brighter than back in every theme, both inside 
     // The levels are what the tokens give: the luminance of Accent and of Sel, spread over the bounds.
     CHECK(front == app::spread(app::token_luma(t.rgb(ui::Color::Accent)), app::kPadFrontMin, app::kPadFrontMax));
     CHECK(back == app::spread(app::token_luma(t.rgb(ui::Color::Sel)), app::kPadBackMin, app::kPadBackMax));
+  }
+  // OS-PADLEDDIM: the root of the note pads sits between the two: clearly above Back (at every PAD LIGHTS setting too), always below the Front level of a pressed pad.
+  for (unsigned i = 0; i < ui::kThemeCount; ++i) {
+    const ui::Theme& t = ui::theme(ui::theme_id_at(i));
+    const unsigned back = app::pad_level(t, app::PadRole::Back);
+    const unsigned root = app::pad_level(t, app::PadRole::Root);
+    CHECK_MESSAGE((root > back && root < app::kPadFrontMin), t.name << " root " << root << " back " << back);
+    for (unsigned b = 0; b < app::kBrightnessLevels; ++b) {
+      const unsigned rb = mk66in::pad_pwm_of_level(app::scale_pad_level(static_cast<std::uint8_t>(root), b));
+      const unsigned bb = mk66in::pad_pwm_of_level(app::scale_pad_level(static_cast<std::uint8_t>(back), b));
+      CHECK_MESSAGE(rb >= 2u * bb, t.name << " setting " << b << ": root PWM " << rb << " back PWM " << bb);
+    }
   }
   // Never brighter than this OS's limits: the PWM the driver writes for the front level is 255, and for the brightest
   // back level it is no more than 69, so a back pad stays well below a front one.

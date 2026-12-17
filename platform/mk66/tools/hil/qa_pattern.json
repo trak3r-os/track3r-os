@@ -1828,7 +1828,7 @@
    "note": "(the reading after the scenario's own playing, if any)"
   },
   {
-   "say": "OS-PATSWITCH, rows QA-PAT-254..264 of docs/qa/catalogue/pattern.md (docs/specs/OS-PATSWITCH.md): F1 HELD on Pattern switches the PLAYING pattern at once (at the next step boundary, on the same row); a tap of F1 opens nothing; PATS (Shift + F6) still queues for the end of the pattern. By hand, with a project whose patterns 1 and 2 hold a recognisable rhythm (a kick on every beat, a hat on the offbeats in 2), pattern 3 empty, 9 unused, and `diag log` open on the console: every landing prints `play: switched to pattern P row R` (row counted from 0)."
+   "say": "OS-PATSWITCH, rows QA-PAT-254..264 of docs/qa/catalogue/pattern.md (docs/specs/OS-PATSWITCH.md): F1 HELD on Pattern switches the PLAYING pattern at once (at the next step boundary, on the same row); a tap of F1 opens nothing; PATS (F7, then F5) still queues for the end of the pattern. By hand, with a project whose patterns 1 and 2 hold a recognisable rhythm (a kick on every beat, a hat on the offbeats in 2), pattern 3 empty, 9 unused, and `diag log` open on the console: every landing prints `play: switched to pattern P row R` (row counted from 0)."
   },
   {
    "say": "QA-PAT-254 / 260: play pattern 1 (Play), hold F1 for half a second: the strip says PATTERN 01 and `release F1: close`; the pads light as PATS does (pad 1 bright, 2 dim, 3 and 9 dark); let go: strip and lights go. Tap F1 (stopped and playing): nothing opens, nothing changes."
@@ -1858,16 +1858,16 @@
    "say": "QA-PAT-274 / 275: Note + Instr to the 8-track and 12-track zoom (and back to 5): at the first and the last step the cursor is on the same 8th row and the blank rows are the same, at every zoom level. A pattern shorter than 16 steps (LENGTH 8): step 1 on the 8th row, step 8 on the 8th row, the rest blank."
   },
   {
-   "say": "PAT-OPS-A, rows QA-PAT-280..284 of docs/qa/catalogue/pattern.md (docs/specs/PAT-OPS.md; new Community OS behaviour): F7 TOOLS lists EXPORT PATTERN, DUPLICATE x2, EXPAND x2 and SHRINK /2 above the rule. By hand, Edit on (Rec), the transport stopped, a project with a 32-step drum pattern on a few tracks (a kick on every beat, a snare on 2 and 4, a hat on the offbeats) and one track of another length (16 steps)."
+   "say": "PAT-OPS-A, rows QA-PAT-280..284 of docs/qa/catalogue/pattern.md (docs/specs/PAT-OPS.md; new Community OS behaviour): F6 TOOLS lists EXPORT PATTERN, DUPLICATE x2, EXPAND x2 and SHRINK /2 above the rule. By hand, Edit on (Rec), the transport stopped, a project with a 32-step drum pattern on a few tracks (a kick on every beat, a snare on 2 and 4, a hat on the offbeats) and one track of another length (16 steps)."
   },
   {
    "say": "QA-PAT-280 (by ear): F7, Down twice, F1 (EXPAND x2): the list closes, the strip says EXPANDED: 64 STEPS, every track is twice as long (the 16-step track 32), every note on an even row and an empty row after it. Play: the pattern runs at HALF speed (the notes are twice as far apart), nothing else changes; a retrigger or an arpeggio on a step keeps its tick values (the ticks inside a step do not scale). F8 once: the pattern and every length are back as they were."
   },
   {
-   "say": "QA-PAT-284 / 282 / 281: F7, Down, F1 (DUPLICATE x2): the strip says DUPLICATED: 64 STEPS, the rows 33..64 repeat rows 1..32 on every track, the 16-step track is 32 long; Play: the bar plays twice. F8. F7, Down three times, F1 (SHRINK /2): SHRUNK: 16 STEPS, the even steps only (a kick on every second beat), the tail is cleared; Play: the pattern is twice as fast. EXPAND x2 then SHRINK /2 gives the pattern as it was. LENGTH 65 (F2) then DUPLICATE or EXPAND: the strip says TOO LONG: 128 STEPS AT MOST and nothing changes (no unit: F8 undoes the earlier edit, not this)."
+   "say": "QA-PAT-284 / 282 / 281: F7, Down, F1 (DUPLICATE x2): the strip says DUPLICATED: 64 STEPS, the rows 33..64 repeat rows 1..32 on every track, the 16-step track is 32 long; Play: the bar plays twice. F8. F6, Down three times, F1 (SHRINK /2): SHRUNK: 16 STEPS, the even steps only (a kick on every second beat), the tail is cleared; Play: the pattern is twice as fast. EXPAND x2 then SHRINK /2 gives the pattern as it was. LENGTH 65 (F2) then DUPLICATE or EXPAND: the strip says TOO LONG: 128 STEPS AT MOST and nothing changes (no unit: F8 undoes the earlier edit, not this)."
   },
   {
-   "say": "QA-PAT-283 (the transport stopped): Browse (WATCH), F7, Down, F1: the list closes, the strip says TURN EDIT ON, nothing is written."
+   "say": "QA-PAT-283 (the transport stopped): Browse (WATCH), F6, Down, F1: the list closes, the strip says TURN EDIT ON, nothing is written."
   },
   {
    "say": "PAT-OPS-B, rows QA-PAT-285..289 (docs/specs/PAT-OPS.md; new Community OS behaviour): the whole pattern on the held F1 (the PATTERN chooser). Patterns 1 and 2 hold different rhythms of different lengths, and pattern 2 has a name (Shift + F6 on Song)."
@@ -2027,10 +2027,10 @@
    "note": "(Note released, the panel closed)"
   },
   {
-   "say": "qa_pat_500 (the lane mark, after OS-MIDIREC-P1 S3 can make a lane; the unit cannot make one before): record a CC take or a note take with REC STORE = Lane on a MIDI instrument's track, then read the Pattern grid. Each step with a lane note reads `MID nn cc` with a bar at its left edge (top half notes, bottom half CCs), a step the note is held in reads `MID`, a step with its own note shows only the bar. Count the marks against F6 EVENTS and check that the grid still scrolls and the cursor moves with no flicker or tearing on 16 tracks at zoom 16 (the draw is the worst case measured: 1788 of 1792 words). qa_pat_501"
+   "say": "qa_pat_500 (the lane mark, after OS-MIDIREC-P1 S3 can make a lane; the unit cannot make one before): record a CC take or a note take with REC STORE = Lane on a MIDI instrument's track, then read the Pattern grid. Each step with a lane note reads `MID nn cc` with a bar at its left edge (top half notes, bottom half CCs), a step the note is held in reads `MID`, a step with its own note shows only the bar. Count the marks against F5 EVENTS and check that the grid still scrolls and the cursor moves with no flicker or tearing on 16 tracks at zoom 16 (the draw is the worst case measured: 1788 of 1792 words). qa_pat_501"
   },
   {
-   "say": "qa_pat_491 and qa_pat_502 (the CC lane's source, OS-MIDIREC-P1 S4; needs REC STORE = Lane and a MIDI instrument whose CC A sends a controller, number 1..128, on the INSTRUMENT page): go LIVE on that instrument's track (Shift + Rec), play, and turn the encoder after Instr + FX2 on the CC A row (hold Instr + FX1), or move a Learn knob bound to CC A; stop, open F6 EVENTS. The lane holds that controller's points at the ticks where the encoder or knob moved, the CC A row still names the same controller, and no CC lands in the step columns. Then repeat with an external controller on the track's channel (qa_pat_502): its controller number is recorded as itself and one on another channel is not. A letter set to PROG or AT records nothing and the strip says `LANE REC: CC A (PROG/AT) NOT RECORDED` once."
+   "say": "qa_pat_491 and qa_pat_502 (the CC lane's source, OS-MIDIREC-P1 S4; needs REC STORE = Lane and a MIDI instrument whose CC A sends a controller, number 1..128, on the INSTRUMENT page): go LIVE on that instrument's track (Shift + Rec), play, and turn the encoder after Instr + FX2 on the CC A row (hold Instr + FX1), or move a Learn knob bound to CC A; stop, open F5 EVENTS. The lane holds that controller's points at the ticks where the encoder or knob moved, the CC A row still names the same controller, and no CC lands in the step columns. Then repeat with an external controller on the track's channel (qa_pat_502): its controller number is recorded as itself and one on another channel is not. A letter set to PROG or AT records nothing and the strip says `LANE REC: CC A (PROG/AT) NOT RECORDED` once."
   }
  ],
  "finally": [

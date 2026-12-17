@@ -4,7 +4,7 @@
   "kind": "app",
   "abi": "1.10",
   "capabilities": ["read_project", "edit_project", "play_notes"],
-  "description": "Polyrhythm generator for the Pattern's block: up to four lanes (one per track of the block), each a Euclidean cycle (hits, length, rotate) with a note and a hit probability; different lengths on different lanes make the polyrhythm. F1 APPLY writes the notes (one undo unit), F2 VARY draws a new variation. Opened from Pattern F7 TOOLS. New Community OS behaviour.",
+  "description": "Polyrhythm generator for the Pattern's block: up to four lanes (one per track of the block), each a Euclidean cycle (hits, length, rotate) with a note and a hit probability; different lengths on different lanes make the polyrhythm. F1 APPLY writes the notes (one undo unit), F2 VARY draws a new variation. Opened from Pattern F6 TOOLS. New Community OS behaviour.",
   "state_bytes": 384,
   "params": [
     {"name": "L1 Hits", "min": 0, "max": 65, "default": 0, "type": "int", "learnable": false},

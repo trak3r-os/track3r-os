@@ -1314,6 +1314,104 @@ TEST_CASE("voices: follow_position publishes a pattern voice of the followed slo
   CHECK((w & 0xFFFFFFu) == 3u * kBlk);
 }
 
+// OS-LIVESLICE: a slice voice publishes the slice it plays in the span words (voices.h kLiveSlice): live note, followed pattern voice, a change of slice, the Slice FX, a Slice-mode descriptor, the end.
+TEST_CASE("voices: a slice voice publishes its slice index and the table's count; the words end with the voice (OS-LIVESLICE)") {
+  static std::int16_t ramp[1000];
+  static std::uint16_t table[2 * 5];
+  static std::int16_t out[8 * kBlk];
+  for (std::uint32_t i = 0; i < 1000; ++i) {
+    ramp[i] = static_cast<std::int16_t>(static_cast<int>(i) * 30 - 15000);
+  }
+  put_bounds(table, {0, 250, 600, 600, 1000});  // slices 0 [0, 250), 1 [250, 600), 2 empty, 3 [600, 1000)
+  SampleDesc d{ramp, 1000, 0, 0, 65536};
+  d.beat_slice = true;
+  d.slice_count = 4;
+  d.slices = table;
+  const auto idx = [](const VoicePool& p) { return p.live_span() & 0xFFu; };
+  const auto sliced = [](const VoicePool& p, unsigned slot) {
+    return (p.live_span() & VoicePool::kLivePlaying) != 0u && ((p.live_span() >> 24) & 0x7Fu) == slot + 1u && ((p.live_slen() >> 24) & 0x7Fu) == slot + 1u && (p.live_slen() & VoicePool::kLiveSlice) != 0u;
+  };
+  SUBCASE("the live note: the slice the note names; an empty slice's neighbour is found; the voice ends, the words go to 0") {
+    VoicePool& p = pool();
+    p.set_sample(2, d);
+    CHECK(p.note_on(0, 25, 2, 127));  // slice 1
+    p.mark_live();
+    render_blocks(p, out, 1);
+    CHECK(sliced(p, 2));
+    CHECK(idx(p) == 1u);
+    CHECK((p.live_slen() & 0xFFu) == 4u);
+    CHECK((p.live_slen() & (1u << 16)) == 0u);  // not the granular pending flag
+    CHECK(p.note_on(0, 27, 2, 127));            // slice 3: slice 2 shares its start and is empty
+    p.mark_live();
+    render_blocks(p, out, 1);
+    CHECK(sliced(p, 2));
+    CHECK(idx(p) == 3u);
+    CHECK(p.note_on(0, 24, 2, 127));  // slice 0: 250 frames, 4 blocks of 64
+    p.mark_live();
+    render_blocks(p, out, 2);
+    CHECK(idx(p) == 0u);
+    render_blocks(p, out, 4);
+    CHECK(p.live_span() == 0u);
+    CHECK(p.live_slen() == 0u);
+  }
+  SUBCASE("a pattern voice is published only while the slot is followed with the span flag") {
+    VoicePool& p = pool();
+    p.set_sample(2, d);
+    CHECK(p.note_on(1, 25, 2, 127));
+    render_blocks(p, out, 1, 1);
+    CHECK(p.live_span() == 0u);  // not following
+    p.follow_position(2, true);
+    render_blocks(p, out, 1, 1);
+    CHECK(sliced(p, 2));
+    CHECK(idx(p) == 1u);
+    CHECK(p.note_on(2, 27, 2, 127));  // a newer pattern voice of the slot takes over
+    render_blocks(p, out, 1, 2);
+    CHECK(idx(p) == 3u);
+    p.cut(2);
+    render_blocks(p, out, 1, 1);
+    CHECK(idx(p) == 1u);  // back to the older voice, still playing
+    p.cut(1);
+    render_blocks(p, out, 1, 1);
+    CHECK(p.live_span() == 0u);
+    CHECK(p.live_slen() == 0u);
+  }
+  SUBCASE("the Slice FX and the Slice play mode's selected slice") {
+    VoicePool& p = pool();
+    p.set_sample(2, d);
+    p.set_forced_slice(0, 0);
+    CHECK(p.note_on(0, 27, 2, 127));  // the FX forces slice 0 whatever the note names
+    p.mark_live();
+    render_blocks(p, out, 1);
+    CHECK(idx(p) == 0u);
+    p.clear_forced_slice(0);
+    SampleDesc m = d;
+    m.slice_sel = 1;  // the Slice mode: the selected slice at the note's pitch
+    p.set_sample(3, m);
+    CHECK(p.note_on(0, 60, 3, 127));
+    p.mark_live();
+    render_blocks(p, out, 1);
+    CHECK(sliced(p, 3));
+    CHECK(idx(p) == 1u);
+  }
+  SUBCASE("no slice table and a plain sampler publish no slice") {
+    VoicePool& p = pool();
+    SampleDesc whole = d;
+    whole.slice_count = 0;
+    whole.slices = nullptr;
+    p.set_sample(2, whole);
+    CHECK(p.note_on(0, 24, 2, 127));
+    p.mark_live();
+    render_blocks(p, out, 1);
+    CHECK(p.live_span() == 0u);
+    SampleDesc plain{ramp, 1000, 0, 0, 65536};
+    p.set_sample(4, plain);
+    CHECK(p.note_on(0, 60, 4, 127));
+    p.mark_live();
+    render_blocks(p, out, 1);
+    CHECK(p.live_span() == 0u);
+  }
+}
+
 // ---- The follow cache of publish_live_span (follow_idx_ / follow_pool_age_): which voice's words are published after a newer note, a steal, a switch of the followed slot, a live note elsewhere ----
 
 namespace {

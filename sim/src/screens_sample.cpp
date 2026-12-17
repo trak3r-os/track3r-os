@@ -603,6 +603,16 @@ ViewState source_view(unsigned mode, unsigned row) {
 void draw_source_oneshot(ui::Renderer& r, unsigned) { draw_wave_scene(r, sample_world().model(), source_view(0, 1)); }
 void draw_source_loop(ui::Renderer& r, unsigned) { draw_wave_scene(r, sample_world().model(), source_view(1, 0)); }
 void draw_source_slice(ui::Renderer& r, unsigned) { draw_wave_scene(r, sample_world().model(), source_view(5, 2)); }
+// OS-LIVESLICE: the same page while a pad plays slice 7 (0-based 6) of the 16: the LIVE readout over the SLICE row's bar, the slice's band in the graph and its line in the LIVE ink (the render's word is set directly).
+void draw_source_slice_live(ui::Renderer& r, unsigned) {
+  const ViewState v = source_view(5, 2);
+  Model m = sample_world().model();
+  m.head.on = true;
+  m.head.slot = static_cast<std::uint8_t>(SampleWorld::kSlot);
+  m.head.slice_on = true;
+  m.head.slice = 6;
+  draw_wave_scene(r, m, v);
+}
 void draw_source_wavetable(ui::Renderer& r, unsigned) { draw_wave_scene(r, sample_world().model(), source_view(6, 1)); }
 void draw_source_granular(ui::Renderer& r, unsigned) { draw_wave_scene(r, sample_world().model(), source_view(7, 2)); }
 
@@ -638,10 +648,11 @@ void draw_wave_modes(ui::Renderer& r, unsigned) {
 
 }  // namespace
 
-const ScreenState kSourceStates[6] = {
+const ScreenState kSourceStates[7] = {
     {"oneshot", true, 1, kBudgetWords, draw_source_oneshot},
     {"loop", true, 1, kBudgetWords, draw_source_loop},
     {"slice", true, 1, kBudgetWords, draw_source_slice},
+    {"slice_live", true, 1, kBudgetWords, draw_source_slice_live},
     {"wavetable", true, 1, kBudgetWords, draw_source_wavetable},
     {"granular", true, 1, kBudgetWords, draw_source_granular},
     {"noaudio", true, 1, kBudgetWords, draw_source_noaudio},

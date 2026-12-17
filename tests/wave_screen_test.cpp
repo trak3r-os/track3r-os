@@ -952,6 +952,116 @@ TEST_CASE("wave: a granular live voice publishes its grain as the LIVE span") {
   CHECK(rig.app->model().head.span_pend);
 }
 
+// OS-LIVESLICE: the Params screen's head carries the sounding slice of a slice-mode voice (the render's span words, voices.h kLiveSlice), and only the slice: a change of the playhead alone leaves the head as it was.
+TEST_CASE("params: a slice voice publishes its slice to the head; it changes with the slice, not with the position, and ends with the voice (OS-LIVESLICE)") {
+  Rig rig;
+  model::Instrument in = *rig.arena->project.instrument(kSlot);
+  in.sampler.play_mode = 5;  // BEAT SLICE
+  in.sampler.slice_count = 4;
+  in.sampler.slices[0] = 0;
+  in.sampler.slices[1] = 16000;
+  in.sampler.slices[2] = 32000;
+  in.sampler.slices[3] = 48000;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.go(ScreenId::Instrument);
+  rig.pass(40);
+  const auto slot1 = static_cast<std::uint32_t>(kSlot + 1u) << 24;
+  const auto words = [&](unsigned slice, std::uint32_t pos) {
+    rig.preview.position = audio::VoicePool::kLivePlaying | slot1 | pos;
+    rig.preview.span = audio::VoicePool::kLivePlaying | slot1 | slice;
+    rig.preview.slen = slot1 | audio::VoicePool::kLiveSlice | 4u;
+  };
+  CHECK_FALSE(rig.app->model().head.on);
+  words(1, 100);
+  rig.pass(40);
+  CHECK(rig.app->model().head.on);
+  CHECK(rig.app->model().head.slot == kSlot);
+  CHECK(rig.app->model().head.slice_on);
+  CHECK(rig.app->model().head.slice == 1u);
+  CHECK(rig.app->model().head.frame == 0u);  // no frame: the head would change at the poll rate and redraw the screen for nothing
+  CHECK_FALSE(rig.app->model().head.span_on);
+  const app::LiveHead before = rig.app->model().head;
+  words(1, 9000);  // the playhead moves inside the slice: the head is the same
+  rig.pass(40);
+  CHECK(rig.app->model().head == before);
+  words(3, 50);
+  rig.pass(40);
+  CHECK(rig.app->model().head.slice_on);
+  CHECK(rig.app->model().head.slice == 3u);
+  CHECK(rig.app->model().head != before);
+  // a pair of another slot, or without the slice mark (a wavetable's), marks nothing
+  rig.preview.slen = slot1 | 4u;
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.on);
+  words(2, 10);
+  rig.pass(40);
+  NEED(rig.app->model().head.slice_on);
+  // the voice ends
+  rig.preview.position = 0;
+  rig.preview.span = 0;
+  rig.preview.slen = 0;
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.on);
+  CHECK_FALSE(rig.app->model().head.slice_on);
+  // the Wave screen shows no head for a slice mode: the slice mark is the Params screen's
+  rig.go(ScreenId::Wave);
+  words(1, 100);
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.slice_on);
+}
+
+// OS-LIVESLICE review folds: a slice pair never feeds a wavetable span, and a pattern slice voice is followed only on the Params screen.
+TEST_CASE("params: slice words feed no wavetable span, and the pattern slice voice is followed on Params only (OS-LIVESLICE)") {
+  Rig rig;
+  model::Instrument in = *rig.arena->project.instrument(kSlot);
+  in.sampler.play_mode = 6;  // WAVETABLE, with stale slice-marked words in flight
+  in.sampler.wavetable_window_size = 2048;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.go(ScreenId::Instrument);
+  rig.pass(40);
+  const auto slot1 = static_cast<std::uint32_t>(kSlot + 1u) << 24;
+  rig.preview.position = audio::VoicePool::kLivePlaying | slot1 | 100u;
+  rig.preview.span = audio::VoicePool::kLivePlaying | slot1 | 1u;
+  rig.preview.slen = slot1 | audio::VoicePool::kLiveSlice | 4u;
+  rig.pass(40);
+  CHECK_FALSE(rig.app->model().head.span_on);
+  CHECK_FALSE(rig.app->model().head.slice_on);
+  // a slice instrument: its pattern voice publishes the slice pair while Params shows the slot, and nothing on Wave
+  in.sampler.play_mode = 5;  // BEAT SLICE
+  in.sampler.slice_count = 4;
+  in.sampler.slices[0] = 0;
+  in.sampler.slices[1] = 16000;
+  in.sampler.slices[2] = 32000;
+  in.sampler.slices[3] = 48000;
+  NEED(rig.arena->project.set_instrument(kSlot, in) == model::Status::Ok);
+  rig.bank.rebind_now(kSlot);
+  rig.preview.position = rig.preview.span = rig.preview.slen = 0;
+  rig.pass(40);
+  auto& p = *rig.voices;
+  p.transport_stopped();
+  const unsigned note = 24u + 2u;  // slice 3 (the pattern's slice notes: 24 + k)
+  NEED(p.note_on(0, note, kSlot, audio::kVelocityDefault));
+  const auto render = [&] {
+    for (unsigned b = 0; b < 4; ++b) {
+      p.begin_block();
+      p.render(0, audio::VoicePool::kBlock);
+      p.end_block();
+    }
+  };
+  render();
+  rig.pass(40);  // Params: followed
+  render();
+  CHECK((p.live_slen() & audio::VoicePool::kLiveSlice) != 0u);
+  CHECK((p.live_span() & 0xFFu) == 2u);
+  rig.go(ScreenId::Wave);
+  rig.pass(40);
+  NEED(p.note_on(0, note, kSlot, audio::kVelocityDefault));
+  render();
+  CHECK((p.live_slen() & audio::VoicePool::kLiveSlice) == 0u);  // Wave does not follow a slice voice
+}
+
 TEST_CASE("wave: a wavetable voice whose span word is not valid (not playing, another slot) shows no playhead: the phase is window-relative") {
   Rig rig;
   model::Instrument in = *rig.arena->project.instrument(kSlot);

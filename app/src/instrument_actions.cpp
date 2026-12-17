@@ -130,6 +130,20 @@ bool instrument_step(ActionContext& ctx, core::ActionArg arg) noexcept {
   return on_screen(ctx) && arg != 0 && select_to(ctx, ctx.view.instrument + (arg < 0 ? -1 : 1));
 }
 
+// Shift + F6 / F7 on Pattern (OS-PATINSNAV, new Community OS behaviour, maintainer request 2026-12-17): the instrument the note entry and the pads play goes one slot back (arg < 0) or on, 1..64, no wrap, the
+// ends stop it: the rule and the code of the Instrument screen's F6 / F7 (instrument_step, select_to). Empty slots are not skipped (as there). The info line shows the number and the name; the strip says
+// "INSTRUMENT 07" (the one entry of OS-PADKEYS' "OCTAVE 3" and "SCALE Dorian": the same source tag, so it replaces theirs and the next press rewrites it), also at an end. The view's instrument is no document state: no undo unit.
+bool pattern_instrument(ActionContext& ctx, core::ActionArg arg) noexcept {
+  if (ctx.view.screen != ScreenId::Pattern || arg == 0) {
+    return false;
+  }
+  const bool changed = select_to(ctx, ctx.view.instrument + (arg < 0 ? -1 : 1));
+  core::FixedString<core::kNotifyTextChars> text;
+  text.assign("INSTRUMENT ");
+  append_dec(text, static_cast<unsigned>(ctx.view.instrument), 2);
+  return ctx.view.notify.upsert(core::Severity::Info, text.c_str(), "padkeys", ViewState::kMessageMs) || changed;
+}
+
 // Shift + F6 / F7 (O1): the previous / next instrument that holds something; with none that way, nothing. OS-INSFX S5: not on an insert's page (the key row dims the Shift row there; the rows are the insert's
 // parameters, and choosing an instrument stays with the pads and the plain F6 / F7).
 bool instrument_used(ActionContext& ctx, core::ActionArg arg) noexcept {

@@ -2,6 +2,24 @@
 
 User-visible changes of the Community OS, newest first, one entry per change, in English. The next release notes link here. A change that touches a saved file or the level of what you hear says so in plain words.
 
+## v1.5.2 (2026-12-17)
+
+A fix for pads that went silent when tracks were muted, a new Pattern function-key layout, the sounding slice on Instrument Params and scale-aware note pads. The modules zip changes (the app modules' help text says `F6` TOOLS). Project, settings and instrument files do not change.
+
+### Added
+
+- **Instrument Params shows the sounding slice.** In SLICE and BEAT SLICE, while a slice sounds (pad, MIDI note or a pattern note) the SLICE row reads `LIVE n` and the waveform shades that slice and lights its start line (OS-LIVESLICE).
+- **Scale-aware note pads.** The Pattern NOTES, PIANO and ISO pads and the Params pads show a pad outside the scale off, a scale note dim and the root a step brighter (OS-PADLEDDIM).
+- **Pattern instrument keys:** `Shift` + `F6` / `F7` select the previous / next instrument (OS-PATINSNAV).
+
+### Changed
+
+- **Pattern function keys** (OS-PATFKEYS): `F5` EVENTS (was `F6`), `F6` TOOLS (was `F7`), `F7` PADS (was `Shift` + `F1`); on the `Shift` row `F1` / `F2` OCT - / + (were `F2` / `F3`), `F3` KEY (was `F4`), `F4` SCALE (was `F5`), `F5` PREVIEW (was plain `F5`). `F1` to `F4` and `F8` are unchanged.
+
+### Fixed
+
+- **Every other tap of the same pad was silent when some tracks were muted** (OS-BUG-PADRETRIG). A pad note now cuts the previous note on its track; a held chord spreads only to audible tracks; MIDI keeps its spread but skips muted tracks; with the transport playing, a pad tap cuts the sequencer's note on the cursor's track.
+
 ## v1.5.1 (2026-12-16)
 
 A one-line fix on the Sample Edit PLUGINS page. Project, settings and instrument files do not change.

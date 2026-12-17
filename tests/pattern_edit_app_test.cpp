@@ -130,9 +130,18 @@ struct Rig {
     release(Button::Shift);
     pass(1);
   }
-  // OS-UXF-PAT 7: the pads' modes are the PADS picker's (Shift + F1, OS-PADKEYS, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); `old` is the former Shift key of the mode (F2 NOTES .. F7 VU).
+  // OS-PATFKEYS: Shift + `b` pressed and left down, with Shift let go first (the release of `b` ends a PREVIEW whatever Shift does).
+  void shift_down(Button b) {
+    press(Button::Shift);
+    pass(1);
+    press(b);
+    pass(1);
+    release(Button::Shift);
+    pass(1);
+  }
+  // OS-UXF-PAT 7: the pads' modes are the PADS picker's (F7 since OS-PATFKEYS, then F1..F6 = NOTES PIANO ISO TRACKS PATS VU); `old` is the former Shift key of the mode (F2 NOTES .. F7 VU).
   void pad_mode(Button old) {
-    shift_tap(Button::F1);
+    tap(Button::F7);  // OS-PATFKEYS: the PADS picker is F7 (it was Shift + F1)
     tap(static_cast<Button>(static_cast<unsigned>(old) - 1u));
   }
   void pad(unsigned index) {
@@ -2692,13 +2701,13 @@ void put(Rig& rig, int track, int row, const model::Step& s) {
 
 }  // namespace
 
-TEST_CASE("OS-CFGWIRE F5 PREVIEW: the step under the cursor sounds on its track while the key is down, with its own instrument, and ends with the key") {
+TEST_CASE("OS-CFGWIRE Shift + F5 PREVIEW (OS-PATFKEYS): the step under the cursor sounds on its track while the key is down, with its own instrument, and ends with the key") {
   Rig rig;
   HoldSink sink;
   rig.app->attach_preview(&sink);
   put(rig, 0, 0, note_at(61, 5));  // C-5 (MIDI 60) on instrument 5
   put(rig, 0, 1, note_at(40, 0));  // an instrument-less step takes the last used one
-  rig.press(Button::F5);
+  rig.shift_down(Button::F5);
   rig.pass(1);
   NEED(sink.log.size() == 1);
   CHECK((sink.log[0].on && sink.log[0].track == 0 && sink.log[0].instrument == 5 && sink.log[0].note == 60));
@@ -2711,7 +2720,7 @@ TEST_CASE("OS-CFGWIRE F5 PREVIEW: the step under the cursor sounds on its track 
   CHECK(rig.depth() == 0);  // no edit
 
   (void)rig.invoke("nav.down");  // row 1, no instrument: the last used one (1 at the start)
-  rig.press(Button::F5);
+  rig.shift_down(Button::F5);
   rig.pass(1);
   NEED(sink.log.size() == 3);
   CHECK((sink.log[2].on && sink.log[2].instrument == static_cast<unsigned>(rig.state().instrument) && sink.log[2].note == 39));
@@ -2721,14 +2730,14 @@ TEST_CASE("OS-CFGWIRE F5 PREVIEW: the step under the cursor sounds on its track 
   // A step with no note says so and sounds nothing.
   (void)rig.invoke("nav.down");
   const std::size_t before = sink.log.size();
-  rig.tap(Button::F5);
+  rig.shift_tap(Button::F5);
   CHECK(sink.log.size() == before);
   CHECK(rig.message() == "PREVIEW: NO NOTE ON THIS STEP");
   rig.flush();
 
   // Leaving the screen under a held key ends the note.
   (void)rig.invoke("cursor.jump_fraction", 0);
-  rig.press(Button::F5);
+  rig.shift_down(Button::F5);
   rig.pass(1);
   CHECK(rig.state().step_preview);
   (void)rig.invoke("nav.screen", static_cast<ActionArg>(app::ScreenId::Song));
@@ -2737,10 +2746,10 @@ TEST_CASE("OS-CFGWIRE F5 PREVIEW: the step under the cursor sounds on its track 
   CHECK(!sink.log.back().on);
 }
 
-TEST_CASE("OS-CFGWIRE F5 PREVIEW: with no audio path it says so") {
+TEST_CASE("OS-CFGWIRE Shift + F5 PREVIEW: with no audio path it says so") {
   Rig rig;
   put(rig, 0, 0, note_at(61, 5));
-  rig.tap(Button::F5);
+  rig.shift_tap(Button::F5);
   CHECK(rig.message() == "PREVIEW: NO AUDIO OUTPUT");
 }
 
@@ -2836,7 +2845,7 @@ TEST_CASE("OS-CFGWIRE FILL (pattern.fill, no key since OS-QJUMP): the current no
   rig.mode(PatternMode::Browse);
   const unsigned depth = rig.depth();
   (void)rig.invoke("pattern.fill");
-  CHECK(rig.message() == "FILL: TURN EDIT ON (EXPORT: F7 APPS >)");
+  CHECK(rig.message() == "FILL: TURN EDIT ON (EXPORT: F6 APPS >)");
   CHECK(rig.depth() == depth);
 }
 
@@ -2860,14 +2869,14 @@ TEST_CASE("OS-CFGWIRE FILL with the edit step 0 fills every step; the soft key F
   CHECK(rig.state().overlay == app::OverlayId::Fill);  // OS-PTOOLS: F4 is the Fill dialog now
   rig.tap(Button::F8);
   CHECK(rig.state().overlay == app::OverlayId::None);
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(15);  // OS-PTOOLS2 S3: the verb menu's APPS > row (pad 16) opens the TOOLS list
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);  // OS-H3A: F7 is TOOLS now; with no module system it lists EXPORT PATTERN (OS-WAVEXP)
   rig.tap(Button::F8);
   CHECK(rig.state().overlay == app::OverlayId::None);
   rig.flush();
   (void)rig.invoke("pattern.export");  // no key: a keymap or a scenario names it
-  CHECK(rig.message() == "EXPORT: IN F7 TOOLS");
+  CHECK(rig.message() == "EXPORT: IN F6 TOOLS");
   rig.flush();
   (void)rig.invoke("ui.softkey", 1);  // a label with a function still says it
   CHECK(rig.message() == "F2 LENGTH");
@@ -3053,13 +3062,13 @@ TEST_CASE("OS-PTOOLS Fill dialog: pattern.fill (no key since OS-QJUMP) repeats t
 
 // OS-F6EVENTS: Pattern F6 is EVENTS; the repeat of the last verb is F6 of the verb menu (F7), RE FILL or REPEAT by the last verb.
 static void verb_menu_repeat(Rig& rig) {
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.tap(Button::F6);
 }
 
 // The label the verb menu draws on F6, read with the menu open; the menu is closed again (F8 BACK).
 static std::string verb_menu_f6_label(Rig& rig) {
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   const std::string label = test::read_owner_row(rig.app->model(), rig.state()).label[5];
   rig.tap(Button::F8);
   rig.flush();
@@ -3067,9 +3076,9 @@ static std::string verb_menu_f6_label(Rig& rig) {
 }
 
 TEST_CASE("OS-F6EVENTS Pattern F6 opens EVENTS: the key row reads EVENTS, the verb menu has RE FILL in its place") {
-  CHECK(std::strcmp(app::kPatternSoftKeys[5], "EVENTS") == 0);
+  CHECK(std::strcmp(app::kPatternSoftKeys[4], "EVENTS") == 0);
   Rig rig(true, 16);
-  rig.tap(Button::F6);
+  rig.tap(Button::F5);
   CHECK(rig.state().overlay == app::OverlayId::Events);
   rig.tap(Button::F8);  // BACK
   CHECK(rig.state().overlay == app::OverlayId::None);
@@ -3212,7 +3221,7 @@ TEST_CASE("OS-PTOOLS2 S3c (review): with the Fill dialog open during playback th
 TEST_CASE("OS-PTOOLS2 S3 F7 verb menu: opens over Pattern, the arrows move in the 2x8 grid, F8 BACK closes, the last verb is remembered") {
   Rig rig(true, 16);
   rig.edit_mode();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   CHECK(rig.state().verb_menu.cursor == 0);
   rig.tap(Button::Down);   // one row down
@@ -3220,7 +3229,7 @@ TEST_CASE("OS-PTOOLS2 S3 F7 verb menu: opens over Pattern, the arrows move in th
   CHECK(rig.state().verb_menu.cursor == 9);
   rig.tap(Button::F8);     // BACK closes
   CHECK(rig.state().overlay == app::OverlayId::None);
-  rig.tap(Button::F7);     // again: the menu remembers its last verb
+  rig.tap(Button::F6);     // again: the menu remembers its last verb
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   CHECK(rig.state().verb_menu.cursor == 9);
   rig.tap(Button::F8);
@@ -3234,12 +3243,12 @@ TEST_CASE("OS-PTOOLS2 S3p: the verb menu and the TOOLS dialog open in the right-
   rig.extend_tracks(2);  // a block over tracks 5..7, the cursor on the last
   CHECK(rig.view().track() == 6);
   CHECK(rig.view().left_track() == 2);  // follow() kept the cursor of the extended block in the 5-track window
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   CHECK(rig.view().left_track() == 2);  // the stored window stays (BACK leaves the grid where it was)
   rig.tap(Button::F8);
   CHECK(rig.state().overlay == app::OverlayId::None);
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);  // pad 1 = TRANSPOSE opens the TOOLS dialog
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   CHECK(rig.view().left_track() == 2);  // the same for the dialog
@@ -3257,7 +3266,7 @@ TEST_CASE("OS-PTOOLS2 S3 verb menu, pad 9 (INVERT): the pick runs pattern.invert
     (void)rig.invoke("select.extend", 1);  // the block: rows 0..3 of the cursor's track
   }
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.pad(8);  // pad 9 = INVERT
   CHECK(rig.state().overlay == app::OverlayId::None);  // the menu closed for the verb
@@ -3278,7 +3287,7 @@ TEST_CASE("OS-PTOOLS2 S3b verb menu, pad 4 (INTERPOLATE): the pick runs the note
     (void)rig.invoke("select.extend", 1);  // the block: rows 0..8 of the Note column
   }
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.pad(3);  // pad 4 = INTERPOLATE
   CHECK(rig.state().overlay == app::OverlayId::None);  // the menu closed for the verb
@@ -3303,7 +3312,7 @@ TEST_CASE("OS-PTOOLS2 S3 verb menu, pad 1 (TRANSPOSE) on a Vol-column block: ref
   (void)rig.invoke("select.extend", 1);  // a block of rows 0..1 on the Vol column only (not whole steps)
   NEED(!rig.state().edit.selection.block(rig.view().row(), rig.view().track()).whole_steps());
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);  // pad 1 = TRANSPOSE: it would open the TOOLS dialog (OS-PTOOLS2 S2), but not on this column block
   CHECK(rig.state().overlay == app::OverlayId::None);  // refused at open, not at APPLY after the rows were set
   CHECK(rig.message() == "TRANSPOSE: WHOLE STEPS OR THE NOTE COLUMN");
@@ -3316,7 +3325,7 @@ TEST_CASE("OS-PTOOLS2 S3 verb menu, pad 1 (TRANSPOSE) on a single empty step in 
   rig.edit_mode();  // the cursor on the Note column, row 0 of track 0, an empty step, no selection
   CHECK(rig.step(0, 0).note == model::kNoteEmpty);
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);  // pad 1 = TRANSPOSE: the dialog
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   rig.tap(Button::Down);
@@ -3329,7 +3338,7 @@ TEST_CASE("OS-PTOOLS2 S3 verb menu, pad 1 (TRANSPOSE) on a single empty step in 
   CHECK(rig.message() == "NOTHING TO CHANGE");
   // and a single step that holds a note still transposes through the dialog, one unit
   put(rig, 0, 0, note_at(61, 3));
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);
   rig.tap(Button::Down);
   rig.turn(1);  // AMOUNT +2 now (the rows are session state)
@@ -3346,14 +3355,14 @@ TEST_CASE("OS-PTOOLS2 S3 verb menu refused while another modal is open: with the
   CHECK(rig.invoke("verb.open") == DispatchResult::Disabled);  // under the modal overlay the action gets no focus
   CHECK(rig.state().overlay == app::OverlayId::Fill);           // still the Fill dialog, no menu over it
   rig.tap(Button::F8);
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
 }
 
 TEST_CASE("OS-PTOOLS2 S3 verb menu APPS > (pad 16): opens the old TOOLS list, F8 closes both levels") {
   Rig rig(true, 16);
   rig.edit_mode();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.pad(15);  // pad 16 = APPS >
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);  // the verb menu's APPS page (OS-PTOOLS2 S6b), the list OS-H3A's F7 opened
@@ -3373,7 +3382,7 @@ TEST_CASE("OS-PTOOLS2 S3b verb menu, pads 7/8 (ROTATE UP / DOWN): the block's st
     (void)rig.invoke("select.extend", 1);  // rows 0..3, the Note column (note + instrument move)
   }
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(6);  // pad 7 = ROTATE UP: row i takes row i+1, the first row goes to the end
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.step(0, 0).note == 62);
@@ -3386,7 +3395,7 @@ TEST_CASE("OS-PTOOLS2 S3b verb menu, pads 7/8 (ROTATE UP / DOWN): the block's st
   CHECK(rig.invoke("edit.undo") == DispatchResult::Changed);
   CHECK(rig.step(0, 0).note == 61);
   // ROTATE DOWN (pad 8) is the inverse
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(7);
   CHECK(rig.step(0, 0).note == 64);
   CHECK(rig.step(0, 3).note == 63);
@@ -3409,7 +3418,7 @@ TEST_CASE("OS-PTOOLS2 S3b verb menu, pad 5 (RANDOMISE): in place on the block's 
   }
   const unsigned depth = rig.depth();
   const std::uint16_t seed0 = rig.state().verb_menu.seed;
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(4);  // pad 5 = RANDOMISE
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.state().verb_menu.seed == seed0 + 1);
@@ -3446,7 +3455,7 @@ TEST_CASE("OS-PTOOLS2 S2 the menu's TRANSPOSE row opens the TOOLS dialog: the OP
   put(rig, 0, 1, note_at(63, 3));
   (void)rig.invoke("select.extend", 1);  // the block: rows 0..1 of the Note column
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.pad(0);  // pad 1 = TRANSPOSE
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
@@ -3489,7 +3498,7 @@ TEST_CASE("OS-PTOOLS2 S2 the menu's TRANSPOSE row opens the TOOLS dialog: the OP
   // pad 2 (INSTRUMENT) opens on INSTRUMENT, with the TO row at the block's first note's instrument (a Note-column block refuses INSTRUMENT at open: take the whole track)
   (void)rig.invoke("select.clear");
   (void)rig.invoke("select.column_all");
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(1);
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   CHECK(rig.state().ptools.tool == app::PTool::Instrument);
@@ -3501,14 +3510,14 @@ TEST_CASE("OS-PTOOLS2 S2 the menu's TRANSPOSE row opens the TOOLS dialog: the OP
   CHECK(rig.state().ptools.instrument == 1);  // the coarse step 8, eight detents back: clamped to 1
   rig.tap(Button::F8);
   // F1 RUN on the menu's row (the cursor remembers the last pick: INSTRUMENT) opens the same dialog
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.tap(Button::F1);  // RUN
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   CHECK(rig.state().ptools.tool == app::PTool::Instrument);
   rig.tap(Button::F8);
-  rig.hold_key(Button::F7);
+  rig.hold_key(Button::F6);
   rig.pad(0);  // F7 held + pad 1
-  rig.release_key(Button::F7);
+  rig.release_key(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   rig.tap(Button::F8);
   CHECK(rig.state().overlay == app::OverlayId::None);
@@ -3532,7 +3541,7 @@ TEST_CASE("OS-PTOOLS2 S2 F1 APPLY TRANSPOSE: one undo unit over the block, `TRAN
     (void)rig.invoke("select.extend", 1);  // rows 0..4
   }
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);  // TRANSPOSE opens the dialog
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   rig.tap(Button::Down);      // the AMOUNT row
@@ -3554,7 +3563,7 @@ TEST_CASE("OS-PTOOLS2 S2 F1 APPLY TRANSPOSE: one undo unit over the block, `TRAN
   CHECK(rig.depth() == depth);
   // AMOUNT 0 says NOTHING TO DO and writes nothing
   rig.flush();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);
   rig.tap(Button::Down);
   rig.turn(-12);  // back to 0
@@ -3575,7 +3584,7 @@ TEST_CASE("OS-PTOOLS2 S2 F1 APPLY INSTRUMENT: every note of the block takes the 
     (void)rig.invoke("select.extend", 1);  // rows 0..2 on the Instr column
   }
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(1);  // INSTRUMENT
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   CHECK(rig.state().ptools.instrument == 3);  // the block's first note's instrument
@@ -3598,7 +3607,7 @@ TEST_CASE("OS-PTOOLS2 S2 F1 APPLY INSTRUMENT: every note of the block takes the 
   (void)rig.invoke("select.column_all");
   (void)rig.invoke("select.column_all");  // (OS-SELCOL: the first press is the cursor's column when it is not Note, the second the whole track)
   NEED(rig.state().edit.selection.block(rig.view().row(), rig.view().track()).whole_steps());
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);  // opens on TRANSPOSE (a whole-step block takes any tool)
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   rig.tap(Button::Right);
@@ -3641,7 +3650,7 @@ TEST_CASE("OS-MIDIREC-P1 S7a: TOOLS CLEAR of the whole track clears the track's 
   (void)rig.invoke("select.column_all");
   (void)rig.invoke("select.column_all");
   NEED(rig.state().edit.selection.block(rig.view().row(), rig.view().track()).whole_steps());
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);
   rig.tap(Button::Right);
   rig.tap(Button::Right);  // OP: CLEAR
@@ -3666,12 +3675,12 @@ TEST_CASE("OS-PTOOLS2 S2 the dialog's column rule at open: TRANSPOSE on a Vol-co
   (void)rig.invoke("select.extend", 1);  // a Vol-column block of rows 0..1
   NEED(!rig.state().edit.selection.block(rig.view().row(), rig.view().track()).whole_steps());
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);  // TRANSPOSE
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.message() == "TRANSPOSE: WHOLE STEPS OR THE NOTE COLUMN");
   rig.flush();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(1);  // INSTRUMENT, the Vol column again
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.message() == "INSTRUMENT: WHOLE STEPS OR THE INSTR COLUMN");
@@ -3688,7 +3697,7 @@ TEST_CASE("OS-PTOOLS2 S2 the dialog's column rule at APPLY: a Note-column block 
   (void)rig.invoke("select.extend", 1);  // a Note-column block of rows 0..1
   NEED(!rig.state().edit.selection.block(rig.view().row(), rig.view().track()).whole_steps());
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);  // TRANSPOSE opens the dialog on the Note column
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   rig.tap(Button::Right);  // OP: TRANSPOSE -> INSTRUMENT
@@ -3697,7 +3706,7 @@ TEST_CASE("OS-PTOOLS2 S2 the dialog's column rule at APPLY: a Note-column block 
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.message() == "INSTRUMENT: WHOLE STEPS OR THE INSTR COLUMN");
   rig.flush();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);
   rig.tap(Button::Right);
   rig.tap(Button::Right);  // OP: CLEAR
@@ -3716,7 +3725,7 @@ TEST_CASE("OS-PTOOLS2 S2 the cursor step alone (no selection) is whole steps: th
   rig.edit_mode();
   put(rig, 0, 0, note_at(61, 3));
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   rig.tap(Button::Down);
@@ -3737,7 +3746,7 @@ TEST_CASE("OS-PTOOLS2 S2 F6 REPEAT repeats the last APPLY with the same amount, 
   for (int i = 0; i < 3; ++i) {
     (void)rig.invoke("select.extend", 1);  // rows 0..3
   }
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);
   rig.tap(Button::Down);
   rig.shift_turn(1);  // +12
@@ -3780,7 +3789,7 @@ TEST_CASE("OS-PTOOLS2 S2 F6 REPEAT repeats the last APPLY with the same amount, 
 TEST_CASE("OS-PTOOLS2 S2 the dialog's refusals: outside Edit the menu's row says TURN EDIT ON and no dialog opens; with no document NO PROJECT") {
   Rig rig(true, 16);
   rig.mode(PatternMode::Browse);
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);  // the menu itself opens in Browse (S1)
   rig.pad(0);
   CHECK(rig.state().overlay == app::OverlayId::None);
@@ -3788,7 +3797,7 @@ TEST_CASE("OS-PTOOLS2 S2 the dialog's refusals: outside Edit the menu's row says
   rig.tap(Button::F8);
   Rig bare(false);  // no document: the demo
   bare.edit_mode();
-  bare.tap(Button::F7);
+  bare.tap(Button::F6);
   bare.pad(0);
   CHECK(bare.state().overlay == app::OverlayId::None);
   CHECK(bare.message() == "NO PROJECT");
@@ -3848,7 +3857,7 @@ TEST_CASE("OS-PTOOLS2 S3b verb menu, pad 6 (HUMANISE): the steps with a note get
     (void)rig.invoke("select.extend", 1);  // rows 0..7, whole steps? no: the Note column; HUMANISE works on notes whatever the columns
   }
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(5);  // pad 6 = HUMANISE (fixed defaults TIME 20, VOL 8)
   CHECK(rig.state().overlay == app::OverlayId::None);
   bool any_fx = false;
@@ -3895,7 +3904,7 @@ TEST_CASE("OS-PTOOLS2 S3b the five verbs by name (verb.interpolate / rotate_up /
   Rig browse(true, 16);
   CHECK(browse.invoke("verb.interpolate") == DispatchResult::Disabled);
   CHECK(browse.invoke("verb.rotate_up") == DispatchResult::Disabled);
-  browse.tap(Button::F7);
+  browse.tap(Button::F6);
   CHECK(browse.state().overlay == app::OverlayId::VerbMenu);  // the menu opens in Browse too
   const unsigned bdepth = browse.depth();
   browse.pad(3);  // pad 4 = INTERPOLATE
@@ -3914,7 +3923,7 @@ TEST_CASE("OS-PTOOLS2 S3b F6 REPEAT stays the last FILL's, as its RE FILL label 
   for (int i = 0; i < 3; ++i) {
     (void)rig.invoke("select.extend", 1);
   }
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(6);  // pad 7 = ROTATE UP
   CHECK(rig.step(0, 0).note == 62);
   const unsigned depth = rig.depth();
@@ -3934,7 +3943,7 @@ TEST_CASE("OS-PTOOLS2 S3b F6 REPEAT stays the last FILL's, as its RE FILL label 
   Rig rig2(true, 16);
   rig2.edit_mode();
   const unsigned depth2 = rig2.depth();
-  rig2.tap(Button::F7);
+  rig2.tap(Button::F6);
   rig2.pad(13);  // pad 14 = EXPORT SELECTION
   CHECK(rig2.state().overlay == app::OverlayId::None);
   rig2.flush();
@@ -3955,12 +3964,12 @@ TEST_CASE("OS-PTOOLS2 S3b F7 held + pad runs the verb without opening the menu; 
     (void)rig.invoke("select.extend", 1);  // rows 0..3
   }
   const unsigned depth = rig.depth();
-  rig.tap(Button::F7);  // a tap opens the menu
+  rig.tap(Button::F6);  // a tap opens the menu
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.tap(Button::F8);
   CHECK(rig.state().overlay == app::OverlayId::None);
   // F7 held + pad 7 (ROTATE UP): the verb runs at once, the menu never opens
-  rig.hold_key(Button::F7);  // press + hold_ms + 1: the Hold fires (verb.hold, opens nothing)
+  rig.hold_key(Button::F6);  // press + hold_ms + 1: the Hold fires (verb.hold, opens nothing)
   CHECK(rig.state().overlay == app::OverlayId::None);
   rig.pad(6);
   CHECK(rig.state().overlay == app::OverlayId::None);  // still no menu
@@ -3968,16 +3977,16 @@ TEST_CASE("OS-PTOOLS2 S3b F7 held + pad runs the verb without opening the menu; 
   CHECK(rig.step(0, 3).note == 61);
   CHECK(rig.message() == "ROTATED: 4 STEPS");
   CHECK(rig.depth() == depth + 1);  // one undo unit
-  rig.release_key(Button::F7);
+  rig.release_key(Button::F6);
   // F7 held + pad 3 (FILL, a verb with parameters): opens what the verb opens today, the Fill dialog
-  rig.hold_key(Button::F7);
+  rig.hold_key(Button::F6);
   rig.pad(2);
   CHECK(rig.state().overlay == app::OverlayId::Fill);
-  rig.release_key(Button::F7);
+  rig.release_key(Button::F6);
   rig.tap(Button::F8);  // BACK closes the dialog
   CHECK(rig.state().overlay == app::OverlayId::None);
   // a quick tap after all that still opens the menu (the hold only made the tap wait)
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.tap(Button::F8);
   CHECK(rig.state().overlay == app::OverlayId::None);
@@ -3996,30 +4005,30 @@ TEST_CASE("OS-PTOOLS2 S3b F7 released inside hold_ms after a pad: the verb ran a
     (void)rig.invoke("select.extend", 1);
   }
   const unsigned depth = rig.depth();
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   rig.pass(1);  // well inside hold_ms: no Hold yet
   rig.pad(6);   // pad 7 = ROTATE UP, under the held F7
   CHECK(rig.state().overlay == app::OverlayId::None);  // the menu never opened
   CHECK(rig.step(0, 0).note == 62);                    // the verb ran
   CHECK(rig.depth() == depth + 1);
-  rig.release(Button::F7);
+  rig.release(Button::F6);
   rig.pass(1);  // the Tap of F7 fires here: eaten by the pad mark, no menu
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.step(0, 0).note == 62);  // not rotated again, no menu over the result
-  rig.tap(Button::F7);  // the next tap of F7 is a real one: the menu opens
+  rig.tap(Button::F6);  // the next tap of F7 is a real one: the menu opens
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.tap(Button::F8);
   // the same on a FILL pad: the dialog opens, the release does not open the menu over it
-  rig.press(Button::F7);
+  rig.press(Button::F6);
   rig.pass(1);
   rig.pad(2);  // pad 3 = FILL
   CHECK(rig.state().overlay == app::OverlayId::Fill);
-  rig.release(Button::F7);
+  rig.release(Button::F6);
   rig.pass(1);
   CHECK(rig.state().overlay == app::OverlayId::Fill);  // still the dialog, no menu over it
   rig.tap(Button::F8);
   CHECK(rig.state().overlay == app::OverlayId::None);
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.tap(Button::F8);
 }
@@ -4038,14 +4047,14 @@ TEST_CASE("OS-PTOOLS2 S3b F7 held + pad refused in LIVE like the menu: the strip
   NEED(app::pattern_editable(rig.state()));
   CHECK_FALSE(rig.edit().rec_free);
   const unsigned depth = rig.depth();
-  rig.hold_key(Button::F7);
+  rig.hold_key(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.message() == "THE PLAYHEAD HOLDS THE CURSOR IN LIVE");
   rig.pad(6);  // pad 7 = ROTATE UP: refused too
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.step(0, 0).note == 61);  // nothing ran
   CHECK(rig.depth() == depth);
-  rig.release_key(Button::F7);
+  rig.release_key(Button::F6);
   rig.app->attach_document(nullptr);  // (a LIVE take is open: the rig destroys its editor before the app)
 }
 
@@ -5185,7 +5194,7 @@ namespace {
 // The verb menu (F7) pad of the length op `item` (1 DUPLICATE x2 = pad 10, 2 EXPAND x2 = pad 11, 3 SHRINK /2 = pad 12: the numbers of PAT-OPS-A).
 // OS-TOOLSDEDUP: the fixed pads run them; the APPS page lists tool apps only.
 void run_tool(Rig& rig, unsigned item) {
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   NEED(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.pad(8u + item);
 }
@@ -6189,14 +6198,14 @@ TEST_CASE("OS-PTOOLS2 S1: F7 in WATCH while playing with a block opens the tools
   NEED(rig.state().mode[kPattern] == static_cast<std::uint8_t>(PatternMode::Browse));  // WATCH
   for (int i = 0; i < 3; ++i) (void)rig.invoke("select.extend", kDown);  // a block made while following keeps (OS-BUG-WATCHSEL)
   NEED(rig.state().edit.selection.active);
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   NEED(rig.state().overlay == app::OverlayId::VerbMenu);  // the menu opens in WATCH while playing (S1)
   rig.pad(15);  // APPS > opens the TOOLS list
   NEED(rig.state().overlay == app::OverlayId::VerbMenu);
   rig.tap(Button::Down);
   rig.tap(Button::Down);
   rig.tap(Button::F8);
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(15);
   CHECK(rig.state().overlay == app::OverlayId::VerbMenu);
   CHECK(rig.state().modules.tools == 0);  // (no tool app in this rig: the page is empty, the row stays inside it; the remembered row is tested with apps in module_edit_test)
@@ -6204,7 +6213,7 @@ TEST_CASE("OS-PTOOLS2 S1: F7 in WATCH while playing with a block opens the tools
   rig.shift_tap(Button::Rec);  // LIVE
   NEED(app::pattern_editable(rig.state()));
   CHECK_FALSE(rig.edit().rec_free);
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   CHECK(rig.state().overlay == app::OverlayId::None);
   CHECK(rig.message() == "THE PLAYHEAD HOLDS THE CURSOR IN LIVE");
   rig.app->attach_document(nullptr);  // (a LIVE take is open: the rig destroys its editor before the app)
@@ -6620,7 +6629,7 @@ TEST_CASE("OS-MIDIREC-P1 S7d: the TOOLS dialog's TRANSPOSE with a bare cursor (n
   put(rig, 0, 0, note_at(61, 3));
   rig.edit_mode();
   rig.editor->history_reset();
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(0);  // TRANSPOSE: the dialog
   CHECK(rig.state().overlay == app::OverlayId::PatternTools);
   rig.tap(Button::Down);
@@ -6687,7 +6696,7 @@ TEST_CASE("OS-MIDIREC-P1 S7d: FILL (the action,the dialog's EUCLID and RANDOM) a
   for (int i = 0; i < 15; ++i) {
     (void)rig.invoke("select.extend", 1);
   }
-  rig.tap(Button::F7);
+  rig.tap(Button::F6);
   rig.pad(4);  // RANDOMISE
   lanes_stay("RANDOMISE");
   rig.app->attach_document(nullptr);

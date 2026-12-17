@@ -4,7 +4,7 @@
   "kind": "app",
   "abi": "1.10",
   "capabilities": ["read_project", "edit_project"],
-  "description": "Randomly nudges the sound parameters of the current sample or module instrument: AMOUNT sets how far (a percentage of each parameter's range), GROUP limits it to one page of parameters. The same SEED gives the same result. F1 APPLY writes one undo unit, F2 VARY draws a new one. Only the parameters the OS marks writable are touched. Opened from Pattern F7 TOOLS. New Community OS behaviour.",
+  "description": "Randomly nudges the sound parameters of the current sample or module instrument: AMOUNT sets how far (a percentage of each parameter's range), GROUP limits it to one page of parameters. The same SEED gives the same result. F1 APPLY writes one undo unit, F2 VARY draws a new one. Only the parameters the OS marks writable are touched. Opened from Pattern F6 TOOLS. New Community OS behaviour.",
   "state_bytes": 1280,
   "params": [
     {"name": "Amount", "min": 0, "max": 100, "default": 20, "type": "int", "learnable": false},

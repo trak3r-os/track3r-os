@@ -1,21 +1,21 @@
-# OS-MIDIREC S1b/S1c (docs/specs/OS-MIDIREC.md): the EVENTS overlay of the Pattern screen, opened by F6 on the Pattern key row
-# (OS-F6EVENTS: Pattern F6 is EVENTS; RE FILL moved to the F7 verb menu). One snap per catalogue row this slice covers (docs/qa/catalogue/pattern.md
+# OS-MIDIREC S1b/S1c (docs/specs/OS-MIDIREC.md): the EVENTS overlay of the Pattern screen, opened by F5 on the Pattern key row
+# (OS-F6EVENTS, OS-PATFKEYS: Pattern F5 is EVENTS; RE FILL is in the F6 verb menu). One snap per catalogue row this slice covers (docs/qa/catalogue/pattern.md
 # QA-PAT-400..407, 408, 409, 410; the budget sweep is the `events_worst` state of the budget harness, QA-PAT-411). The document
 # is `document events` (sim/src/demo_project.cpp): pattern 1 of 64 steps with every row kind in its first four tracks, instrument
 # 49 a MIDI instrument on channel 3, the project's CC numbers A 74 and C 71, and an empty pattern 2.
 
-# QA-PAT-409 (first refusal): no project (no `document` line yet: the demo runs without one), F7 TOOLS says NO PROJECT.
-tap f7
+# QA-PAT-409 (first refusal): no project (no `document` line yet: the demo runs without one), F6 TOOLS says NO PROJECT.
+tap f6
 snap qa_pat_409a
 wait 2500
 
 document events
 
-# QA-PAT-400: open EVENTS on the cursor's track (track 1, step 1): F6 EVENTS. The pane lists the
+# QA-PAT-400: open EVENTS on the cursor's track (track 1, step 1): F5 EVENTS. The pane lists the
 # track's events in time order — the note on 001 with its LEN 04.00 (its OFF on 005 is folded, no OFF row), the micro-moved note
 # on 009.50, the dim sample row on 013 (VAL ---, CH --), the gated note with a Chord on 017 (LEN 00.50, FL G, FX1 Chord, FX2 Gate), the OFF row on
 # 025 and the note on 029 with LEN >36.00; the header reads the pattern, track, steps, the count and ALL, and 01/06 at the right.
-tap f6
+tap f5
 snap qa_pat_400
 
 # QA-PAT-402: the cursor row moved down: the OFF that ends no note above it is a row of its own, and the note above the window's
@@ -30,34 +30,34 @@ press shift
 tap down 15
 tap right 10
 release shift
-tap f6
+tap f5
 snap qa_pat_401
 
 # QA-PAT-403: a micro-move in TIME: on track 2 the CC B of step 9 is listed at 009.00 and the micro-moved note at 009.50.
 tap f8
 action select.clear
 tap right 5
-tap f6
+tap f5
 snap qa_pat_403
 
 # QA-PAT-404: what the CC rows send: on track 3, CC A reads #074 on CH 03 (the MIDI instrument's controller 74), CC B PROG on CH 03,
 # CC C #071 on CH 01 (the Config number on the notes channel) and CC D -- (unassigned).
 tap f8
 tap right 5
-tap f6
+tap f5
 snap qa_pat_404
 
 # QA-PAT-405: CH and IN: on track 4 the first note has no instrument of its own (IN ??, CH --, dim) and the second is instrument 49
 # on channel 3 (IN 49, CH 03).
 tap f8
 tap right 5
-tap f6
+tap f5
 snap qa_pat_405
 
 # QA-PAT-408: BACK on a CC row: the grid cursor lands on that step, track and the FX column that holds the CC.
 tap f8
 tap left 5
-tap f6
+tap f5
 tap down
 tap f8
 snap qa_pat_408
@@ -66,13 +66,13 @@ snap qa_pat_408
 action chooser.hold 0
 action chooser.delta 2
 action chooser.release 0
-tap f6
+tap f5
 snap qa_pat_409b
 wait 2500
 
 # QA-PAT-409 (third refusal): WATCH while playing: EVENTS says STOP PLAYING TO OPEN EVENTS.
 playhead 5
-tap f6
+tap f5
 snap qa_pat_409c
 wait 2500
 playhead stop
@@ -81,7 +81,7 @@ playhead stop
 action chooser.hold 0
 action chooser.delta -1
 action chooser.release 0
-tap f6
+tap f5
 snap qa_pat_409d
 
 # QA-PAT-406: other FX on the cursor's row: back on pattern 1, track 1, the cursor on the gated note with a Chord on step 17
@@ -93,7 +93,7 @@ action chooser.release 0
 action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
-tap f6
+tap f5
 tap down 3
 snap qa_pat_406
 
@@ -109,7 +109,7 @@ action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
 tap right 10
-tap f6
+tap f5
 snap qa_pat_407
 tap f1
 snap qa_pat_407b
@@ -125,7 +125,7 @@ action nav.scroll 0
 action cursor.home
 tap rec
 playhead 8
-tap f6
+tap f5
 snap qa_pat_410
 playhead 16
 snap qa_pat_410b
@@ -141,7 +141,7 @@ tap rec
 # nothing is written, no undo unit (the info line's undo count is unchanged).
 tap f8
 tap rec
-tap f6
+tap f5
 encoder 1
 tap f8
 snap qa_pat_424
@@ -154,7 +154,7 @@ action nav.scroll 0
 action cursor.home
 
 # QA-PAT-412: DATA of the NOTE on 001 — the encoder a semitone, Shift + encoder an octave, a pad the pad's note; one undo unit each.
-tap f6
+tap f5
 tap right 2
 encoder 1
 snap qa_pat_412
@@ -169,7 +169,7 @@ snap qa_pat_412c
 tap f8
 action cursor.jump_fraction 0
 action nav.scroll 12
-tap f6
+tap f5
 tap right 3
 encoder 1
 snap qa_pat_413
@@ -182,7 +182,7 @@ tap f8
 action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
-tap f6
+tap f5
 encoder 24
 snap qa_pat_414
 encoder 24
@@ -195,7 +195,7 @@ action select.clear
 action cursor.jump_fraction 0
 action nav.scroll 8
 tap right 5
-tap f6
+tap f5
 tap down 1
 press shift
 encoder 1
@@ -204,7 +204,7 @@ snap qa_pat_415
 
 # QA-PAT-416: a CC row moves by whole steps only: the CC A of track 2, from 001 to 002, same column.
 tap f8
-tap f6
+tap f5
 tap up 3
 encoder 1
 snap qa_pat_416
@@ -216,7 +216,7 @@ action select.clear
 action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
-tap f6
+tap f5
 tap right 4
 encoder 1
 snap qa_pat_417
@@ -234,7 +234,7 @@ action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
 tap right 10
-tap f6
+tap f5
 tap down
 tap right
 encoder 5
@@ -251,7 +251,7 @@ action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
 tap right 15
-tap f6
+tap f5
 tap down
 tap right
 encoder 1
@@ -263,7 +263,7 @@ wait 2500
 action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
-tap f6
+tap f5
 tap right 5
 encoder 1
 snap qa_pat_420
@@ -280,7 +280,7 @@ action select.clear
 action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
-tap f6
+tap f5
 tap insert
 snap qa_pat_421
 press shift
@@ -293,7 +293,7 @@ tap f8
 action chooser.hold 0
 action chooser.delta 1
 action chooser.release 0
-tap f6
+tap f5
 tap insert
 snap qa_pat_421c
 tap f8
@@ -309,7 +309,7 @@ action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
 tap right 10
-tap f6
+tap f5
 tap down 3
 tap delete
 snap qa_pat_422
@@ -338,7 +338,7 @@ action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
 tap right 5
-tap f6
+tap f5
 tap down 3
 tap f2
 snap qa_pat_426
@@ -365,7 +365,7 @@ press shift
 tap down 15
 tap right 5
 release shift
-tap f6
+tap f5
 press shift
 tap f2
 release shift
@@ -385,7 +385,7 @@ action cursor.jump_fraction 0
 action nav.scroll 0
 action cursor.home
 tap right 20
-tap f6
+tap f5
 snap qa_pat_505
 
 # QA-PAT-506: CH of a lane row: Right goes from TIME to CH (a lane row has no TYPE field), the encoder turns the stored channel (02 to 03), one undo unit; the

@@ -445,7 +445,7 @@
    "say": "QA-FIL-063 BY HAND (OS-EXPNOTE): from a computer send a MIDI note-on on channel 10 (note 48) and no note-off, then F1 on the EXPORT page: the export runs, and when it ends the strip says SAVED ... and then, as its own line, STOPPED MIDI CH10 C-4; the file holds no trace of the note. Repeat with a pad held down (STOPPED PAD <note>), also a pad on a MIDI instrument (the external synth's note stops when the export starts) and with three notes held (the oldest named, then +2). Play keys during the export: they are not in the file and do not sound after it. Send the late note-off: nothing happens and the next pad plays normally. Record the hold and the strip text in the session report."
   },
   {
-   "say": "QA-PAT-180: Pattern F7 TOOLS / EXPORT PATTERN is the same export from the Pattern screen (the action export.pattern). F7 opens the TOOLS list with the cursor on EXPORT PATTERN, the OS's own entry above a rule; the tool apps (if any are on the card) are below it. F1 closes the list and the progress overlay comes up over Pattern, as in QA-FIL-021 / 022, for the pattern in view."
+   "say": "QA-PAT-180: Pattern F6 TOOLS / EXPORT PATTERN is the same export from the Pattern screen (the action export.pattern). F7 opens the TOOLS list with the cursor on EXPORT PATTERN, the OS's own entry above a rule; the tool apps (if any are on the card) are below it. F1 closes the list and the progress overlay comes up over Pattern, as in QA-FIL-021 / 022, for the pattern in view."
   },
   {
    "keys": [
@@ -465,10 +465,10 @@
   },
   {
    "keys": [
-    "f7"
+    "f6"
    ],
    "gap": 0.5,
-   "note": "QA-PAT-180: F7 TOOLS"
+   "note": "QA-PAT-180: F6 TOOLS"
   },
   {
    "state": {
@@ -520,7 +520,7 @@
    "say": "QA-FIL-025, by hand: with a MIDI instrument on a pad (an external synth on the MIDI out), hold the pad, start an export from the File page with the other hand is not possible (the overlay captures pads), so start it with the pad released, and release a pad pressed JUST before F1: the external note ends when the export ends (the release waits in the live queue and is sent when the engine is back). With CLOCK IN on and a master clocking the unit, the transport does not start by itself when the export ends and the loop locks again within a second."
   },
   {
-   "say": "OS-WAVEXP slice B, rows QA-FIL-050..057 and QA-PAT-185..189 of docs/qa/catalogue: STEMS from the File screen's EXPORT page (SONG STEMS, PATT STEMS nn) and EXPORT SELECTION from Pattern F7 TOOLS, on the TEST CARD (it WRITES Export/<project>/ and nothing else). Run it with the t-v16 project on the card, after the slice A steps above (the transport is stopped, the Pattern screen). A set is one file per audio track that plays a note in the pattern (T01..T12), the delay and the reverb when an instrument sends to them, and the MIX, all in Export/<project>/ as <project>_P<n>_S0001_T01.wav ... _MIX.wav (the project part cut to 13 characters). The sets of this scenario make S0001, S0002 and a cancelled S0003: a card with older exports numbers on, and the checks read the numbers from the strip."
+   "say": "OS-WAVEXP slice B, rows QA-FIL-050..057 and QA-PAT-185..189 of docs/qa/catalogue: STEMS from the File screen's EXPORT page (SONG STEMS, PATT STEMS nn) and EXPORT SELECTION from Pattern F6 TOOLS, on the TEST CARD (it WRITES Export/<project>/ and nothing else). Run it with the t-v16 project on the card, after the slice A steps above (the transport is stopped, the Pattern screen). A set is one file per audio track that plays a note in the pattern (T01..T12), the delay and the reverb when an instrument sends to them, and the MIX, all in Export/<project>/ as <project>_P<n>_S0001_T01.wav ... _MIX.wav (the project part cut to 13 characters). The sets of this scenario make S0001, S0002 and a cancelled S0003: a card with older exports numbers on, and the checks read the numbers from the strip."
   },
   {
    "keys": [
@@ -781,7 +781,7 @@
    "say": "QA-FIL-057: the mixer after an export. Mute one track and solo another in the Mixer, run a set (or cancel one), and look at the Mixer: the mute and the solo are as they were, and the live playback of the pattern sounds as before the export (the unit sets the mutes, the solo and the three master mutes for each file and puts the project's values back after every file)."
   },
   {
-   "say": "QA-PAT-185: Pattern, Shift + Down (a block), F7 TOOLS. The list shows EXPORT PATTERN, DUPLICATE x2, EXPAND x2 and SHRINK /2, and under them EXPORT SELECTION, then the rule; the cursor opens on EXPORT PATTERN. Without a block (Delete, or leave and come back) the list has the same four entries and no EXPORT SELECTION."
+   "say": "QA-PAT-185: Pattern, Shift + Down (a block), F6 TOOLS. The list shows EXPORT PATTERN, DUPLICATE x2, EXPAND x2 and SHRINK /2, and under them EXPORT SELECTION, then the rule; the cursor opens on EXPORT PATTERN. Without a block (Delete, or leave and come back) the list has the same four entries and no EXPORT SELECTION."
   },
   {
    "keys": [
@@ -812,7 +812,7 @@
   },
   {
    "keys": [
-    "f7"
+    "f6"
    ],
    "gap": 0.5
   },
@@ -873,7 +873,7 @@
   },
   {
    "keys": [
-    "f7"
+    "f6"
    ],
    "gap": 0.5,
    "note": "QA-PAT-189: the block is still there after the export: the entry is still listed"

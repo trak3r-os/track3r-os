@@ -86,7 +86,7 @@ struct ModulesView {
   std::uint8_t preset = 0;
   // OS-MODPRESET P4: the CARD section of that list: whether the last scan_presets had more files than it listed (the overlay says "+ MORE ON CARD").
   bool preset_more = false;
-  // OS-H3A, Pattern F7 TOOLS: the list's cursor, the line it says when a launch was refused (a pointer to a literal; the notification strip waits behind a modal overlay), and whether the running app
+  // OS-H3A, Pattern F6 TOOLS: the list's cursor, the line it says when a launch was refused (a pointer to a literal; the notification strip waits behind a modal overlay), and whether the running app
   // was opened from the list (its exit chord then goes back to Pattern, one level of return, and not to MODULES).
   std::uint8_t tools = 0;
   bool from_tools = false;
@@ -208,7 +208,7 @@ struct ViewState {
   TextEntryView text;   // the on-screen keyboard overlay (OS-FU2)
   StepPopupView popup;  // the step popup (OS-FU3)
   FillView fill;        // the Fill dialog's rows and the last fill (OS-PTOOLS)
-  VerbMenuView verb_menu;  // OS-PTOOLS2 S3: the F7 verb menu's cursor (verb_menu_view.h)
+  VerbMenuView verb_menu;  // OS-PTOOLS2 S3: the F6 verb menu's cursor (verb_menu_view.h)
   PatternToolsView ptools;  // OS-PTOOLS2 S2: the Pattern TOOLS dialog's rows (the menu's TRANSPOSE / INSTRUMENT rows open it; pattern_tools_view.h)
   EventsView events;    // OS-MIDIREC S1b: the EVENTS overlay over the Pattern screen (events_view.h)
   SongToolsView tools;  // the Song screen's TOOLS dialog: its rows and where it acts (OS-SONGMAP)

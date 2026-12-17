@@ -404,7 +404,7 @@ o3m_manifest(tapcalc apps/tapcalc/module.json GENERATE)
 o3m_add_module(tapcalc SOURCES apps/tapcalc/tapcalc.cpp INCLUDE apps/common VERSION 1.0.0 CAPS read_project,edit_project GEN)
 o3m_add_test(tapcalc apps/tapcalc/tests/tapcalc_test.cpp)
 
-# OS-H3A (ADR 0014, ABI 1.5): Rhythm Gen, the first app that edits the project (read_project + edit_project): a polyrhythm generator for the Pattern's block, opened from Pattern F7 TOOLS. The arithmetic is a header
+# OS-H3A (ADR 0014, ABI 1.5): Rhythm Gen, the first app that edits the project (read_project + edit_project): a polyrhythm generator for the Pattern's block, opened from Pattern F6 TOOLS. The arithmetic is a header
 # (apps/rhythmgen/rhythmgen_math.h) that the host test includes beside driving the module through the ABI on a fake of the host tables. New Community OS behaviour.
 o3m_manifest(rhythmgen apps/rhythmgen/module.json GENERATE)
 o3m_add_module(rhythmgen SOURCES apps/rhythmgen/rhythmgen.cpp INCLUDE apps/common VERSION 1.0.0 CAPS read_project,edit_project,play_notes GEN)
@@ -413,7 +413,7 @@ if(TARGET o3m_rhythmgen_test)
   target_link_libraries(o3m_rhythmgen_test PRIVATE model)  # the Fill dialog's Euclid (model/pattern_fill.h) is the oracle of the rule
 endif()
 
-# OS-H3B (ADR 0014, ABI 1.5 / 1.6): the four editing apps, all read_project + edit_project, all opened from Pattern F7 TOOLS. CHORDS and HUMANIZE use only the step entries of 1.5 (and so declare 1.5); MUTATE and MORPH use
+# OS-H3B (ADR 0014, ABI 1.5 / 1.6): the four editing apps, all read_project + edit_project, all opened from Pattern F6 TOOLS. CHORDS and HUMANIZE use only the step entries of 1.5 (and so declare 1.5); MUTATE and MORPH use
 # the instrument-parameter entries of 1.6. They share apps/common/o3m_edit.h (text, the seeded draw, the target block, the page). The arithmetic of each is a header beside it that its host test includes
 # beside driving the module through the ABI on the fake host tables. New Community OS behaviour.
 o3m_manifest(humanize apps/humanize/module.json GENERATE)
@@ -432,7 +432,7 @@ o3m_manifest(morph apps/morph/module.json GENERATE)
 o3m_add_module(morph SOURCES apps/morph/morph.cpp INCLUDE apps/common VERSION 1.0.0 CAPS read_project,edit_project GEN)
 o3m_add_test(morph apps/morph/tests/morph_test.cpp)
 
-# OS-H4 (ADR 0014, ABI 1.7): SMF EXPORT, read_project + export_files. It writes the pattern (or the F7 TOOLS block) as a Standard MIDI File into AppExport/smfexport/ through the OS's export calls (they
+# OS-H4 (ADR 0014, ABI 1.7): SMF EXPORT, read_project + export_files. It writes the pattern (or the F6 TOOLS block) as a Standard MIDI File into AppExport/smfexport/ through the OS's export calls (they
 # never block and write nothing else). smfexport_math.h is the file's arithmetic, which its host test includes beside driving the module through the ABI on the fake host tables. New Community OS behaviour.
 o3m_manifest(smfexport apps/smfexport/module.json GENERATE)
 o3m_add_module(smfexport SOURCES apps/smfexport/smfexport.cpp INCLUDE apps/common VERSION 1.0.0 CAPS read_project,export_files GEN)

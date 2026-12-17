@@ -75,7 +75,7 @@
   {"keys": ["right"], "gap": 0.2},
   {"keys": ["f1"], "gap": 0.5},
   {"state": {"msg": "~^FILL:"}, "within": 3},
-  {"keys": ["f7"], "gap": 0.4},
+  {"keys": ["f6"], "gap": 0.4},
   {"keys": ["down"], "gap": 0.3},
   {"keys": ["f1"], "gap": 0.6},
   {"state": {"msg": "~^(DUPLICATED:|TOO_LONG)"}, "within": 3, "note": "(a pattern already over 64 steps says TOO LONG: 128 STEPS AT MOST, and nothing is written)"},

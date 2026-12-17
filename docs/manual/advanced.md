@@ -11,11 +11,11 @@ The advanced and slightly complex keys of track3r-os up to version 1.3.0, one ar
 
 | Keys | What it does |
 |---|---|
-| `F7` (**TOOLS**) | Opens the verb menu. Pads 1 to 16 pick a verb: INVERT is pad 9, DUPLICATE x2 pad 10, EXPAND x2 pad 11, SHRINK /2 pad 12. Pad 16 (**APPS >**) lists the tool apps. |
+| `F6` (**TOOLS**) | Opens the verb menu. Pads 1 to 16 pick a verb: INVERT is pad 9, DUPLICATE x2 pad 10, EXPAND x2 pad 11, SHRINK /2 pad 12. Pad 16 (**APPS >**) lists the tool apps. |
 | `F4` (**FILL**) | Opens the Fill dialog. TYPE is EVERY N, EUCLID, RANDOM or SCALE. MODE is CONST, RAMP or RANDOM. `F1` fills, `F8` leaves with nothing written. |
 | `F2` (**VARY**) | In a random fill: takes the fill back and draws again. |
-| `F7`, then `F6` (**RE FILL**) | Repeats the last fill or the last TOOLS apply. **(new in 1.3.0: `F6` on the key row now opens EVENTS, so the repeat sits behind `F7`.)** |
-| `F6` (**EVENTS**) | The event list: notes, CC, pitch bends and lane rows, in time order. **(new in 1.3.0: opens straight from `F6`.)** |
+| `F6`, then `F6` (**RE FILL**) | Repeats the last fill or the last TOOLS apply. The repeat is the verb menu's own `F6`. |
+| `F5` (**EVENTS**) | The event list: notes, CC, pitch bends and lane rows, in time order. **(new in 1.3.0: opens straight from the key row.)** |
 | EVENTS: `F2`, `Insert`, `Delete`, `F7` | `F2` (**QUANT**) snaps a row to its step. `Insert` copies a row. `Delete` clears it. `F7` (**UNDO**) takes back a list edit; `Shift` + `F7` redoes it. |
 | `Rec`, `Shift` + `Rec`, `Rec` then `Play` | STEP on, LIVE on, or LIVE on at once. Only a key ends a mode. `Shift` + `Rec` from stopped counts in first when COUNT-IN is on. |
 | `Shift` + arrows, `Copy`, `Shift` + `Copy` | Select a block. Copy it. Paste at the cursor in STEP. Hold `F1` and press `Copy` to copy the whole pattern. |
@@ -98,7 +98,7 @@ The advanced and slightly complex keys of track3r-os up to version 1.3.0, one ar
 | `Shift` + `F5` (**SAVE**) on a module page | Saves the parameter set as a preset in `modules/presets/<module>/`. `F5` lists presets; `F1` loads one. |
 | `Shift` + pad, on Instrument **(new in 1.3.0)** | Plays the instrument in view. `F6` and `F7` change the instrument. |
 | `Shift` + `Pattern`, `F1` (**LAUNCH**) | Lists the apps that are not tools and starts one. `F7` + `F8` leaves any app. |
-| `F7` (**TOOLS**), pad 16 on Pattern | The APPS page of the tool apps, such as Rhythm Gen and Humanize. |
+| `F6` (**TOOLS**), pad 16 on Pattern | The APPS page of the tool apps, such as Rhythm Gen and Humanize. |
 
 **More:** [Modules and apps](modules.md#three-kinds-of-module), [TB-303, FM and Chip](module-sounds.md#the-tb-303s-mods-page), [SID](module-sounds.md#sid-a-chip-voice-with-four-pages), [Presets](modules.md#presets-load-and-save), [App pages](module_app.md#go-back-to-where-you-opened-the-app).
 

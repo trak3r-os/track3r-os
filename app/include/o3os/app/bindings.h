@@ -66,7 +66,7 @@ enum class Context : std::uint8_t {
   MixerStems = 49,     // OS-USBOUTS: the Mixer screen's STEMS page (the screen's field level: F6 APPLY the pending OUTPUTS value; the other Mixer keys are the screen's)
   MixerInserts = 55,   // OS-INSKEYS: the Mixer screen's INSERTS page (the screen's field level: F6 PARAMS, as the Params button; the other Mixer keys are the screen's)
   InsertParams = 56,   // OS-INSKEYS: the Instrument screen's page of an insert (view.params.insert set; the screen's field level: F6 BACK to the Mixer's INSERTS page, F7 and Shift + F6 / F7 do nothing)
-  VerbMenu = 50,      // OS-PTOOLS2 S3: the Pattern screen's F7 verb menu over the screen (captures; the pads 1-16 pick a verb, F1 opens the one under the cursor, F8 BACK)
+  VerbMenu = 50,      // OS-PTOOLS2 S3: the Pattern screen's F6 verb menu over the screen (captures; the pads 1-16 pick a verb, F1 opens the one under the cursor, F8 BACK)
   SampleEditFx = 43,  // OS-AUDIT-15: the Sample edit screen's FX page (the screen's field level: F1 FILTER, F2 COMPRESSOR, the encoder changes the row's value)
   SampleEditPlug = 54, // OS-CEPTFX S4a: the Sample edit screen's PLUGINS page (the screen's field level: the encoder picks the plugin or changes the value, Delete the default, F2 RESCAN, F3 DEFAULTS)
   RecordRadio = 33,   // OS-SHIFTROW: the Record screen's RADIO page (the screen's field level: Shift + F5 / F6 tune ten channels there only)

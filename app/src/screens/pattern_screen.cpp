@@ -166,7 +166,7 @@ void PatternScreen::render(const Model& model, const ViewState& view, ui::Render
       case Column::Fx1:
       case Column::Fx2: hint.append("FX VALUE"); break;
     }
-    hint.append("  F7: TOOLS  PAD: SET  DEL: CLEAR");
+    hint.append("  F6: TOOLS  PAD: SET  DEL: CLEAR");
     status.hint = hint.c_str();
   }
   // OS-UXF Focus Loop: while the sequencer loops rows of the pattern on screen the line says which ("LOOP 04-11", the rows as the row column numbers them: NUMBERING) and what ends it;
@@ -230,7 +230,7 @@ void PatternScreen::render(const Model& model, const ViewState& view, ui::Render
     status.play_row = play_row(view.play, src.id());
     status.tempo_x100 = view.play.playing && view.play.tempo_x100 != 0u ? view.play.tempo_x100 : src.project()->tempo_x100();
   }
-  // OS-PTOOLS2 S3p: while the right-hand panel is up (the F7 verb menu, the TOOLS dialog) the grid is drawn in the 500 px left of it, so
+  // OS-PTOOLS2 S3p: while the right-hand panel is up (the F6 verb menu, the TOOLS dialog) the grid is drawn in the 500 px left of it, so
   // three tracks stay visible at the 5-track zoom and the block and the cursor stay in view while the panel is open.
   const bool panel = view.overlay == OverlayId::VerbMenu || view.overlay == OverlayId::PatternTools || (view.screen == ScreenId::ModuleApp && view.modules.panel);  // (S6: a small app in the panel)
   view.pattern.draw(r, src, status, covered, panel ? kRightPanelX : ui::kScreenW);
