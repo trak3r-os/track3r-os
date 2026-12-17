@@ -2,6 +2,14 @@
 
 User-visible changes of the Community OS, newest first, one entry per change, in English. The next release notes link here. A change that touches a saved file or the level of what you hear says so in plain words.
 
+## v1.5.1 (2026-12-16)
+
+A one-line fix on the Sample Edit PLUGINS page. Project, settings and instrument files do not change.
+
+### Fixed
+
+- **The author and scratch line of the PLUGINS page** (`BY <author>   SCRATCH <n> KB`) is drawn below the last parameter row; on a plugin with twelve parameters (Break Forge) it cut through the sixth row.
+
 ## v1.5.0 (2026-12-16)
 
 New graphs for Instrument Params, a live position for wavetable and granular voices on the Wave and Params screens, a new Perform DJ page, and module ABI 1.14. Project, settings and instrument files do not change.

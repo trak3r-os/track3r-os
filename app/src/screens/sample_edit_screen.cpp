@@ -211,7 +211,7 @@ void draw_plug_page(const Model& model, const SampleEditState& st, bool valid, R
     page->format_value(p, value);
     r.text(cell.x + 10 + 9 * cell_w, cell.y + ty_off, value.c_str(), here ? Color::SelText : Color::Text);
   }
-  const Rect line = {kParamX, 404, kLaneX + kLaneW - kParamX, f.row_pitch};
+  const Rect line = {kParamX, 420,kLaneX + kLaneW - kParamX, f.row_pitch};
   if (!covers(covered, line.x, line.y, line.w, line.h)) {
     const ui::FontGeometry& mg = r.theme().geometry(Face::Micro);
     const int micro_ty_off = (f.row_pitch - mg.cell_h) / 2;
