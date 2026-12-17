@@ -598,7 +598,7 @@ TEST_CASE("note entry: the panel's pads set root, scale, jump, octave and lock, 
   CHECK(p.pads.note(0) == 72);   // the top left pad carries the highest notes
   CHECK(p.entry_pad(4));         // row 1: ROOT E
   CHECK(p.entry.root == 4);
-  CHECK(p.pads.note(36) == 40);
+  CHECK(p.pads.note(36) == 36);  // OS-PADCOLS: the root does not transpose the board, column 0 stays C
   CHECK_FALSE(p.entry_pad(4));   // no change
   CHECK(p.entry.scale == 2);     // a new project starts in Major (OS-DEFSCALE)
   CHECK_FALSE(p.entry_pad(12 + 1));  // row 2: SCALE Major is already the scale: no change
@@ -608,11 +608,11 @@ TEST_CASE("note entry: the panel's pads set root, scale, jump, octave and lock, 
   CHECK(p.entry.scale == 23);
   CHECK(p.entry_pad(12 + 1));    // back to Major
   CHECK(p.entry.scale == 2);
-  CHECK(p.pads.note(37) == 41);  // still chromatic
+  CHECK(p.pads.note(37) == 37);  // still chromatic
   CHECK(p.entry_pad(24 + 5));    // row 3: JUMP 5: the F3 chooser's own setting
   CHECK(p.edit_step == 5);
   CHECK(p.entry_pad(36 + 6));    // row 4: OCTAVE 6
-  CHECK(p.pads.note(36) == 6 * 12 + 4);
+  CHECK(p.pads.note(36) == 6 * 12);  // C of octave 6, whatever the root
   CHECK(p.entry_pad(36 + 11));   // LOCK on
   CHECK(p.entry.lock == 1);
   CHECK(p.pads.note(36) == 76);  // E major from E6: E F# G# A B ...
@@ -620,7 +620,7 @@ TEST_CASE("note entry: the panel's pads set root, scale, jump, octave and lock, 
   CHECK(p.pads.note(38) == 80);
   CHECK(p.entry_pad(36 + 10));   // LOCK off
   CHECK(p.entry.lock == 0);
-  CHECK(p.pads.note(37) == 77);
+  CHECK(p.pads.note(37) == 73);
   CHECK(p.entry_pad(36 + 9));    // the top octave: the board never goes past 120
   CHECK(p.entry.octave == 9);
   CHECK(p.pads.note(0) <= 120);
@@ -1002,10 +1002,11 @@ TEST_CASE("NOTES: the LEDs light by scale, a note in the scale Back (dim), the r
   }
   CHECK(off > 0u);   // F, G#, A#, D#, C are on the chromatic board and not in the scale: dark
   CHECK(root > 0u);  // D
-  CHECK(roles[36] == PadRole::Root);      // D, the root (the board starts at the root)
-  CHECK(roles[36 + 1] == PadRole::Off);   // D#
-  CHECK(roles[36 + 2] == PadRole::Back);  // E
-  CHECK(roles[36 + 4] == PadRole::Back);  // F#
+  CHECK(roles[36] == PadRole::Off);       // C: column 0 is always C (OS-PADCOLS), not in D major
+  CHECK(roles[36 + 1] == PadRole::Back);  // C#
+  CHECK(roles[36 + 2] == PadRole::Root);  // D, the root: its column
+  CHECK(roles[36 + 3] == PadRole::Off);   // D#
+  CHECK(roles[36 + 4] == PadRole::Back);  // E
   rig.set_entry(2, 1, 1);  // SCALE LOCK on: the board holds the scale's notes only
   NEED(rig.lights(roles));
   for (unsigned pad = 0; pad < 48u; ++pad) {
@@ -1020,6 +1021,106 @@ TEST_CASE("NOTES: the LEDs light by scale, a note in the scale Back (dim), the r
   NEED(rig.lights(roles));
   CHECK(roles[0] != PadRole::Off);
   CHECK(roles[0] != PadRole::Front);  // (a scale note: no pad is Front until it is pressed)
+}
+
+// OS-PADCOLS (new Community OS behaviour, maintainer decision 2026-12-17): the NOTES board's columns are the fixed pitch classes C..B; KEY moves the highlight, not the board.
+TEST_CASE("NOTES: column c plays pitch class c at every KEY (SCALE LOCK off), and the octave still sets the bottom row (OS-PADCOLS)") {
+  app::PatternEdit p;
+  for (unsigned root = 0; root < 12u; ++root) {
+    p.entry.root = static_cast<std::uint8_t>(root);
+    p.apply_entry();
+    for (unsigned pad = 0; pad < 48u; ++pad) {
+      CHECK_MESSAGE(p.pads.note(pad) % 12u == pad % 12u, "root " << root << " pad " << pad);
+    }
+    CHECK(p.pads.note(36) == 36u);  // the bottom row: octave 3
+    CHECK(p.pads.note(24) == 48u);  // a row up is an octave up (PAD OFFSET 12)
+    CHECK(p.pads.note(0) == 72u);
+  }
+  p.entry.octave = 9;  // the top octave: the rows above run into the clamp at 120
+  p.apply_entry();
+  CHECK(p.pads.note(36) == 108u);
+  CHECK(p.pads.note(47) == 119u);
+  CHECK(p.pads.note(24) == 120u);
+  CHECK(p.pads.note(0) == 120u);
+  p.entry.octave = 3;
+  p.pads.set(1, 13, 36);  // PAD OFFSET 13: a row starts a fourth above the one below, so its columns are not one pitch class
+  p.apply_entry();
+  CHECK(p.pads.offset() == 13u);
+  CHECK(p.pads.note(36) == 36u);
+  CHECK(p.pads.note(24) == 41u);
+  CHECK(p.pads.note(12) == 46u);
+  p.pads.set(1, 12, 36);
+  p.entry.octave = 5;
+  p.entry.root = 7;
+  p.apply_entry();
+  CHECK(p.pads.note(36) == 60u);  // C-5, whatever the root
+  CHECK(p.pads.note(43) == 67u);  // G
+  p.entry.lock = 1;               // SCALE LOCK on: the scale's own notes from the root (column 0 is the root: the playing behaviour is kept)
+  p.apply_entry();
+  CHECK(p.pads.note(36) == 67u);
+}
+
+TEST_CASE("NOTES: the root column moves with KEY (C col 0, E col 4, F col 5), out-of-scale columns are Off, a chromatic scale leaves none Off (OS-PADCOLS)") {
+  Rig rig;
+  PadRole roles[48];
+  NEED(rig.state().padmode.fixed() == app::PadMode::Notes);
+  const unsigned keys[3] = {0, 4, 5};
+  for (const unsigned key : keys) {
+    rig.set_entry(key, 0, 0);  // chromatic
+    NEED(rig.lights(roles));
+    for (unsigned pad = 0; pad < 48u; ++pad) {
+      CHECK_MESSAGE(roles[pad] == (pad % 12u == key ? PadRole::Root : PadRole::Back), "key " << key << " pad " << pad);  // no pad is Off
+    }
+  }
+  rig.set_entry(0, 1, 0);  // C major
+  NEED(rig.lights(roles));
+  for (unsigned pad = 0; pad < 48u; ++pad) {
+    const unsigned col = pad % 12u;
+    const bool in_scale = col == 0u || col == 2u || col == 4u || col == 5u || col == 7u || col == 9u || col == 11u;
+    CHECK_MESSAGE(roles[pad] == (!in_scale ? PadRole::Off : (col == 0u ? PadRole::Root : PadRole::Back)), "pad " << pad);
+  }
+  rig.set_entry(4, 1, 0);  // KEY E, Major (E major): the columns stay, the highlight and the dark columns move
+  NEED(rig.lights(roles));
+  CHECK(roles[36 + 4] == PadRole::Root);
+  CHECK(roles[36 + 0] == PadRole::Off);   // C is not in E major
+  CHECK(roles[36 + 1] == PadRole::Back);  // C#
+  CHECK(roles[36 + 2] == PadRole::Off);   // D
+  CHECK(roles[36 + 3] == PadRole::Back);  // D#, the 7th of E major
+  CHECK(roles[36 + 6] == PadRole::Back);  // F#
+  CHECK(rig.state().edit.pads.note(36) == 36u);
+  // PIANO and ISO already light from the pitch a key plays: the root's pitch class, any KEY
+  for (const app::PadMode mode : {app::PadMode::Piano, app::PadMode::Iso}) {
+    rig.shift_tap(mode == app::PadMode::Piano ? Button::F3 : Button::F4);
+    NEED(rig.state().padmode.fixed() == mode);
+    NEED(rig.lights(roles));
+    unsigned roots = 0;
+    for (unsigned pad = 0; pad < 48u; ++pad) {
+      const app::PadFn fn = mode == app::PadMode::Piano ? app::piano_pad(pad) : app::iso_pad(pad);
+      const unsigned n = app::pad_fn_note(rig.state().edit.entry, fn);
+      if (fn.kind == app::PadKey::Note && n != app::kNoNote) {
+        CHECK_MESSAGE((roles[pad] == PadRole::Root) == (n % 12u == 4u), "pad " << pad);
+        roots += roles[pad] == PadRole::Root ? 1u : 0u;
+      }
+    }
+    CHECK(roots > 0u);
+  }
+}
+
+TEST_CASE("NOTES: a pad enters the note it plays at any KEY (OS-PADCOLS)") {
+  Rig rig;
+  rig.set_entry(4, 0, 0);  // KEY E, chromatic
+  rig.edit_mode();
+  rig.tap_pad(36);         // column 0 is C-3 (note 36, byte 37), not E-3
+  rig.tap_pad(41);         // F-3: note 41, byte 42
+  CHECK(rig.step(0).note == 37);
+  CHECK(rig.step(1).note == 42);
+  Rig lock;
+  lock.set_entry(4, 1, 1);  // E major with SCALE LOCK: the board is the scale from the root, as before
+  lock.edit_mode();
+  lock.tap_pad(36);         // E-3: note 40, byte 41
+  lock.tap_pad(37);         // F#-3: note 42, byte 43
+  CHECK(lock.step(0).note == 41);
+  CHECK(lock.step(1).note == 43);
 }
 
 // ---- OS-PADS-B: ISOMORPHIC ----------------------------------------------------------------------------------------------------------------------
@@ -1391,7 +1492,7 @@ TEST_CASE("KEY: Shift + F3 steps the note-entry root up a semitone and B wraps t
   rig.key_next();
   CHECK(rig.state().edit.entry.root == 1);
   CHECK(std::strcmp(rig.state().notify.last_text(), "KEY C#") == 0);
-  CHECK(rig.state().edit.pads.note(36) == 37);  // the lowest NOTES pad is the root in the octave (octave 3)
+  CHECK(rig.state().edit.pads.note(36) == 36);  // the lowest NOTES pad stays the C of the octave (octave 3): the key moves the highlight (OS-PADCOLS)
   for (unsigned n = 0; n < 10; ++n) {
     rig.key_next();
   }
@@ -1454,8 +1555,8 @@ TEST_CASE("KEY / SCALE / OCT keys and the held-Note panel edit the same NoteEntr
   CHECK(roles[6] == PadRole::Front);
   CHECK(roles[36 + 6] == PadRole::Front);
   rig.let_go(Button::Note);
-  // and the other way: the keys' state is what the board lays out from
-  CHECK(rig.state().edit.pads.note(36) == 6 * 12 + 6);
+  // and the other way: the octave is what the board lays out from, the root only lights it (OS-PADCOLS)
+  CHECK(rig.state().edit.pads.note(36) == 6 * 12);
 }
 
 TEST_CASE("INSTRUMENT: Shift + F7 / F6 step the current instrument on / back one, clamp at 64 and 1 with no wrap, the strip says it, no undo unit (OS-PATINSNAV)") {

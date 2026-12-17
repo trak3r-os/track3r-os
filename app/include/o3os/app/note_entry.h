@@ -37,7 +37,12 @@ struct NoteEntry {
   const char* scale_name() const noexcept { return core::kScaleNames[core_scale()]; }
   const char* root_name() const noexcept { return kRootNames[root < 12u ? root : 0u]; }
   bool in_scale(unsigned note) const noexcept { return core::is_in_scale(static_cast<std::uint8_t>(note), root, core_scale()); }
-  // The lowest pad of the NOTES board: the root in the octave (a note number, 0..kEntryMaxNote).
+  // OS-PADCOLS: the C of the octave (a note number, 0..kEntryMaxNote): the first pad of the chromatic NOTES board. Its columns are the fixed pitch classes C..B, whatever the root is.
+  unsigned board_c() const noexcept {
+    const unsigned n = (octave < kEntryOctaves ? octave : kEntryOctaves - 1u) * 12u;
+    return n > kEntryMaxNote ? kEntryMaxNote : n;
+  }
+  // The root in the octave (a note number, 0..kEntryMaxNote): the info line's root, and the lowest pad of the scale-compact NOTES board (SCALE LOCK on).
   unsigned board_root() const noexcept {
     const unsigned n = (octave < kEntryOctaves ? octave : kEntryOctaves - 1u) * 12u + (root < 12u ? root : 0u);
     return n > kEntryMaxNote ? kEntryMaxNote : n;

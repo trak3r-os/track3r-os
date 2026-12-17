@@ -2,6 +2,14 @@
 
 User-visible changes of the Community OS, newest first, one entry per change, in English. The next release notes link here. A change that touches a saved file or the level of what you hear says so in plain words.
 
+## v1.5.3 (2026-12-17)
+
+The NOTES pads on Pattern are now fixed columns C to B. Project, settings and instrument files do not change; the modules and examples zips have the same content as v1.5.2's.
+
+### Changed
+
+- **NOTES pads are fixed columns C to B** (OS-PADCOLS). With SCALE LOCK off, column 0 of the 48 pads is always C and a row up is an octave up at the default PAD OFFSET 12. KEY no longer transposes the grid: it moves the bright root column (E is column 4, F is column 5); the other scale notes are dim and the columns outside the scale are off. With SCALE LOCK on, the board still starts on the root. With a KEY other than C, the lowest pad is now the octave's C, up to 11 semitones lower than in v1.5.2. Pad entry and recording write the note the pad plays.
+
 ## v1.5.2 (2026-12-17)
 
 A fix for pads that went silent when tracks were muted, a new Pattern function-key layout, the sounding slice on Instrument Params and scale-aware note pads. The modules zip changes (the app modules' help text says `F6` TOOLS). Project, settings and instrument files do not change.

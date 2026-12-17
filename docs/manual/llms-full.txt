@@ -15,17 +15,17 @@ The release file is an Intel HEX image under a `.ptf` name, which is what the Tr
 
 > **Unofficial, at your own risk.** track3r-os is community firmware. It is not affiliated with or endorsed by Polyend. Installing it replaces the firmware in your unit. The bootloader that flashes it is separate from the firmware and is not touched by an update (`docs/hw/tracker-hardware-notes.md`, section 3), but nothing here is a guarantee. Read the whole page first.
 
-**Current release: v1.5.2** ([release notes](../release/v1.5.2.md)). The install steps below are the ones that worked for earlier releases.
+**Current release: v1.5.3** ([release notes](../release/v1.5.3.md)). The install steps below are the ones that worked for earlier releases.
 
 This page says what is established by observation on the maintainer's unit and by the repository's own tests. Where a step has had little testing, do it only if you accept that risk and have a way back (see [Going back](#going-back-to-the-official-firmware)).
 
 ## What a release contains
 
-A release (GitHub, "Releases") has four files (v1.5.2):
+A release (GitHub, "Releases") has four files (v1.5.3):
 
-- `track3r-os-v1.5.2.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
-- `track3r-os-v1.5.2-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the twenty-four Sample Editor plugins (`.ptfx`, which go in `Effects/`).
-- `track3r-os-v1.5.2-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
+- `track3r-os-v1.5.3.ptf`: the update file. It is the device image in Intel HEX form under a `.ptf` name, which is what the Tracker's bootloader flashes. Its name never starts with `Polyend`, so it cannot be mistaken for an official file. For a first install through the reset button you rename your copy on the card (section 1).
+- `track3r-os-v1.5.3-modules.zip`: every external module: the apps, the effects, the instruments (`tb303`, `chip`, `fm`, `sid`, `sine`; they are not inside the firmware) with their licence texts, the `tracker` importer for MOD, S3M and MED, the factory presets, and the twenty-four Sample Editor plugins (`.ptfx`, which go in `Effects/`).
+- `track3r-os-v1.5.3-examples.zip`: demo projects, a drum kit, wavetables, an OctaMED module and the licences of the files.
 - `SHA256SUMS`: the checksums of the three files. Check your download before using it: `sha256sum -c SHA256SUMS`. The release notes also give the CRC-32 that `o3console.py --update --crc` asks for.
 
 **Unzip both zips at the root of the card.** The zips are optional for the firmware to run, but two kinds of file in them matter: the instrument modules (a project that uses the TB-303, Chip, FM or SID says **MODULE NOT ON THE CARD** without its file in `modules/instruments/`) and the importer: module import runs from `modules/importers/tracker.tmod`, and without it IMPORT of a MOD, S3M or OctaMED file says **NO IMPORTER** and changes nothing (your open project stays loaded). Keep these files on the card. Each zip's `README.txt` says what goes where.
@@ -95,7 +95,7 @@ A unit that already runs a track3r-os with the update dialog can also install a 
 
 The bootloader is separate from the application, so a broken or unwanted application does not remove the recovery path. The way back that has been proven on the unit is the hidden reset button with a single good `.ptf` in `Firmware/`.
 
-**Going back from v1.5.2, v1.5.1, v1.5.0, v1.4.6, v1.4.5, v1.4.4, v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
+**Going back from v1.5.3, v1.5.2, v1.5.1, v1.5.0, v1.4.6, v1.4.5, v1.4.4, v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0 or v1.1.0 to v1.0.1 or v1.0.0** works through the on-device Update screen too. Those files are not padded to a 4 KiB sector, so the screen offers to pad a copy first (**PAD**), then installs the copy (see [Update](config.md)). The reset button as below, with the older file alone in `Firmware/`, works as well.
 
 **The official firmware** can be installed from the Update screen too: put the `PolyendTracker_<version>.ptf` into `Firmware/`, pick it in Config > INFO > `F8`, and confirm the PAD question (the official file is not padded to 4 KiB either), then INSTALL. The unit only checks that the file is well formed and carries the right flash configuration field; it does not judge the program inside, so the screen installs any such image. If the unit does not start afterwards, the hidden reset button with the one good `.ptf` alone in `Firmware/` is the certain way back. New Community OS behaviour (OS-BUG-UPDFOREIGN).
 
@@ -5398,7 +5398,7 @@ The key row, and the row drawn while `Shift` is held. `-` means the key does not
 
 | Key | Pads |
 |---|---|
-| `F1` (**NOTES**) | the usual note pads. The LEDs show the scale: a pad outside the scale is dark, a note of the scale is lit dim, and the root a step brighter (still dim); a pad you hold lights bright. With no scale (Chromatic), or with SCALE LOCK on, every note pad is lit. New in track3r-os. A new project starts in C Major  |
+| `F1` (**NOTES**) | the usual note pads. With SCALE LOCK off each of the four rows reads C, C#, D ... B from left to right, whatever the key is (at the default PAD OFFSET of 12 a row up is an octave up, up to note 120; another offset starts the rows on other notes, and the LEDs follow the note each pad plays). The lowest pad is the C of the octave, so for a key other than C it is up to 11 semitones lower than it was, and switching SCALE LOCK moves the base between C and the key. The LEDs show the scale and the key: a pad outside the scale is dark, a note of the scale is lit dim, and the root a step brighter (still dim); a pad you hold lights bright. With no scale (Chromatic), or with SCALE LOCK on, every note pad is lit. Changing the key moves the brighter column, not the notes. With SCALE LOCK on the pads lay the scale out from the key, so the first pad is the key. New in track3r-os. A new project starts in C Major  |
 | `F2` (**PIANO**) | two octaves laid out like a piano. The LEDs light the notes the same way as in NOTES: scale notes dim, the root a step brighter, others dark. The two octave pads are dim at C3 and bright on the side the octave has moved to. The eight pads of columns 10 and 11 are a pitch-bend strip: rows 1 to 4 bend +2, +1, -1 and -2 semitones while held, and the pitch returns when you let go (a MIDI instrument gets a pitch bend scaled by its bend range). Amiga and module instruments are not bent. While you record (`Rec` or LIVE) on a sample instrument the bend is written into the pattern as Slide up or Slide down (FX 41 and 42) at the press, and a Slide 0 at the release that glides back to the note's own pitch; a MIDI instrument is not written. A MIDI keyboard's pitch wheel bends the sounding sample voices by -2 to +2 semitones in any pad mode. The two pads of column 12 in rows 2 and 3 are a vibrato pad: while you hold one, the notes you hold and start on a sample instrument get the Finetune LFO (the effect of FX 33) at a fixed rate of about 5 Hz, and a MIDI instrument gets CC1 (modulation wheel) 127 at the press and 0 at the release. Letting go ends it. Nothing is written to the pattern. New in track3r-os.  |
 | `F3` (**ISO**) | each column a semitone, each row up a fourth. The LEDs light the notes the same way as in NOTES |
 | `F4` (**TRACKS**) | each column is a track; rows for track, mute, mute mode and solo |
@@ -5410,7 +5410,7 @@ A pick closes the picker. The picker marks the mode now in use.
 
 `Shift` + `F2` (**OCT +**) moves the pads' lowest C up one octave and `Shift` + `F1` (**OCT -**) down one. They stop at C9 and C0 and do not wrap round. The strip says the octave, for example `OCTAVE 4`, and the info line shows the root and octave. It applies to NOTES, PIANO and ISO.
 
-`Shift` + `F3` (**KEY**) steps the root up a semitone, from B back to C, and `Shift` + `F4` (**SCALE**) steps to the next of the 39 scales, in the order of the note panel, from the last back to the first. The strip names the choice (`KEY D#`, `SCALE Dorian`) and the info line and the lit pads follow. With SCALE LOCK on, the NOTES pads lay the scale out. None of these keys is an undo step. New in track3r-os.
+`Shift` + `F3` (**KEY**) steps the root up a semitone, from B back to C, and `Shift` + `F4` (**SCALE**) steps to the next of the 39 scales, in the order of the note panel, from the last back to the first. The strip names the choice (`KEY D#`, `SCALE Dorian`) and the info line and the lit pads follow: in NOTES the pads keep their notes and the brighter column moves to the key. With SCALE LOCK on, the NOTES pads lay the scale out from the key. None of these keys is an undo step. New in track3r-os.
 
 `Shift` + `F7` (**INS +**) selects the next instrument and `Shift` + `F6` (**INS -**) the previous one, one slot at a time, empty slots included. They stop at 1 and 64 and do not wrap round. It is the instrument the pads and the note entry play: the info line shows its number and name and the strip says `INSTRUMENT 03`. Plain `F6` (TOOLS) and `F7` (PADS) are unchanged. New Community OS behaviour.
 

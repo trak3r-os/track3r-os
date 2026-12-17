@@ -136,8 +136,12 @@ struct PatternEdit {
   std::uint8_t last_velocity = 0;  // OS-RECMICRO: the velocity (1..127) of the MIDI keyboard note being handed to step.midi_note (App::poll_midi_notes); REC VELOCITY records it. 0: none
   Selection selection;
 
-  // The NOTES board follows the settings: the scale only with SCALE LOCK on (off, every pad plays its chromatic note and the scale only lights PIANO / ISO / the info line).
-  void apply_entry() noexcept { pads.set(entry.lock != 0u ? entry.core_scale() : std::uint8_t{1}, pads.offset(), static_cast<std::uint8_t>(entry.board_root())); }
+  // The NOTES board follows the settings. SCALE LOCK on: the scale's notes only, laid out from the root (column 0 is the root, so that board moves with KEY). Off (OS-PADCOLS, new Community OS
+  // behaviour): every pad plays its chromatic note and the columns are the fixed pitch classes C..B (column 0 = C at every KEY); the root and the scale only light the pads (pad_lights.cpp), as in PIANO / ISO.
+  void apply_entry() noexcept {
+    const bool lock = entry.lock != 0u;
+    pads.set(lock ? entry.core_scale() : std::uint8_t{1}, pads.offset(), static_cast<std::uint8_t>(lock ? entry.board_root() : entry.board_c()));
+  }
   // The panel's pad (held Note): row 1 ROOT, row 2 SCALE, row 3 JUMP 0..11, row 4 OCTAVE 0..9 and the last two pads SCALE LOCK off / on. True when a setting changed.
   bool entry_pad(unsigned pad) noexcept {
     const unsigned col = pad % 12u;
