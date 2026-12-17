@@ -36,19 +36,27 @@ track3r-os replaces the software that runs on the Tracker. You keep the hardware
 <table>
   <tr>
     <td align="center"><img src="docs/img/readme/song_typical.png" alt="Song" width="400"><br><sub><b>Song</b>: arrange your patterns</sub></td>
-    <td align="center"><img src="docs/img/readme/params_env.png" alt="Instrument" width="400"><br><sub><b>Instrument</b>: envelopes, filter, LFO</sub></td>
+    <td align="center"><img src="docs/img/readme/params_env.png" alt="Instrument envelope" width="400"><br><sub><b>Instrument</b>: the envelope is drawn as you edit it</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/img/readme/wave_wavetable.png" alt="Wavetable" width="400"><br><sub><b>Wave</b>: samples, slices and wavetables</sub></td>
-    <td align="center"><img src="docs/img/readme/sampleedit_typical.png" alt="Sample editor" width="400"><br><sub><b>Sample edit</b>: cut, shape, convert</sub></td>
+    <td align="center"><img src="docs/img/readme/params_filter.png" alt="Instrument filter" width="400"><br><sub><b>Instrument</b>: the filter response, with a point on the cutoff</sub></td>
+    <td align="center"><img src="docs/img/readme/params_tb303.png" alt="TB-303" width="400"><br><sub><b>TB-303</b>: base cutoff, ENV MOD peak and the decay curve</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/img/readme/mixer_typical.png" alt="Mixer" width="400"><br><sub><b>Mixer</b>: levels, sends, master limiter</sub></td>
+    <td align="center"><img src="docs/img/readme/params_fm.png" alt="FM" width="400"><br><sub><b>FM</b>: the algorithm and the four operator envelopes</sub></td>
+    <td align="center"><img src="docs/img/readme/params_sid.png" alt="SID" width="400"><br><sub><b>SID</b>: envelope and filter response, 6581 or 8580</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/img/readme/wave_wavetable.png" alt="Playback" width="400"><br><sub><b>Playback</b>: samples, slices, wavetables, with the live read position</sub></td>
+    <td align="center"><img src="docs/img/readme/sampleedit_typical.png" alt="Sample editor" width="400"><br><sub><b>Sample edit</b>: cut, shape, convert, plugins</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/img/readme/mixer_typical.png" alt="Mixer" width="400"><br><sub><b>Mixer</b>: levels, sends, master limiter and EQ</sub></td>
     <td align="center"><img src="docs/img/readme/perform_typical.png" alt="Perform" width="400"><br><sub><b>Perform</b>: scenes and live effects</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/img/readme/perform_dj.png" alt="DJ page" width="400"><br><sub><b>DJ</b>: crossfade two groups of tracks, filter, stutter, scratch</sub></td>
-    <td align="center"><img src="docs/img/readme/record_recording.png" alt="Record" width="400"><br><sub><b>Record</b>: sample from line in, mic, radio or the mix</sub></td>
+    <td align="center"><img src="docs/img/readme/record_recording.png" alt="Recorder" width="400"><br><sub><b>Recorder</b>: sample from line in, mic, radio or the mix</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/img/readme/file_export_stems.png" alt="Export" width="400"><br><sub><b>File</b>: export WAV, one file per track</sub></td>
@@ -91,6 +99,7 @@ track3r-os replaces the software that runs on the Tracker. You keep the hardware
 - **Module presets:** factory presets for every synth and effect, and your own saved to the card.
 - **RATE** for module instruments (full, 1/2 or 1/4): a crunchier sound that costs less CPU.
 - **Per instrument:** filter, envelopes, LFO, glide, overdrive and bit depth, panning and the delay and reverb sends.
+- **Graphs that show what a parameter does.** The Params page draws the envelope, the filter response, the FM algorithm and its operator envelopes, with a caption on each plot and the point you are editing lit. A wavetable or granular voice shows where it is reading right now (`LIVE`).
 - **Wavetable envelopes and LFOs:** WT ENV and WT LFO on the MOD page, drawn contours or your own from `/Envelopes/`, and step effects to drive them.
 - **Four play engines:** Modern, Amiga (like Paula), 12-bit and 8-bit.
 - **Samples in any common format and rate:** WAV, AIFF and IFF 8SVX, at any sample rate, always in tune. **Stereo samples** play in stereo when you turn STEREO on, or you pick left or right.
