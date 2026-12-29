@@ -15,6 +15,14 @@
 </p>
 
 <p align="center">
+  <a href="https://o3chords.com/track3r-os/"><b>Page</b></a> ·
+  <a href="https://github.com/trak3r-os/track3r-os/releases/latest"><b>Download</b></a> ·
+  <a href="docs/manual/install.md"><b>Install</b></a> ·
+  <a href="docs/manual/index.md"><b>Manual</b></a> ·
+  <a href="docs/manual/quick_start.md"><b>Quick start</b></a>
+</p>
+
+<p align="center">
   <img src="docs/img/readme/pattern_typical.png" alt="The Pattern screen" width="720">
 </p>
 
@@ -29,7 +37,15 @@ track3r-os replaces the software that runs on the Tracker. You keep the hardware
 - **It can follow a DAW.** MIDI Time Code out and in, next to the MIDI clock.
 - **It is open.** Anyone can read the code, build it and improve it.
 
-**v1.5.3** is the current release (v1.5.2, v1.5.1, v1.5.0, v1.4.6, v1.4.5, v1.4.4, v1.4.3, v1.4.2, v1.4.1, v1.4.0, v1.3.0, v1.2.0, v1.1.0, v1.0.1 and v1.0.0 came before). The changes are in the [release notes](docs/release/v1.5.3.md); what is open and what comes next is in [docs/roadmap/BACKLOG.md](docs/roadmap/BACKLOG.md).
+**v1.5.3** is the current release. The changes are in the [release notes](docs/release/v1.5.3.md); what is open and what comes next is in [docs/roadmap/BACKLOG.md](docs/roadmap/BACKLOG.md).
+
+## Watch it
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=1N59jWskRK0"><img src="docs/img/readme/video.jpg" alt="The full tutorial on YouTube: every screen and every key" width="720"></a>
+</p>
+
+<p align="center">The full tutorial, screen by screen. <a href="https://o3chords.com/track3r-os/">o3chords.com/track3r-os</a> has songs made with it to listen to.</p>
 
 ## Screens
 
@@ -234,6 +250,17 @@ Read [CLAUDE.md](CLAUDE.md). It is the working agreement for people and AI agent
 - tests for pure logic;
 - no change to a saved file format without a version bump and a round-trip test;
 - no code or assets taken from the official firmware; its on-screen labels and file formats are used for compatibility, and every claim about its behaviour must be marked as observed (with its evidence), documented in the official manual, or an open research question.
+
+<!-- o3chords: the nine notes -->
+## One note of a chord
+
+Every project at [o3chords.com](https://o3chords.com/) is a note, and three notes make a chord. track3r-os is the F of F major.
+
+| Chord | | | |
+|---|---|---|---|
+| **C major** | **C** · [o3Chords](https://o3chords.com/)<br>a chord instrument you build | **E** · [rpi-audio](https://o3chords.com/rpi-audio/)<br>a USB audio box on a Raspberry Pi 5 | **G** · [zero-synth](https://o3chords.com/zero-synth/)<br>a synth on a Raspberry Pi Zero |
+| **F major** | **F** · **track3r-os**<br>firmware for the Polyend Tracker | **A** · [o3-303](https://o3chords.com/o3-303/)<br>the Tracker as an acid bass machine | **C** · [o3-voc03er](https://o3chords.com/o3-voc03er/)<br>the Tracker as a vocoder |
+| **G major** | **B** · [o3-sdk](https://o3chords.com/o3-sdk/)<br>the kit to write your own | **D** · [ScratchTJ](https://o3chords.com/scratchtj/)<br>a scratch deck you can print | **G** · [KuboShow](https://o3chords.com/kuboshow/)<br>live visuals and projection mapping |
 
 ## Licence
 
